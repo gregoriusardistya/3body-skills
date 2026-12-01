@@ -22,6 +22,9 @@ class FakeDraw(FakeDoc):
     def unit_mm(self):
         return 1000
 
+    def tag(self, shape, oid):
+        self.tags = {**getattr(self, "tags", {}), shape: oid}
+
     def join(self, curves):
         return [("joined", *curves)]
 
@@ -127,6 +130,18 @@ def test_d_layout_pdf_asks_for_the_frame_then_places_a_detail_at_scale(tmp_path)
 
 
 PENS = STANDARD["section_lines"]["pens_mm_by_scale"]
+
+
+def test_g_every_drawn_shape_keeps_its_rhino_source_object():
+    ds, dk, doc = _setup({"root": "builtin"})
+    dk.cut_setup(doc, "detail-a", {**CUT, "hidden": True})
+    dk.section_styles(doc, {WALL: {"pattern": "Hatch1"}})
+    item = {"source": "0", "layer": WALL, "object": "id-1", "depth": 0}
+    doc.lines = [{**item, "kind": "cut", "curve": "loop"}, {**item, "kind": "edge", "curve": "near"},
+                 {**item, "kind": "edge", "curve": "h1", "hidden": True}]
+    dk.cut_to_2d(doc, "detail-a", [WALL])
+    drawn = [shape for shapes in doc.drawn.values() for shape in shapes]
+    assert len(drawn) == 4 and all(doc.tags.get(shape) == "id-1" for shape in drawn)
 
 
 def test_e_line_classes_come_from_geometry_and_widths_from_data():

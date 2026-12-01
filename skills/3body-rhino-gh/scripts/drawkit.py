@@ -25,6 +25,7 @@ PLUGIN = Path(__file__).resolve().parents[3]
 PAPERS = {"A0": (1189, 841), "A1": (841, 594), "A2": (594, 420), "A3": (420, 297), "A4": (297, 210)}  # ISO 216
 SCALES = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000)     # ISO 5455 reductions
 GEN = "3body.gen"
+SOURCE = "3body.source"             # on each drawn geometry: the id of the model object it comes from
 CLASSES = ("cut", "visible", "beyond", "hidden", "hatch")
 ASK_FRAME = "sheet.frame must be set by the user. Which frame: iso5457, office or none?"
 
@@ -150,7 +151,8 @@ class RhinoDraw(docstd.RhinoPort):
                 lines = list(g.Intersect.Intersection.BrepPlane(brep, cut_plane, tol)[1] or [])
             for curve in g.Curve.JoinCurves(lines, tol * 10) if lines else []:
                 curve.Transform(flat)
-                out.append({"kind": "cut", "curve": curve, "source": key, "layer": path, "names": names})
+                out.append({"kind": "cut", "curve": curve, "source": key, "layer": path, "names": names,
+                            "object": str(oid)})
         if not layer_of:
             raise ValueError(f"nothing to cut: no solids on {layers} inside the cut box")
         drawing = g.HiddenLineDrawing.Compute(hidden, True)
@@ -170,7 +172,7 @@ class RhinoDraw(docstd.RhinoPort):
             curve.Transform(shift)
             key = str(source.SourceObject.Tag)
             out.append({"kind": "edge", "curve": curve, "source": key, "layer": layer_of[key][0],
-                        "depth": depth, "hidden": seen == "Hidden"})
+                        "depth": depth, "hidden": seen == "Hidden", "object": layer_of[key][1]})
         return out
 
     def hatches(self, curves, style):
@@ -180,6 +182,9 @@ class RhinoDraw(docstd.RhinoPort):
             return []
         return list(self.rh.Geometry.Hatch.Create(
             closed, style["hatch"], math.radians(style["rotation"]), style["scale"], tol) or [])
+
+    def tag(self, shape, oid):
+        shape.SetUserString(SOURCE, oid)
 
     def join(self, curves):
         return list(self.rh.Geometry.Curve.JoinCurves(curves, self.doc.ModelAbsoluteTolerance * 10))
@@ -365,8 +370,12 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
         raise ValueError(f"no pens for 1:{scale} in {docstd.STANDARD.name} section_lines")
     found, solids, occluded = {k: [] for k in CLASSES}, {}, {}
     beyond = cut.get("beyond")
+    origin = {}
     for item in port.section(list(layers), cut):
         key = (item["layer"], item["source"])
+        if "object" in item:
+            origin[key] = item["object"]
+            port.tag(item["curve"], item["object"])
         if item["kind"] == "cut":
             found["cut"].append(item["curve"])
             solids.setdefault(key, []).append(item)
@@ -375,8 +384,13 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
         else:
             far = beyond is not None and item["depth"] > beyond
             found["beyond" if far else "visible"].append(item["curve"])
-    for curves in occluded.values():                        # one dashed path per line, not loose pieces
-        found["hidden"] += port.join(curves)
+    def traced(key, shapes):                                # joins and hatches are new geometry: tag again
+        for shape in shapes if key in origin else []:
+            port.tag(shape, origin[key])
+        return shapes
+
+    for key, curves in occluded.items():                    # one dashed path per line, not loose pieces
+        found["hidden"] += traced(key, port.join(curves))
     mapped = _material_styles(port, spec, solids, standard["section_hatches"], scale)
     unstyled = set()
     for key, items in solids.items():                       # per solid, so touching solids do not cancel
@@ -384,7 +398,7 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
         if style is None:
             unstyled.add(key[0])
         else:
-            found["hatch"] += port.hatches([i["curve"] for i in items], style)
+            found["hatch"] += traced(key, port.hatches([i["curve"] for i in items], style))
     base = f"{docstd.VIEWS}::{view}"
     port.ensure_layer(base, docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[docstd.TIERS[docstd.VIEWS]])
     if base + "::edge" in port.layer_names():               # the single line class of earlier versions
