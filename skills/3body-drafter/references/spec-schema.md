@@ -3,6 +3,7 @@
 {
  "project": "SPA 5 UNPAR (ref. Meru Sanur)", "status": "DRAFT", "lang": "ID", "mono": true,
  "outputs": {"pdf_set": true, "dxf": true, "obj": false},
+ "sheet": {"frame": "<the user's answer>"}, "style": {"font": "LiberationSans"},
  "grid": {"x": [0,3000,6000,9000], "y": [0,3000,6000]},
  "members": [{"id":"COL","kind":"col","section":[250,250],"mat":"ironwood","basis":"GUESS"}],
  "joints": [{"id":"D1","type":"mortise_tenon_drawbore","tenon":[150,70,120],"dowel_d":20,"offset":3,"basis":"GUESS"}],
@@ -11,4 +12,8 @@
  "notes": {"D1": ["PURLIN 150 X 70 X 120", "PASAK IRONWOOD O20"]}
 }
 ```
+- `sheet.frame` (required): `iso5457` | `office` | `none` | `kop:<path.dxf>`. Always ask; never default or copy it from another job. Missing → the build exits 2 with the question.
+- `style.font` (optional): installed TrueType family or `.ttf` path, used by every text style, dimension, PDF and SVG. Missing → `LiberationSans` (ISO 3098 type B-like), and the build says so.
+- Build scripts take the file as `--spec spec.json` (`stylekit.from_argv`).
+
 Rules: every number has `basis` = SOURCE:<ref> | GUESS | USER. Scripts read this file; the model only edits values and note text. If a value is missing, mark GUESS and continue; ask at most one question.

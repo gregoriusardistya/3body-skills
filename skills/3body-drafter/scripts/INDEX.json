@@ -4,7 +4,7 @@
   {"name": "axon.py", "kind": "cli", "purpose": "Sectional or exploded axonometric as vector art; run directly for the demo; also importable", "example": "py -3 axon.py OUTDIR"},
   {"name": "detailkit.py", "kind": "library", "purpose": "Detail-scale construction details inside a sheet of another scale", "example": "from detailkit import Detail; d = Detail(msp, sh, origin, 5)"},
   {"name": "dxfkit.py", "kind": "library", "purpose": "ISO drafting helpers on ezdxf: document, sheet, layers, title block, render", "example": "from dxfkit import new_doc, Sheet, frame"},
-  {"name": "example_section.py", "kind": "cli", "purpose": "Reference build of a ridge detail sheet to copy and edit", "example": "py -3 example_section.py notes OUTDIR"},
+  {"name": "example_section.py", "kind": "cli", "purpose": "Reference build of a ridge detail sheet to copy and edit", "example": "py -3 example_section.py notes OUTDIR --spec spec.json"},
   {"name": "export_check.py", "kind": "cli", "purpose": "Check that a PDF/SVG deliverable is editable and print-true", "example": "py -3 export_check.py set.pdf set.svg"},
   {"name": "export_sheet.py", "kind": "cli", "purpose": "Export DXF sheets to one layered PDF, or one DXF to SVG", "example": "py -3 export_sheet.py set.pdf s1.dxf s2.dxf"},
   {"name": "hatches.py", "kind": "library", "purpose": "Material fills as real vector geometry", "example": "import hatches; hatches.fill(msp, \"concrete\", poly, 10)"},
@@ -14,5 +14,6 @@
   {"name": "qa_text.py", "kind": "cli", "purpose": "Find text colliding with text or drawing lines in a DXF", "example": "py -3 qa_text.py sheet.dxf"},
   {"name": "sheetset.py", "kind": "cli", "purpose": "Merge sheet PDFs into one multi-page set", "example": "py -3 sheetset.py set.pdf a.pdf b.pdf"},
   {"name": "solid3d.py", "kind": "library", "purpose": "Exact hidden-line views of convex solids as 2D vectors", "example": "from solid3d import View, Solid, render_classed"},
+  {"name": "stylekit.py", "kind": "library", "purpose": "Style as data: frame question, font choice and metrics from standard.json and the spec", "example": "import stylekit as SK; frame = SK.from_argv(sys.argv)"},
   {"name": "verify_dxf.py", "kind": "cli", "purpose": "Hard pre-delivery checks on a DXF sheet", "example": "py -3 verify_dxf.py sheet.dxf --hangers-plumb"}
 ]

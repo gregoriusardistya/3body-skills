@@ -7,13 +7,17 @@ if __name__ == "__main__" and {"-h", "--help"} & set(sys.argv[1:]):   # answers 
     argparse.ArgumentParser(usage="verify_dxf.py file.dxf [--hangers-plumb]", description=__doc__,
                             formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(["--help"])
 import sys, math, ezdxf
+import stylekit as SK
 f = sys.argv[1]; d = ezdxf.readfile(f); m = d.modelspace(); fails = []; S = d.header.get("$LTSCALE", 1)
 defined = {l.dxf.name for l in d.layers}
 for e in m:
     if e.dxf.layer not in defined: fails.append(f"entity on undefined layer {e.dxf.layer}")
 # frame
 fr = [e for e in m if e.dxftype() == "LWPOLYLINE" and e.dxf.layer == "A-SHEET"]
-if not fr: fails.append("no sheet frame on A-SHEET")
+mode = d.header.custom_vars.get("3B_FRAME") or ""
+ours = mode == "" or mode in ("iso5457", "office")      # none / user kop: no frame or title fields of ours to check
+if not ours: pass
+elif not fr: fails.append("no sheet frame on A-SHEET")
 else:
     xs = [p[0] for e in fr for p in e.get_points()]; ys = [p[1] for e in fr for p in e.get_points()]
     bx0, bx1, by0, by1 = min(xs), max(xs), min(ys), max(ys)
@@ -27,10 +31,12 @@ else:
 # text size (paper mm = model/ S) and title block
 need = {"OWNER", "TITLE", "SCALE", "STATUS", "REV", "SHEET", "DRAWING NO"}
 txt = " ".join(e.dxf.text for e in m if e.dxftype() == "TEXT")
-for k in need:
+for k in need if ours else ():
     if k not in txt.upper(): fails.append(f"title block field missing: {k}")
 for e in m:
-    if e.dxftype() == "TEXT" and e.dxf.height / S < 2.0: fails.append(f"text too small ({e.dxf.height/S:.2f} mm): {e.dxf.text[:30]}")
+    if e.dxftype() not in ("TEXT", "MTEXT"): continue
+    mm = (e.dxf.height if e.dxftype() == "TEXT" else e.dxf.char_height) / S
+    if mm < SK.TEXT["floor"] - 1e-6: fails.append(f"text too small ({mm:.2f} mm): {e.dxf.get('text', '')[:30]}")
 # hangers plumb
 if "--hangers-plumb" in sys.argv:
     for e in m:

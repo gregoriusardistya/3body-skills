@@ -12,7 +12,7 @@
 | Sheet sizes A-series; border 20 mm left, 10 mm others; frame 0.7; centring marks | ISO 5457 / ISO 216 | Sheet, frame | V |
 | Title block data fields; status where it can't be missed | ISO 7200 | title_block | V |
 | Scales 1:1 1:2 1:5 1:10 1:20 1:50 1:100 1:200 | ISO 5455 | SC param | K |
-| Text height 2.5 3.5 5 7 10 mm, lettering | ISO 3098 | TXT dict, verify_dxf >=1.75 mm hard floor | K |
+| Text height 2.5 3.5 5 7 10 mm, lettering | ISO 3098 | TXT dict, verify_dxf >=2.5 mm hard floor | K |
 | Dimensioning, oblique-stroke allowed for building | ISO 129-1 | dim_override | K |
 | Reinforcement representation | ISO 3766 | rebar at true width + dots | K |
 | Modular grids; construction sheet spaces | ISO 8560 / ISO 9431 | grid_bubble | K |

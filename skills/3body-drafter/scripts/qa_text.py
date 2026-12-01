@@ -9,6 +9,7 @@ if __name__ == "__main__" and {"-h", "--help"} & set(sys.argv[1:]):   # answers 
 import sys, ezdxf
 from shapely.geometry import box, LineString
 from shapely.strtree import STRtree
+import stylekit as SK
 SKIP = {"A-ANNO-BREAK", "A-SHEET", "A-SHEET-THIN", "A-GRID", "A-ANNO-TEXT", "A-ANNO-DIM", "A-ANNO-SYMB", "A-ANNO-TAG"}
 HATCHL = {"A-HATCH"}
 
@@ -50,11 +51,10 @@ def run(path):
                 if _crosses_through(g, core): fails.append(f"leader/text: '{s[:30]}' crossed by a leader")
             else: fails.append(f"{L}/text: '{s[:30]}' crossed by {L} line")
         if hit_h > 2: warns.append(f"hatch/text: '{s[:30]}' over hatch ({hit_h} lines)")
-    # min text size (paper mm = height / scale): ISO 3098 min 1.8, office 2.5
-    S = float(doc.header.get("$LTSCALE", 1))
+    # min text size (paper mm = height / scale): floor from standard.json (ISO 3098)
+    floor = SK.TEXT["floor"]; S = float(doc.header.get("$LTSCALE", 1))
     for e in msp.query("TEXT"):
-        if e.dxf.layer in ("A-TITLE-TEXT",) and e.dxf.height / S >= 1.99: continue
-        if e.dxf.height / S < 2.0 - 1e-6: fails.append(f"text size: '{e.dxf.text[:30]}' is {e.dxf.height / S:.2f} mm on paper (<2.0)")
+        if e.dxf.height / S < floor - 1e-6: fails.append(f"text size: '{e.dxf.text[:30]}' is {e.dxf.height / S:.2f} mm on paper (<{floor})")
     # leaders: pairwise crossing, and leader through ANY text box of another note (full-length test, not only endpoints)
     leads = [(g, L) for g, L in lines if L == "A-ANNO-LEAD"]
     for i in range(len(leads)):

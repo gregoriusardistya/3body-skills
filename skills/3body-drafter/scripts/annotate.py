@@ -12,18 +12,18 @@ import math, textwrap
 from shapely.geometry import LineString, Point, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
-from reportlab.pdfbase.pdfmetrics import stringWidth
-from dxfkit import text, TA, FONT
+from dxfkit import text, TA
+import stylekit as SK
 
-H_NOTE = 2.5          # note text height, paper mm
+H_NOTE = SK.TEXT["note"]          # note text height, paper mm
 PITCH = 1.4           # line pitch factor
 WRAP = 46.0           # max text line width, paper mm
 GAP = 1.0             # text to shelf, paper mm
 MIN_SEP = 1.2         # min clear distance between boxes, paper mm
 
 def tw(s, h, bold=False):
-    """text width in paper mm (Arial/Helvetica metrics = Liberation Sans)."""
-    return stringWidth(s, "Helvetica-Bold" if bold else "Helvetica", h / 0.716)   # fontsize = cap height / 0.716
+    """text width in paper mm, measured with the chosen font (h = cap height)."""
+    path = SK.face(bold); return SK.width(s, path, h / SK.cap(path))
 
 def wrap_lines(lines, h=H_NOTE, maxw=WRAP):
     out = []
@@ -165,10 +165,10 @@ class Annotator:
 def _poly_fill(msp, pts, layer):
     h = msp.add_hatch(color=7, dxfattribs={"layer": layer}); h.paths.add_polyline_path(pts)
 
-def level_marker(msp, sh, p_edge, label, side=1, h_txt=2.5):
+def level_marker(msp, sh, p_edge, label, side=1, h_txt=None):
     """Elevation / level marker (ISO 128-23 / office reference sheet): horizontal line from the object edge OUT into clear space, filled triangle (apex down on the line)
     at the outer end, level text ABOVE the line beside the triangle. Never inside hatch. p_edge in model mm."""
-    S = sh.S; w = tw(label, h_txt); a = 1.6; L = (w + 2 * a + 3.0) * S
+    h_txt = h_txt or SK.TEXT["note"]; S = sh.S; w = tw(label, h_txt); a = 1.6; L = (w + 2 * a + 3.0) * S
     x0, y0 = p_edge; xt = x0 + side * L
     msp.add_line((x0, y0), (xt, y0), dxfattribs={"layer": "A-ANNO-SYMB"})
     tri = [(xt, y0), (xt - a * S, y0 + 2.2 * S), (xt + a * S, y0 + 2.2 * S)]
@@ -177,11 +177,11 @@ def level_marker(msp, sh, p_edge, label, side=1, h_txt=2.5):
     text(msp, label, (tx, y0 + 0.9 * S), h=h_txt * S, align=TA.LEFT if side > 0 else TA.RIGHT)
     return box(min(xt, tx + side * w * S) / S, y0 / S - 0.5, max(xt, tx + side * w * S) / S, y0 / S + 2.4 + 1)
 
-def grid_bubble(msp, sh, p_end, label, direction=(0, 1), d_mm=9.0, h_txt=3.5):
+def grid_bubble(msp, sh, p_end, label, direction=(0, 1), d_mm=9.0, h_txt=None):
     """Grid bubble: circle d=9 mm at the END of the grid line, centred on the line axis; label centred. direction = unit vector from the grid line outward."""
     S = sh.S; r = d_mm / 2 * S; c = (p_end[0] + direction[0] * r, p_end[1] + direction[1] * r)
     msp.add_circle(c, r, dxfattribs={"layer": "A-ANNO-SYMB"})
-    text(msp, label, c, h=h_txt * S, align=TA.MIDDLE_CENTER)
+    text(msp, label, c, h=(h_txt or SK.TEXT["label"]) * S, align=TA.MIDDLE_CENTER)
     return c, r
 
 def section_mark(msp, sh, a, b, label, look=1, arrow_len=7.0):
@@ -196,18 +196,18 @@ def section_mark(msp, sh, a, b, label, look=1, arrow_len=7.0):
         msp.add_line(p, tip, dxfattribs={"layer": "A-ANNO-SYMB"})
         tri = [tip, (tip[0] - nx * 2.4 * S + ux * 0.8 * S, tip[1] - ny * 2.4 * S + uy * 0.8 * S), (tip[0] - nx * 2.4 * S - ux * 0.8 * S, tip[1] - ny * 2.4 * S - uy * 0.8 * S)]
         _poly_fill(msp, tri, "A-ANNO-SYMB")
-        text(msp, label, (tip[0] + nx * 3.4 * S, tip[1] + ny * 3.4 * S), h=3.5 * S, align=TA.MIDDLE_CENTER, bold=True)
+        text(msp, label, (tip[0] + nx * 3.4 * S, tip[1] + ny * 3.4 * S), h=SK.TEXT["label"] * S, align=TA.MIDDLE_CENTER, bold=True)
 
 def detail_callout(msp, sh, c, num, sheet_ref, d_mm=11.0):
     """Detail reference bubble: split circle, number above / sheet below (US/NCS and ISO practice). c in model mm."""
     S = sh.S; r = d_mm / 2 * S
     msp.add_circle(c, r, dxfattribs={"layer": "A-ANNO-SYMB"})
     msp.add_line((c[0] - r, c[1]), (c[0] + r, c[1]), dxfattribs={"layer": "A-ANNO-SYMB"})
-    text(msp, num, (c[0], c[1] + 2.4 * S), h=3.5 * S, align=TA.MIDDLE_CENTER, bold=True)
-    text(msp, sheet_ref, (c[0], c[1] - 2.4 * S), h=2.5 * S, align=TA.MIDDLE_CENTER)
+    text(msp, num, (c[0], c[1] + 2.4 * S), h=SK.TEXT["label"] * S, align=TA.MIDDLE_CENTER, bold=True)
+    text(msp, sheet_ref, (c[0], c[1] - 2.4 * S), h=SK.TEXT["note"] * S, align=TA.MIDDLE_CENTER)
     return r
 
-def legend_swatch(msp, sh, x, y, w=14.0, h=7.0):
+def legend_swatch(msp, sh, x, y, w=14.0, tall=7.0):
     """legend swatch frame in NARROW line (never heavier than the thing it explains). returns model poly."""
-    S = sh.S; poly = [(x, y), (x + w * S, y), (x + w * S, y + h * S), (x, y + h * S)]
+    S = sh.S; poly = [(x, y), (x + w * S, y), (x + w * S, y + tall * S), (x, y + tall * S)]
     msp.add_lwpolyline(poly, close=True, dxfattribs={"layer": "A-VIEW-BEYOND"}); return poly

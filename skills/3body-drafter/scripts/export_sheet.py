@@ -2,7 +2,7 @@
   python3 export_sheet.py set.pdf a.dxf b.dxf ...      -> ONE multi-page PDF, one layer panel for all pages
   python3 export_sheet.py --svg a.dxf [out.svg]          -> SVG with <g> per category/layer, <text> real
 Why not matplotlib: it turns text into curves, writes lineweights in points at the wrong size, ignores layers, and sizes the page by model mm.
-Text is Helvetica (PDF base-14, never outlined) / 'Arial, Helvetica' (SVG): editable in Illustrator, Affinity, Inkscape; Canva import unverified.
+Text stays real text in the font of the DXF text style (embedded subset in the PDF, never outlined): editable in Illustrator, Affinity, Inkscape; Canva import unverified.
 Layer groups: SHEET | TITLE | DRAWING | HATCH | ANNOTATION(text, leader) | DIMENSION | SYMBOL   (names in CATEGORY)."""
 import sys
 if __name__ == "__main__" and {"-h", "--help"} & set(sys.argv[1:]):   # answers before third-party imports
@@ -14,7 +14,7 @@ import ezdxf
 from ezdxf import path as ezpath
 import pikepdf
 from pikepdf import Name, Dictionary, Array, String
-from reportlab.pdfbase.pdfmetrics import stringWidth
+import stylekit as SK
 
 PT = 72 / 25.4
 CAT = [("SHEET", ("A-SHEET",)), ("TITLE", ("A-TITLE",)), ("HATCH", ("A-HATCH",)), ("DIMENSION", ("A-ANNO-DIM",)),
@@ -24,7 +24,6 @@ def category(layer):
         if layer.startswith(pre): return c
     return "DRAWING"
 ORDER = ["SHEET", "TITLE", "HATCH", "DRAWING", "SYMBOL", "DIMENSION", "ANNOTATION"]   # stacking, bottom -> top: frame, kop, hatch, drawing, symbols, dimensions, text
-CAP = 0.716   # Helvetica/Arial cap height / em
 
 def dash_for(lt):
     u = lt.upper()
@@ -47,9 +46,15 @@ def load(path, scale=None):
     for e in msp.query("LWPOLYLINE"):
         if e.dxf.layer == "A-SHEET-THIN":
             for p in e.get_points(): xs.append(p[0]); ys.append(p[1])
-    W, H = float(max(xs) - min(xs)) / S, float(max(ys) - min(ys)) / S
+    if xs: W, H = float(max(xs) - min(xs)) / S, float(max(ys) - min(ys)) / S
+    else: W, H = map(float, doc.header.custom_vars.get("3B_PAPER").split("x"))      # frame none / user kop
     lay = {l.dxf.name: (l.dxf.lineweight / 100.0 if l.dxf.lineweight > 0 else 0.25, l.dxf.linetype) for l in doc.layers}
     prims = []; warn = set()
+    def face(e, bold):
+        name = e.dxf.get("style", "Standard"); font = doc.styles.get(name).dxf.font if name in doc.styles else ""
+        path = SK.path_for(font)
+        if not path: warn.add(f"font '{font}' of style {name} not found: default used")
+        return path or SK.face(bold)
     def emit(e, tag=None):
         t = e.dxftype(); L = e.dxf.layer
         if t in ("INSERT", "DIMENSION"):
@@ -71,12 +76,11 @@ def load(path, scale=None):
             prims.append(("fill", L, [v])); return
         if t == "TEXT":
             ha = e.dxf.get("halign", 0); p = e.dxf.align_point if ha else e.dxf.insert
-            prims.append(("text", L, (p.x, p.y, e.dxf.height, e.dxf.text, e.dxf.get("rotation", 0), ha, "BOLD" in (e.dxf.get("style", "") or "").upper()))); return
+            prims.append(("text", L, (p.x, p.y, e.dxf.height, e.dxf.text, e.dxf.get("rotation", 0), ha, face(e, "BOLD" in e.dxf.get("style", "").upper())))); return
         if t == "MTEXT":
             ap = e.dxf.get("attachment_point", 1); ha = {1: 0, 2: 1, 3: 2}[(ap - 1) % 3 + 1]
-            vo = {0: 0.0, 1: 0.5, 2: 1.0}[(ap - 1) // 3]    # top: baseline below by cap; middle: half; bottom: 0
-            h = e.dxf.char_height; y = e.dxf.insert.y - (h * CAP * (1 - vo) if vo < 1 else 0) - (0 if vo == 0 else 0)
-            prims.append(("text", L, (e.dxf.insert.x, e.dxf.insert.y - h * CAP * {0: 1.0, 1: 0.5, 2: 0.0}[(ap - 1) // 3], h, e.plain_text().replace("\n", " "), e.dxf.get("rotation", 0), ha, False))); return
+            h = e.dxf.char_height; f = face(e, False)       # top: baseline below by cap; middle: half; bottom: 0
+            prims.append(("text", L, (e.dxf.insert.x, e.dxf.insert.y - h * {0: 1.0, 1: 0.5, 2: 0.0}[(ap - 1) // 3], h, e.plain_text().replace("\n", " "), e.dxf.get("rotation", 0), ha, f))); return
         warn.add(f"skipped {t}")
     for e in msp: emit(e)
     sh = Sheet(); sh.W, sh.H, sh.S, sh.prims, sh.lay, sh.warn = W, H, S, prims, lay, warn
@@ -86,7 +90,7 @@ def _tx(sh, x, y): return x / sh.S, y / sh.S
 def _esc(s): return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 def _lat(s): return s.encode("latin-1", "replace")
 
-def pdf_page_stream(sh, ocg_names):
+def pdf_page_stream(sh, ocg_names, font_names):
     """returns bytes of content stream; one OC block per DXF layer."""
     by = {}
     for p in sh.prims: by.setdefault(p[1], []).append(p)
@@ -109,20 +113,19 @@ def pdf_page_stream(sh, ocg_names):
                     out.append(f"{pts[0][0] * PT:.2f} {pts[0][1] * PT:.2f} m " + " ".join(f"{x * PT:.2f} {y * PT:.2f} l" for x, y in pts[1:]) + " h\n")
                 out.append("f*\n")
             elif p[0] == "text":
-                x, y, h, s, rot, ha, bold = p[2]; fs = h / sh.S / CAP * PT; font = "F2" if bold else "F1"
-                w = stringWidth(s, "Helvetica-Bold" if bold else "Helvetica", fs); dx = {0: 0, 1: -w / 2, 2: -w}.get(ha, 0)
+                x, y, h, s, rot, ha, path = p[2]; fs = h / sh.S / SK.cap(path) * PT; font = font_names[path]
+                w = SK.width(s, path, fs); dx = {0: 0, 1: -w / 2, 2: -w}.get(ha, 0)
                 a = math.radians(rot); c, sn = math.cos(a), math.sin(a); X, Y = x / sh.S * PT, y / sh.S * PT
                 out.append(f"q 0 g 0 G 0 w BT /{font} {fs:.2f} Tf 0 Tr {c:.4f} {sn:.4f} {-sn:.4f} {c:.4f} {X + dx * c:.2f} {Y + dx * sn:.2f} Tm ({_esc(s)}) Tj ET Q\n")
         out.append("EMC\n")
     return "".join(out).encode("latin-1", "replace")
 
-FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "fonts")
-def embed_font(pdf, fname, psname, chars):
-    """EMBED a subset TrueType (Liberation Sans, OFL) so every viewer (Acrobat, Affinity, Canva, browsers) draws the glyphs itself: no base-14 substitution.
+def embed_font(pdf, path, chars):
+    """EMBED a subset TrueType so every viewer (Acrobat, Affinity, Canva, browsers) draws the glyphs itself: no base-14 substitution.
     Simple TrueType font, WinAnsi, chars 32-255 widths from hmtx."""
     from fontTools import subset, ttLib
     import io
-    path = os.path.join(FONT_DIR, fname); opt = subset.Options(); opt.notdef_outline = True; opt.layout_features = []; opt.name_IDs = [1, 2, 3, 4, 6]; opt.glyph_names = False
+    psname = (ttLib.TTFont(path)["name"].getDebugName(6) or os.path.splitext(os.path.basename(path))[0]).replace(" ", ""); opt = subset.Options(); opt.notdef_outline = True; opt.layout_features = []; opt.name_IDs = [1, 2, 3, 4, 6]; opt.glyph_names = False
     cps = sorted({ord(c.encode("latin-1", "replace").decode("latin-1")) for c in chars} | set(range(32, 127)))
     ft = ttLib.TTFont(path); sub = subset.Subsetter(opt); sub.populate(unicodes=cps); sub.subset(ft); buf = io.BytesIO(); ft.save(buf); data = buf.getvalue()
     full = ttLib.TTFont(path); upm = full["head"].unitsPerEm; cmap = full.getBestCmap(); hm = full["hmtx"]
@@ -141,17 +144,18 @@ def write_pdf(out, sheets, title="", author="", subject=""):
     allL = sorted({l for sh in sheets for l in {p[1] for p in sh.prims}}, key=lambda l: (ORDER.index(category(l)), l))
     for i, L in enumerate(allL):
         names[L] = f"L{i}"; ocgs[L] = pdf.make_indirect(Dictionary(Type=Name.OCG, Name=String(f"{category(L)} | {L}"), Intent=Name.View))
-    used = {False: set(), True: set()}
+    used = {}
     for sh in sheets:
         for p in sh.prims:
-            if p[0] == "text": used[p[2][6]] |= set(p[2][3])
-    f1 = embed_font(pdf, "LiberationSans-Regular.ttf", "LiberationSans", used[False])
-    f2 = embed_font(pdf, "LiberationSans-Bold.ttf", "LiberationSans-Bold", used[True])
+            if p[0] == "text": used.setdefault(p[2][6], set()).update(p[2][3])
+    fnames = {path: f"F{i}" for i, path in enumerate(sorted(used), 1)}
+    fonts = {path: embed_font(pdf, path, used[path]) for path in fnames}
     for sh in sheets:
         pdf.add_blank_page(page_size=(float(sh.W) * PT, float(sh.H) * PT)); pg = pdf.pages[-1]
         props = Dictionary({f"/{names[L]}": ocgs[L] for L in {p[1] for p in sh.prims}})
-        pg.Resources = Dictionary(Font=Dictionary(F1=f1, F2=f2), Properties=props)
-        pg.Contents = pdf.make_stream(pdf_page_stream(sh, names))
+        page_fonts = {f"/{fnames[p[2][6]]}": fonts[p[2][6]] for p in sh.prims if p[0] == "text"}
+        pg.Resources = Dictionary(Font=Dictionary(page_fonts), Properties=props)
+        pg.Contents = pdf.make_stream(pdf_page_stream(sh, names, fnames))
     order = Array()
     for c in reversed(ORDER):          # layer panel lists the top-most layer first
         sub = [ocgs[L] for L in allL if category(L) == c]
@@ -166,7 +170,7 @@ def write_svg(out, sh):
     f = lambda v: f"{v:.3f}"; P = lambda x, y: f"{f(x / sh.S)},{f(sh.H - y / sh.S)}"
     by = {}
     for p in sh.prims: by.setdefault(p[1], []).append(p)
-    o = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="{f(sh.W)}mm" height="{f(sh.H)}mm" viewBox="0 0 {f(sh.W)} {f(sh.H)}" font-family="Arial, Helvetica, sans-serif">']
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="{f(sh.W)}mm" height="{f(sh.H)}mm" viewBox="0 0 {f(sh.W)} {f(sh.H)}">']
     for c in ORDER:
         Ls = sorted(l for l in by if category(l) == c)
         if not Ls: continue
@@ -179,10 +183,10 @@ def write_svg(out, sh):
                 elif p[0] == "circle": o.append(f'<circle' + (f' stroke-width="{p[3]}"' if abs(p[3] - lw) > 1e-6 else "") + f' cx="{f(p[2][0] / sh.S)}" cy="{f(sh.H - p[2][1] / sh.S)}" r="{f(p[2][2] / sh.S)}"/>')
                 elif p[0] == "fill": o.append('<path fill="#000" stroke="none" fill-rule="evenodd" d="' + " ".join("M" + " L".join(P(*q) for q in sp) + "Z" for sp in p[2]) + '"/>')
                 elif p[0] == "text":
-                    x, y, h, s, rot, ha, bold = p[2]; fs = h / sh.S / CAP; anc = {0: "start", 1: "middle", 2: "end"}.get(ha, "start")
+                    x, y, h, s, rot, ha, path = p[2]; fs = h / sh.S / SK.cap(path); bold = SK.is_bold(path); anc = {0: "start", 1: "middle", 2: "end"}.get(ha, "start")
                     tr = f' transform="rotate({-rot} {P(x, y).replace(",", " ")})"' if abs(rot) > 0.5 else ""
                     s2 = s.replace("&", "&amp;").replace("<", "&lt;")
-                    o.append(f'<text x="{f(x / sh.S)}" y="{f(sh.H - y / sh.S)}" font-size="{f(fs)}" text-anchor="{anc}" fill="#000" stroke="none"' + (' font-weight="bold"' if bold else "") + f'{tr}>{s2}</text>')
+                    o.append(f'<text x="{f(x / sh.S)}" y="{f(sh.H - y / sh.S)}" font-size="{f(fs)}" text-anchor="{anc}" fill="#000" stroke="none" font-family="{SK.family(path)}, sans-serif"' + (' font-weight="bold"' if bold else "") + f'{tr}>{s2}</text>')
             o.append("</g>")
         o.append("</g>")
     o.append("</svg>"); open(out, "w", encoding="utf-8").write("\n".join(o))

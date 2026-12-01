@@ -1,19 +1,17 @@
 """dxfkit v2: ISO-conformant drafting helpers (ezdxf). Model space = mm at 1:1; paper size x SCALE = sheet in model mm.
 Standards used (see references/standards-iso.md): ISO 128-20/-22/-23/-3, ISO 5457, ISO 7200, ISO 5455, ISO 3098, ISO 129-1."""
-import math
+import math, os
+from pathlib import Path
 import ezdxf
 from ezdxf.enums import TextEntityAlignment as TA
 from ezdxf.tools import pattern as _pat
 
 T60 = math.tan(math.radians(60))
 SIZES = {"A0": (1189, 841), "A1": (841, 594), "A2": (594, 420), "A3": (420, 297), "A4": (297, 210)}   # ISO 216, landscape
-TXT = {"s": 2.5, "n": 3.5, "h": 5.0, "t": 7.0, "x": 10.0}     # ISO 3098 nominal heights (mm paper)
-FONT = "LiberationSans"                                         # Arial-metric; swap to ARIAL in CAD if desired
-
-# ISO 128-23: three widths narrow:wide:extra-wide = 1:2:4. Groups: (0.13,0.25,0.5) (0.18,0.35,0.7) (0.25,0.5,1.0)
-GROUPS = {"A4": (0.13, 0.25, 0.50), "A3": (0.18, 0.35, 0.70), "A2": (0.25, 0.50, 1.00), "A1": (0.35, 0.70, 1.40), "A0": (0.35, 0.70, 1.40)}   # ISO 128-23 groups; pick so narrow line stays legible at plot size
-
 import lineweights as LW
+import stylekit as SK
+T = SK.TEXT                      # role -> paper mm (references/standard.json)
+TXT = T["nominal"]               # ISO 3098 nominal heights (mm paper)
 
 def layers_for(size, group=None, kind="detail"):
     """layer default weights come from lineweights.policy(paper, kind) (Ching hierarchy, ISO 128-20 series). Entities may override with dxf.lineweight (see lw())."""
@@ -29,7 +27,7 @@ def layers_for(size, group=None, kind="detail"):
         "A-HATCH": (7, d(P["hatch"]), "Continuous"), "A-ANNO-DIM": (7, dim, "Continuous"), "A-ANNO-TEXT": (7, dim, "Continuous"),
         "A-ANNO-LEAD": (7, lead, "Continuous"), "A-ANNO-BREAK": (7, lead, "Continuous"), "A-ANNO-TAG": (7, sym, "Continuous"), "A-ANNO-SYMB": (7, sym, "Continuous"),
         "A-SHEET": (7, d(P["frame"]), "Continuous"), "A-SHEET-THIN": (7, d(P["title_inner"]), "Continuous"),
-        "A-TITLE": (7, d(P["title_outer"]), "Continuous"), "A-TITLE-THIN": (7, d(P["title_inner"]), "Continuous"), "A-TITLE-TEXT": (7, d(P["title_inner"]), "Continuous"),
+        "A-TITLE": (7, d(P["title_outer"]), "Continuous"), "A-TITLE-THIN": (7, d(P["title_inner"]), "Continuous"),
         "X-ACC-WATER": (5, out, "Continuous"), "X-ACC-VAPOR": (6, out, "Continuous"), "X-ACC-AIR": (3, out, "Continuous"),
     }
 
@@ -44,39 +42,48 @@ def new_doc(size="A2", scale=10, group=None, kind="detail"):
         d.layers.add(n, color=c, lineweight=w_, linetype=lt)
     d.header["$LTSCALE"] = scale
     d.header["$LWDISPLAY"] = 1
+    SK.apply_font(d)
     return d
 
-MARGINS = {"ISO": (20, 10, 10, 10),       # ISO 5457:1999 4.2: 20 mm left incl. frame, 10 mm other borders  (left, bottom, top, right)
-           "OFFICE": (20, 40, 10, 10)}    # office/kop rule given by the user: 2 cm left, 4 cm bottom, 1 cm top/right (NOT ISO; documented in standard.json)
 class Sheet:
-    def __init__(self, size="A2", scale=10, margins="OFFICE"):
-        self.size, self.S = size, scale
+    def __init__(self, size="A2", scale=10, frame=None):
+        """frame = the user's answer (sheet.frame); without it the build exits 2 with the question."""
+        self.frame = SK.check_frame(frame); self.size, self.S = size, scale
         self.w, self.h = SIZES[size][0] * scale, SIZES[size][1] * scale
-        L, B, T, R = MARGINS[margins] if isinstance(margins, str) else margins
-        self.m = (L, B, T, R); self.l, self.o = L * scale, 10 * scale
-        self.x0, self.y0, self.x1, self.y1 = L * scale, B * scale, self.w - R * scale, self.h - T * scale
+        L, B, Tp, R = self.m = SK.margins(self.frame); self.l, self.o = L * scale, 10 * scale
+        self.x0, self.y0, self.x1, self.y1 = L * scale, B * scale, self.w - R * scale, self.h - Tp * scale
     def th(self, k):                                         # text height in model mm
         return TXT[k] * self.S
 
-def text(msp, s, pos, h=35, layer="A-ANNO-TEXT", align=TA.LEFT, rot=0, bold=False):
-    st = "LiberationSans-Bold" if bold else FONT
-    t = msp.add_text(s, height=h, rotation=rot, dxfattribs={"layer": layer, "style": st})
+def text(msp, s, pos, h=None, align=TA.LEFT, rot=0, bold=False):
+    """ALL sheet text goes on one layer so the user can restyle it in one step."""
+    h = h or T["note"] * msp.doc.header["$LTSCALE"]
+    t = msp.add_text(s, height=h, rotation=rot, dxfattribs={"layer": "A-ANNO-TEXT", "style": SK.STYLE["bold" if bold else "regular"]})
     t.set_placement(pos, align=align)
     return t
 
 def frame(msp, sh):
     """ISO 5457 frame 0.7-class line (A-SHEET) + trimmed edge (A-SHEET-THIN) + centring marks."""
-    S = sh.S; L, B, T, R = sh.m
+    S = sh.S; L, B, Tp, R = sh.m
+    msp.doc.header.custom_vars.append("3B_FRAME", sh.frame)
+    if sh.frame not in ("iso5457", "office"):          # none / user kop: we draw no frame; record the paper size for export
+        msp.doc.header.custom_vars.append("3B_PAPER", "x".join(map(str, SIZES[sh.size]))); return
     msp.add_lwpolyline([(0, 0), (sh.w, 0), (sh.w, sh.h), (0, sh.h)], close=True, dxfattribs={"layer": "A-SHEET-THIN"})
     msp.add_lwpolyline([(sh.x0, sh.y0), (sh.x1, sh.y0), (sh.x1, sh.y1), (sh.x0, sh.y1)], close=True, dxfattribs={"layer": "A-SHEET"})
-    for (a, b) in [((sh.w / 2, 0), (sh.w / 2, B * S + 5 * S)), ((sh.w / 2, sh.h), (sh.w / 2, sh.h - T * S - 5 * S)),
+    for (a, b) in [((sh.w / 2, 0), (sh.w / 2, B * S + 5 * S)), ((sh.w / 2, sh.h), (sh.w / 2, sh.h - Tp * S - 5 * S)),
                    ((0, sh.h / 2), (L * S + 5 * S, sh.h / 2)), ((sh.w, sh.h / 2), (sh.w - R * S - 5 * S, sh.h / 2))]:
         msp.add_line(a, b, dxfattribs={"layer": "A-SHEET"})
 
 def title_block(msp, sh, f, kop=None):
     """ISO 7200-style block bottom right. f: dict owner,title,subtitle,doctype,status,rev,date,sheet,scale,dwgno,by."""
+    kop = kop or (sh.frame[4:] if sh.frame.startswith("kop:") else None)
     if kop: return kop_import(msp, sh, kop)
-    S = sh.S; w, h = 170 * S, 56 * S
+    S = sh.S
+    if sh.frame == "none":                             # no box: two-line title, bottom right
+        line = "  ".join(str(f[k]) for k in ("dwgno", "sheet", "scale", "status", "rev", "date") if f.get(k))
+        text(msp, str(f.get("title", "")), (sh.x1, sh.y0 + 7 * S), h=T["title"] * S, align=TA.RIGHT, bold=True)
+        return text(msp, line, (sh.x1, sh.y0 + 1 * S), h=T["note"] * S, align=TA.RIGHT)
+    w, h = 170 * S, 56 * S
     x, y = sh.x1 - w, sh.y0
     L = lambda a, b, thin=True: msp.add_line(a, b, dxfattribs={"layer": "A-TITLE-THIN" if thin else "A-TITLE"})
     msp.add_lwpolyline([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], close=True, dxfattribs={"layer": "A-TITLE"})
@@ -85,8 +92,8 @@ def title_block(msp, sh, f, kop=None):
     cx = [x + 58 * S, x + 96 * S, x + 134 * S]
     for c in cx: L((c, y), (c, rows[0]))
     def cell(label, val, px, py, big=False):
-        text(msp, label, (px + 1.5 * S, py + 10.6 * S), h=2.0 * S, layer="A-TITLE-TEXT")
-        text(msp, str(val), (px + 1.5 * S, py + 2.5 * S), h=(3.5 if not big else 5) * S, layer="A-TITLE-TEXT", bold=big)
+        text(msp, label, (px + 1.5 * S, py + 10.6 * S), h=T["floor"] * S)
+        text(msp, str(val), (px + 1.5 * S, py + 2.5 * S), h=T["title" if big else "label"] * S, bold=big)
     cell("OWNER / STUDIO", f.get("owner", ""), x, rows[2])
     cell("DOCUMENT TYPE", f.get("doctype", ""), x + 96 * S, rows[2])
     cell("TITLE", f.get("title", ""), x, rows[1], big=True)
@@ -108,15 +115,15 @@ def scale_bar(msp, sh, x, y, unit_mm, n=4, label_unit="mm"):
         if i % 2 == 0:
             hh = msp.add_hatch(color=7, dxfattribs={"layer": "A-ANNO-SYMB"}); hh.paths.add_polyline_path(poly)
     for i in range(n + 1):
-        text(msp, str(int(i * unit_mm)), (x + i * unit_mm, y - 3.2 * S), h=2.5 * S, align=TA.MIDDLE_CENTER)
-    text(msp, label_unit, (x + n * unit_mm + 7 * S, y - 3.2 * S), h=2.5 * S)
+        text(msp, str(int(i * unit_mm)), (x + i * unit_mm, y - 3.2 * S), h=T["note"] * S, align=TA.MIDDLE_CENTER)
+    text(msp, label_unit, (x + n * unit_mm + 7 * S, y - 3.2 * S), h=T["note"] * S)
 
 def north_arrow(msp, sh, c, r=None):
     r = r or 7 * sh.S
     msp.add_circle(c, r, dxfattribs={"layer": "A-ANNO-SYMB"})
     pts = [(c[0], c[1] + r), (c[0] - r * 0.35, c[1] - r * 0.6), (c[0], c[1] - r * 0.3), (c[0] + r * 0.35, c[1] - r * 0.6)]
     h = msp.add_hatch(color=7, dxfattribs={"layer": "A-ANNO-SYMB"}); h.paths.add_polyline_path(pts)
-    text(msp, "N", (c[0], c[1] + r + 2 * sh.S), h=3.5 * sh.S, align=TA.MIDDLE_CENTER)
+    text(msp, "N", (c[0], c[1] + r + 2 * sh.S), h=T["label"] * sh.S, align=TA.MIDDLE_CENTER)
 
 def level_marker(msp, sh, p, label, side=1, length=None):
     """ref 1: filled triangle on a level line with elevation text. side=+1 text right of triangle."""
@@ -125,25 +132,25 @@ def level_marker(msp, sh, p, label, side=1, length=None):
     tri = [(p[0], p[1]), (p[0] - a, p[1] + a * 1.6), (p[0] + a, p[1] + a * 1.6)]
     h = msp.add_hatch(color=7, dxfattribs={"layer": "A-ANNO-SYMB"}); h.paths.add_polyline_path(tri)
     msp.add_lwpolyline(tri, close=True, dxfattribs={"layer": "A-ANNO-SYMB"})
-    text(msp, label, (p[0] + side * (a + 1.5 * S), p[1] + 1 * S), h=3.5 * S, align=TA.LEFT if side > 0 else TA.RIGHT)
+    text(msp, label, (p[0] + side * (a + 1.5 * S), p[1] + 1 * S), h=T["label"] * S, align=TA.LEFT if side > 0 else TA.RIGHT)
 
 def grid_bubble(msp, sh, p, label, up=True):
     r = 4 * sh.S
     msp.add_circle(p, r, dxfattribs={"layer": "A-ANNO-SYMB"})
-    text(msp, label, p, h=3.5 * sh.S, align=TA.MIDDLE_CENTER)
+    text(msp, label, p, h=T["label"] * sh.S, align=TA.MIDDLE_CENTER)
 
 def detail_title(msp, sh, p, num, title, scale_txt, sheet_ref=""):
     """ref 6: big number, underlined title, scale line (A5.20 SCALE 1:5)."""
     S = sh.S
-    text(msp, str(num), (p[0], p[1] + 1 * S), h=10 * S, bold=True)
-    text(msp, title.upper(), (p[0] + 22 * S, p[1] + 5 * S), h=5 * S, bold=True)
+    text(msp, str(num), (p[0], p[1] + 1 * S), h=T["view_number"] * S, bold=True)
+    text(msp, title.upper(), (p[0] + 22 * S, p[1] + 5 * S), h=T["title"] * S, bold=True)
     msp.add_line((p[0] + 22 * S, p[1] + 2.5 * S), (p[0] + 22 * S + max(len(title), 24) * 4.0 * S, p[1] + 2.5 * S), dxfattribs={"layer": "A-ANNO-SYMB"})
-    text(msp, f"{sheet_ref}  SCALE {scale_txt}".strip(), (p[0] + 22 * S, p[1] - 2 * S), h=3.5 * S)
+    text(msp, f"{sheet_ref}  SCALE {scale_txt}".strip(), (p[0] + 22 * S, p[1] - 2 * S), h=T["label"] * S)
 
 def note(msp, sh, text_lines, target, shoulder, side=1, dot=True, bold=False, arrow=False, upper=True):
     """ISO 128-22 style leader: inclined line from target (dot on surface / arrow on edge) to a horizontal reference line carrying the text.
     side=+1 text to the right of shoulder, -1 to the left."""
-    S = sh.S; h = 3.5 * S; gap = 1.2 * S
+    S = sh.S; h = T["note"] * S; gap = 1.2 * S
     n = len(text_lines); width = max(len(t) for t in text_lines) * h * 0.56
     msp.add_line(target, shoulder, dxfattribs={"layer": "A-ANNO-LEAD"})
     x2 = shoulder[0] + side * width
@@ -161,8 +168,8 @@ def note(msp, sh, text_lines, target, shoulder, side=1, dot=True, bold=False, ar
 
 # ---- dimensions: oblique-stroke terminators (architectural, ISO 129-1), narrow lines
 def dim_override(S, lfac=1.0):
-    return dict(dimtxt=3.5 * S, dimtsz=1.5 * S, dimasz=0, dimexe=1.8 * S, dimexo=1.2 * S, dimgap=1.0 * S, dimdec=0, dimtad=1,
-                dimlfac=lfac, dimclrd=7, dimclre=7, dimclrt=7, dimdle=1.2 * S, dimtxsty=FONT)
+    return dict(dimtxt=T["dimension"] * S, dimtsz=1.5 * S, dimasz=0, dimexe=1.8 * S, dimexo=1.2 * S, dimgap=1.0 * S, dimdec=0, dimtad=1,
+                dimlfac=lfac, dimclrd=7, dimclre=7, dimclrt=7, dimdle=1.2 * S, dimtxsty=SK.STYLE["regular"])
 
 def dim_aligned(msp, sh, p1, p2, dist, lfac=1.0):
     msp.add_aligned_dim(p1, p2, distance=dist, dimstyle="EZDXF", override=dim_override(sh.S, lfac), dxfattribs={"layer": "A-ANNO-DIM"}).render()
@@ -226,7 +233,7 @@ def hatch_legend(msp, sh, x, y, S, keys=None):
         box = [(cx, cy), (cx + 14 * S, cy), (cx + 14 * S, cy + 10 * S), (cx, cy + 10 * S)]
         msp.add_lwpolyline(box, close=True, dxfattribs={"layer": "A-VIEW-BEYOND"})
         hatch_fill(msp, box, k, S)
-        text(msp, k.replace("_", " ").upper(), (cx + 17 * S, cy + 3.5 * S), h=2.5 * S)
+        text(msp, k.replace("_", " ").upper(), (cx + 17 * S, cy + 3.5 * S))
 
 # ---- geometry helpers
 def bulge_for(sweep_deg): return math.tan(math.radians(sweep_deg) / 4)
@@ -249,9 +256,11 @@ def render(doc, w, h, png, pdf=None, dpi=80):
     from ezdxf.addons.drawing import Frontend, RenderContext
     from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
     from ezdxf.addons.drawing.config import Configuration, BackgroundPolicy, LineweightPolicy, ColorPolicy
+    from ezdxf.fonts import fonts
+    for folder in {SK.FONT_DIR, os.path.dirname(SK.face())}: fonts.font_manager.scan_folder(Path(folder))
     fig = plt.figure(); ax = fig.add_axes([0, 0, 1, 1])
     cfg = Configuration(background_policy=BackgroundPolicy.WHITE, color_policy=ColorPolicy.BLACK,
-                        lineweight_policy=LineweightPolicy.ABSOLUTE, lineweight_scaling=1.0, min_lineweight=0.13)
+                        lineweight_policy=LineweightPolicy.ABSOLUTE, lineweight_scaling=1.0, min_lineweight=LW.FLOOR)
     Frontend(RenderContext(doc), MatplotlibBackend(ax), config=cfg).draw_layout(doc.modelspace(), finalize=True)
     ax.set_xlim(0, w); ax.set_ylim(0, h); fig.set_size_inches(w / 254, h / 254)
     fig.savefig(png, dpi=dpi)
@@ -262,17 +271,17 @@ def render(doc, w, h, png, pdf=None, dpi=80):
 def tag(msp, sh, n, c, r=None):
     r = r or 3.2 * sh.S
     msp.add_circle(c, r, dxfattribs={"layer": "A-ANNO-TAG"})
-    text(msp, str(n), c, h=3.5 * sh.S, align=TA.MIDDLE_CENTER)
+    text(msp, str(n), c, h=T["label"] * sh.S, align=TA.MIDDLE_CENTER)
 
 def tag_leader(msp, sh, tag_pos, target):
     r = 3.2 * sh.S; d = math.dist(tag_pos, target); ux, uy = (target[0]-tag_pos[0])/d, (target[1]-tag_pos[1])/d
     msp.add_line((tag_pos[0]+ux*r, tag_pos[1]+uy*r), target, dxfattribs={"layer": "A-ANNO-LEAD"})
     h = msp.add_hatch(color=7, dxfattribs={"layer": "A-ANNO-LEAD"}); e = h.paths.add_edge_path(); e.add_arc(target, 0.45 * sh.S, 0, 360)
 
-def key_notes(msp, sh, x, y, title, items, h_key=3.5):
+def key_notes(msp, sh, x, y, title, items, h_key=None):
     """legend column: title + numbered lines (tag mode)."""
-    S = sh.S
-    text(msp, title, (x, y), h=5 * S, bold=True)
+    S = sh.S; h_key = h_key or T["note"]
+    text(msp, title, (x, y), h=T["title"] * S, bold=True)
     for i, s in enumerate(items):
         text(msp, f"{i+1}", (x, y - (10 + 7 * i) * S), h=h_key * S, bold=True)
         text(msp, s, (x + 8 * S, y - (10 + 7 * i) * S), h=h_key * S)
@@ -283,17 +292,17 @@ def wrap(txt, n=58):
 
 def notes_block(msp, sh, x, y, title, items, n=48):
     """General notes column; wraps long lines so nothing leaves the frame."""
-    S = sh.S; text(msp, title, (x, y), h=5 * S, bold=True); yy = y - 9 * S
+    S = sh.S; text(msp, title, (x, y), h=T["title"] * S, bold=True); yy = y - 9 * S
     for i, it in enumerate(items, 1):
         for j, ln in enumerate(wrap(it, n)):
-            text(msp, (f"{i}  " if j == 0 else "    ") + ln, (x, yy), h=3.5 * S); yy -= 5.2 * S
+            text(msp, (f"{i}  " if j == 0 else "    ") + ln, (x, yy)); yy -= 1.5 * T["note"] * S
         yy -= 1.5 * S
     return yy
 
 
 # ---- user-supplied title block (kop) + stacking order ----
 def kop_import(msp, sh, path, anchor="br"):
-    """Place the USER'S title block (DXF, drawn in paper mm) bottom-right inside the frame, scaled by the sheet scale; text -> A-TITLE-TEXT, lines -> A-TITLE*.
+    """Place the USER'S title block (DXF, drawn in paper mm) bottom-right inside the frame, scaled by the sheet scale; text -> A-ANNO-TEXT in the chosen font, lines -> A-TITLE*.
     Returns (width, height) in paper mm. If the user gives a kop, ITS size and margins win over the defaults; check that drawings stay clear of it."""
     from ezdxf import bbox as _bb
     from ezdxf.math import Matrix44
@@ -302,8 +311,8 @@ def kop_import(msp, sh, path, anchor="br"):
     for e in ents:
         t = e.dxftype()
         if t not in ("LINE", "LWPOLYLINE", "TEXT", "MTEXT", "CIRCLE", "ARC", "HATCH", "SOLID"): continue
-        c = e.copy(); c.dxf.layer = "A-TITLE-TEXT" if t in ("TEXT", "MTEXT") else ("A-TITLE" if t == "LWPOLYLINE" else "A-TITLE-THIN")
-        if t in ("TEXT", "MTEXT"): c.dxf.style = FONT
+        c = e.copy(); c.dxf.layer = "A-ANNO-TEXT" if t in ("TEXT", "MTEXT") else ("A-TITLE" if t == "LWPOLYLINE" else "A-TITLE-THIN")
+        if t in ("TEXT", "MTEXT"): c.dxf.style = SK.STYLE["regular"]
         c.transform(m); msp.add_entity(c)
     return bb.size.x, bb.size.y
 

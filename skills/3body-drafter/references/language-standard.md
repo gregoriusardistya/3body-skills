@@ -20,7 +20,7 @@ Caveat: our working layers `A-STRC-*` are not NCS names (NCS: structure under `S
 ## 3. Information hierarchy on every drawing
 Document identity (project, discipline, no., revision, status) > drawing identity (type, scale) > geometry > construction information (material, dimension, connection, tolerance, sequence) > references (sheet/detail/spec). A pretty section with no fixing spec is incomplete.
 ## 4. Text rules [OFFICE]
-Title 5 mm; view title 3.5-5; notes 2.5; dense notes >= 2.0; dimension 2.5; line spacing 1.3-1.5x; gap between note groups 5-8 mm; layout module 5/10 mm; gap between drawing groups 10-20 mm. Sizes are PAPER mm, independent of scale (1:5 model: 2.5 mm = 12.5 model mm). One typeface family, max 4 text styles, CAPS for labels/titles, sentence case ok for long specs, abbreviations defined once, none unexplained in structural/safety notes.
+Title 5 mm; view title 3.5-5; notes 2.5; floor 2.5; dimension 2.5; line spacing 1.3-1.5x; gap between note groups 5-8 mm; layout module 5/10 mm; gap between drawing groups 10-20 mm. Sizes are PAPER mm, independent of scale (1:5 model: 2.5 mm = 12.5 model mm). One typeface family, max 4 text styles, CAPS for labels/titles, sentence case ok for long specs, abbreviations defined once, none unexplained in structural/safety notes.
 ## 5. Note grammar (controlled language)
 COMPONENT > MATERIAL/SPECIFICATION > DIMENSION > CONNECTION/ACTION > REFERENCE.
 EN: CAST-IN-PLACE REINFORCED CONCRETE COMPRESSION RING. DIMENSIONS AND REINFORCEMENT TO STRUCTURAL DESIGN. PROVIDE CONTINUOUS DEVELOPMENT OF REINFORCEMENT FROM RADIAL RIBS INTO RING AS DETAILED BY STRUCTURAL ENGINEER.

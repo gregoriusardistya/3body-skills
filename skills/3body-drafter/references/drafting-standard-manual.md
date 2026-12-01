@@ -28,7 +28,7 @@ Weights are written per ENTITY (dxf lineweight), layers only carry the default. 
 Iso/axo: classes outline / sil / crease / grain from solid3d.render_classed (silhouette via union boundary, member outline, interior crease).
 
 ## 4. Typography and language
-Capitals, Liberation Sans (Arial metrics) embedded as subset TrueType in the PDF; heights 2.5 (notes) 3.5 (headings small) 5-7 (titles); never below 2.0 mm paper. One language per sheet. Note grammar COMPONENT > MATERIAL > DIMENSION > CONNECTION > REFERENCE (language-standard.md).
+Capitals, the font in style.font (default LiberationSans) embedded as subset TrueType in the PDF; heights 2.5 (notes) 3.5 (headings small) 5-7 (titles); never below 2.5 mm paper. One language per sheet. Note grammar COMPONENT > MATERIAL > DIMENSION > CONNECTION > REFERENCE (language-standard.md).
 
 ## 5. Material representation  - code: hatches.py, assets/hatch/3body-sni.pat, assets/library/library.json
 Hatch lines are narrow (0.13), 45 degree family, adjacent materials alternate direction, hatch never under text, legend mandatory, meaning stated on the sheet (ISO 128-3 cl.7 convention; ISO has no per-material patterns). Vector fills are deterministic in every viewer. A .pat file is offered for CAD; validate with pat_check.py. INTAKE MUST ASK which hatch library the user wants (own .pat/.dxf, skill core, or none) and resolve through asset_lib.py.
@@ -43,4 +43,4 @@ Two roots with one manifest schema: bundled core (assets/library) and the user's
 Required elements per detail: cut profile heavy, beyond-cut thin, fixings, break lines via member_break, axis, dimensions outside the figure, notes by grammar, key plan, legend, GUESS flags. See detail-recipes.md.
 
 ## 9. Quality control  - code: verify_dxf, qa_text, export_check, pat_check, mesh_check
-Gate order: verify_dxf -> qa_text (text/text, line/text, leader/leader, leader/text, text >= 2.0 mm) -> export_check (same paper size on all pages, embedded fonts, text render mode, ISO widths, >= 3 distinct widths, not too many >= 1.0 mm strokes, stacking order, layer groups) -> pat_check -> LOOK at renders. Max 3 revision cycles per failing criterion. Checks prove structure; they do NOT prove the drawing is good or that a CAD app opens the .pat: that needs the user's eyes.
+Gate order: verify_dxf -> qa_text (text/text, line/text, leader/leader, leader/text, text >= 2.5 mm) -> export_check (same paper size on all pages, embedded fonts, text render mode, ISO widths, >= 3 distinct widths, not too many >= 1.0 mm strokes, stacking order, layer groups) -> pat_check -> LOOK at renders. Max 3 revision cycles per failing criterion. Checks prove structure; they do NOT prove the drawing is good or that a CAD app opens the .pat: that needs the user's eyes.

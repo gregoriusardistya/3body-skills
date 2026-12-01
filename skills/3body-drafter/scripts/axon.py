@@ -17,11 +17,20 @@ import math
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon, Circle
+from matplotlib.font_manager import FontProperties
+import stylekit as SK
+
+PT_PER_MM = 72 / 25.4
+LW_FLOOR = SK.STD["lineweights"]["floor_mm"] * PT_PER_MM          # matplotlib widths are in points
+
+def _type(role, bold=False):
+    """chosen font at a standard.json text role (cap height in paper mm)."""
+    path = SK.face(bold); return FontProperties(fname=path, size=SK.TEXT[role] / SK.cap(path) * PT_PER_MM)
 
 class Axo:
     def __init__(self, kind="iso", lw_cut=1.6, lw_edge=0.7, lw_hatch=0.3):
         self.kind, self.faces, self.tags = kind, [], []
-        self.lw = dict(cut=lw_cut, edge=lw_edge, hatch=lw_hatch)
+        self.lw = {k: max(v, LW_FLOOR) for k, v in (("cut", lw_cut), ("edge", lw_edge), ("hatch", lw_hatch))}
         a = math.radians(30)
         self.ex = (math.cos(a), -math.sin(a)) if kind == "iso" else (1, 0)     # x axis direction on page
         self.ey = (math.cos(a), math.sin(a)) if kind == "iso" else (0.35, 0.35)   # depth (y into page)
@@ -56,9 +65,9 @@ class Axo:
         for n, (x, y), (ox, oy) in self.tags:
             ax.plot([x, x + ox], [y, y + oy], color="black", lw=0.4, zorder=5); ax.plot([x], [y], "o", color="black", ms=2, zorder=5)
             ax.add_patch(Circle((x + ox, y + oy), 28, facecolor="black", edgecolor="black", zorder=6))
-            ax.text(x + ox, y + oy, str(n), color="white", ha="center", va="center", fontsize=8, fontweight="bold", zorder=7, family="DejaVu Sans")
+            ax.text(x + ox, y + oy, str(n), color="white", ha="center", va="center", zorder=7, fontproperties=_type("note", True))
         ax.autoscale_view()
-        if title: fig.text(0.04, 0.02, title, fontsize=9, family="DejaVu Sans")
+        if title: fig.text(0.04, 0.02, title, fontproperties=_type("label"))
         for ext in ("svg", "pdf", "png"): fig.savefig(f"{base}.{ext}", dpi=dpi)
         plt.close(fig)
 

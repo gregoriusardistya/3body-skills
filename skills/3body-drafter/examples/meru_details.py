@@ -5,10 +5,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from dxfkit import *
 from detailkit import *
 import hatches as H
+FRAME = SK.from_argv(sys.argv)   # --spec spec.json
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 PART = sys.argv[2] if len(sys.argv) > 2 else "S02"
 SC = 5
-doc = new_doc("A1", SC, kind="detail"); msp = doc.modelspace(); sh = Sheet("A1", SC); S = SC
+doc = new_doc("A1", SC, kind="detail"); msp = doc.modelspace(); sh = Sheet("A1", SC, FRAME); S = SC
 frame(msp, sh)
 import annotate as AN
 T30 = math.tan(math.radians(30)); C30 = math.cos(math.radians(30))

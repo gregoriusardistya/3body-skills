@@ -8,7 +8,7 @@ verify_dxf.py, qa_text.py, mesh_check.py (only if OBJ asked). Fix only what they
 ## Break lines (ISO 128-24, thin)
 Straight line extending ~3 mm paper past both faces + one Z/zigzag; hatch stops AT the line; member sides end at the line. Round/timber posts may use the S-curve. `Detail.member_break()`.
 ## Text
-Caps, >= 2.5 mm paper (1.75 floor), notes stacked in margin columns, shoulder leaders at 45/60/90, one leader per note, never through another note.
+Caps, >= 2.5 mm paper (hard floor), notes stacked in margin columns, shoulder leaders at 45/60/90, one leader per note, never through another note.
 ## Failure log (reprimanded -> permanent)
 - 2026-11 concrete drawn wrong (not AR-CONC) -> use dots+triangles.
 - 2026-11 detail sheet thin vs reference -> richness checklist above.

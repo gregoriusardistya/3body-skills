@@ -17,8 +17,9 @@ if __name__ == "__main__" and {"-h", "--help"} & set(sys.argv[1:]):   # answers 
     import argparse
     argparse.ArgumentParser(usage="lineweights.py", description=__doc__,
                             formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(["--help"])
-SERIES = (0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1.0, 1.4, 2.0)      # ISO 128-20 (ratio 1:sqrt2)
-FLOOR = SERIES[0]
+from stylekit import STD
+SERIES = tuple(STD["lineweights"]["series_mm"])                # ISO 128-20 (ratio 1:sqrt2)
+FLOOR = STD["lineweights"]["floor_mm"]
 
 def snap(w):
     return min(SERIES, key=lambda s: abs(s - w))

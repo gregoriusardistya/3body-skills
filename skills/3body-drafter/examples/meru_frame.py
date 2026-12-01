@@ -10,6 +10,7 @@ PAPER = "A1"
 CLS_LAYER = dict(outline="A-STRC-EDGE", sil="A-STRC-SIL", crease="A-STRC-CREASE", grain="A-STRC-GRAIN", dashed="A-HIDD-JOINT")
 import solid3d as S3
 from solid3d import Solid, box_between, View
+FRAME = SK.from_argv(sys.argv)   # --spec spec.json
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = ARGS[0] if ARGS else "."
 WANT_OBJ = "--obj" in sys.argv        # 3D model only when the user asked
@@ -72,7 +73,7 @@ def fit_scale(w_mm, h_mm, space_w, space_h, series=(10, 20, 50, 100, 200)):
     return series[-1]
 
 def frame_kit(msp_doc_kind, SC, kind):
-    doc = new_doc(PAPER, SC, kind=kind); sh = Sheet(PAPER, SC); frame(doc.modelspace(), sh); return doc, doc.modelspace(), sh
+    doc = new_doc(PAPER, SC, kind=kind); sh = Sheet(PAPER, SC, FRAME); frame(doc.modelspace(), sh); return doc, doc.modelspace(), sh
 
 def sheet_plan():
     """S-01 DENAH RANGKA ATAP. Drawing space left, text space right (ISO 9431). Scale chosen by fit_scale."""

@@ -1,21 +1,22 @@
-"""Reference build: J1 ridge detail in the ISO house style. Run:  python3 example_section.py [notes|tags] [outdir]
+"""Reference build: J1 ridge detail in the ISO house style. Run:  python3 example_section.py [notes|tags] [outdir] --spec spec.json  (spec: sheet.frame, style.font)
 Copy-and-edit for a new detail: change PARAMS + geometry block + NOTES. Everything else (sheet, title block, hatch, dims, scale bar) is the kit."""
 import sys
 if __name__ == "__main__" and {"-h", "--help"} & set(sys.argv[1:]):   # answers before third-party imports
     import argparse
-    argparse.ArgumentParser(usage="example_section.py [notes|tags] [outdir] [--accent]", description=__doc__,
+    argparse.ArgumentParser(usage="example_section.py [notes|tags] [outdir] --spec spec.json [--accent]", description=__doc__,
                             formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(["--help"])
 import math, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dxfkit import *
 
+FRAME = SK.from_argv(sys.argv)                          # exit 2 + question when sheet.frame is unanswered
 MODE = sys.argv[1] if len(sys.argv) > 1 else "notes"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "."
 SIZE, SC = "A2", 10                                     # sheet, drawing scale 1:SC
 # ---- PARAMS (mm). Each GUESS must be flagged on the sheet notes ----
 H, t = 3000, 600; VO = t / math.cos(math.radians(60)); HI = H - VO
 YCUT, COVER, DB, DL, R_ARRIS, PLENUM, LIN, SLOT, HANG_X = 350, 50, 22, 16, 50, 900, 25, 160, 220
-doc = new_doc(SIZE, SC); msp = doc.modelspace(); sh = Sheet(SIZE, SC); S = SC
+doc = new_doc(SIZE, SC); msp = doc.modelspace(); sh = Sheet(SIZE, SC, FRAME); S = SC
 OX, OY = 2100, 800; W = lambda x, y: (OX + x, OY + y)
 frame(msp, sh)
 yo = lambda x: H - T60 * abs(x); yi = lambda x: HI - T60 * abs(x); yl = lambda x: HI - PLENUM - T60 * abs(x)
@@ -98,7 +99,7 @@ else:
         "Satuan mm. Datum lokal: puncak luar tajam = +3000.", "Muka luar beton ekspos, tanpa kulit logam. Waterproofing luar belum diputuskan.",
         "Seluruh dimensi TEBAKAN kecuali INFERRED. Verifikasi oleh insinyur struktur."])
 # hatch legend (ISO 128-3 cl.7: meaning of hatch stated on the sheet)
-text(msp, "ARSIRAN", (4450, 1450), h=5 * S, bold=True); hatch_legend(msp, sh, 4450, 1250, S, keys=["concrete", "board"])
+text(msp, "ARSIRAN", (4450, 1450), h=TXT["h"] * S, bold=True); hatch_legend(msp, sh, 4450, 1250, S, keys=["concrete", "board"])
 detail_title(msp, sh, (OX - 1850, 3400), "J1", "Detail puncak lipatan atap", f"1:{SC}", "A-501")
 scale_bar(msp, sh, OX - 1850, 700, 100, n=5)
 north = None
