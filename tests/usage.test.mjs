@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { logPath, record, read, report, canonical } from '../scripts/usage.mjs';
+import { logPath, record, read, report, canonical, transcriptTokens, costUsd } from '../scripts/usage.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'usage-'));
@@ -75,4 +75,46 @@ test('CLI: --help exits 0; outcome validates status with exit 2', () => {
   assert.deepEqual(read(f)[0].outputs, ['a.tif', 'b.svg'].map((o) => canonical(o)));
   const rep = JSON.parse(execFileSync('node', [cli, 'report'], { env }).toString());
   assert.equal(rep.skills['3body-peta'].outcomes.ok, 1);
+});
+
+// V0: cost per request. Transcript lines repeat one message once per content block: count each message id once.
+const turn = (id, model, u) => JSON.stringify({ type: 'assistant', message: { id, model, usage: u } });
+const U = { input_tokens: 10, cache_read_input_tokens: 1000, output_tokens: 100, cache_creation_input_tokens: 2000,
+  cache_creation: { ephemeral_1h_input_tokens: 2000, ephemeral_5m_input_tokens: 0 } };
+
+test('transcript tokens: summed per model, each message id counted once', () => {
+  const f = path.join(tmp(), 't.jsonl');
+  fs.writeFileSync(f, [turn('m1', 'claude-sonnet-5-5', U), turn('m1', 'claude-sonnet-5-5', U), turn('m2', 'claude-sonnet-5-5', U),
+    JSON.stringify({ type: 'user', message: { content: 'x' } }), 'not json'].join('\n'));
+  assert.deepEqual(transcriptTokens(f), { 'claude-sonnet-5-5': { input: 20, cache_write_1h: 4000, cache_write_5m: 0, cache_read: 2000, output: 200 } });
+});
+
+test('cost: USD from the price table; unknown model is reported, not guessed', () => {
+  const prices = { 'claude-sonnet-5-5': { input: 2, output: 10, cache_read: 0.1, cache_write_5m: 2.5, cache_write_1h: 4 } };
+  const t = { 'claude-sonnet-5-5': { input: 1e6, cache_write_1h: 1e6, cache_write_5m: 0, cache_read: 1e6, output: 1e6 }, 'x-model': { input: 5, output: 5 } };
+  const c = costUsd(t, prices);
+  assert.equal(c.usd, 2 + 4 + 0.1 + 10);
+  assert.deepEqual(c.unpriced, ['x-model']);
+});
+
+test('report: per-session cost from the latest tokens event, flags sessions over budget', () => {
+  const f = path.join(tmp(), 'u.jsonl');
+  const big = { 'claude-opus-5-5': { input: 0, cache_write_1h: 0, cache_write_5m: 0, cache_read: 0, output: 300000 } };
+  record(f, { type: 'tokens', session: 'a', models: { 'claude-opus-5-5': { input: 0, cache_write_1h: 0, cache_write_5m: 0, cache_read: 0, output: 1000 } } });
+  record(f, { type: 'tokens', session: 'a', models: big });
+  record(f, { type: 'tokens', session: 'b', models: { 'claude-opus-5-5': { input: 0, cache_write_1h: 0, cache_write_5m: 0, cache_read: 0, output: 1000 } } });
+  const r = report(read(f), { budget: 5 });
+  assert.equal(r.cost.sessions.a.usd, 6);
+  assert.equal(r.cost.sessions.b.usd, 0.02);
+  assert.deepEqual(r.cost.over_budget, ['a']);
+  assert.equal(r.cost.total_usd, 6.02);
+});
+
+test('hook stop: records the transcript tokens of the session', () => {
+  const d = tmp(); const f = path.join(d, 'u.jsonl'); const t = path.join(d, 't.jsonl');
+  fs.writeFileSync(t, turn('m1', 'claude-haiku-5-5', U));
+  const input = JSON.stringify({ session_id: 's9', cwd: d, transcript_path: t, hook_event_name: 'Stop' });
+  const r = spawnSync('node', [path.join(ROOT, 'hooks', 'track.mjs'), 'stop'], { input, env: { ...process.env, THREEBODY_USAGE_LOG: f } });
+  assert.equal(r.status, 0);
+  assert.equal(read(f)[0].models['claude-haiku-5-5'].output, 100);
 });

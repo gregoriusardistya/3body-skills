@@ -8,8 +8,9 @@ const HELP = `usage.mjs — 3BODY skill usage tracker (JSON on stdout, exit 0 ok
   node scripts/usage.mjs outcome --skill <name> --status ok|partial|failed [--outputs a,b] [--note "..."] [--session <id>]
       Record how a skill run ended and which files are its deliverables. Every other file the session
       wrote is reported as an orphan, so declare every deliverable.
-  node scripts/usage.mjs report [--since <days>] [--skill <name>]
-      Invocations and outcomes per skill, open sessions (no outcome), orphan files.
+  node scripts/usage.mjs report [--since <days>] [--skill <name>] [--budget <usd, default 5>]
+      Invocations and outcomes per skill, open sessions (no outcome), orphan files, and tokens + USD per
+      session (one request) from the Stop hook, priced by scripts/prices.json; sessions over budget are flagged.
   node scripts/usage.mjs path
       Print the log file in use.
 
@@ -47,7 +48,34 @@ export function read(file) {
   });
 }
 
-export function report(rows, { since, skill } = {}) {
+// Tokens per model in one Claude Code transcript. A message is written once per content block, so count each id once.
+export function transcriptTokens(file) {
+  const seen = new Set(), out = {};
+  for (const l of fs.readFileSync(file, 'utf8').split('\n')) {
+    let j; try { j = JSON.parse(l); } catch { continue; }
+    const m = j?.message; if (j?.type !== 'assistant' || !m?.usage || !m.id || seen.has(m.id)) continue;
+    seen.add(m.id); const u = m.usage, cc = u.cache_creation ?? {};
+    const t = (out[m.model ?? 'unknown'] ??= { input: 0, cache_write_1h: 0, cache_write_5m: 0, cache_read: 0, output: 0 });
+    const w1h = cc.ephemeral_1h_input_tokens ?? 0;
+    t.input += u.input_tokens ?? 0; t.output += u.output_tokens ?? 0; t.cache_read += u.cache_read_input_tokens ?? 0;
+    t.cache_write_1h += w1h; t.cache_write_5m += cc.ephemeral_5m_input_tokens ?? Math.max(0, (u.cache_creation_input_tokens ?? 0) - w1h);
+  }
+  return out;
+}
+
+export const PRICES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'prices.json');
+const round = (x) => Math.round(x * 1e4) / 1e4;
+
+export function costUsd(models, prices = JSON.parse(fs.readFileSync(PRICES, 'utf8'))) {
+  let usd = 0; const unpriced = [];
+  for (const [model, t] of Object.entries(models)) {
+    const p = prices[model]; if (!p) { unpriced.push(model); continue; }
+    for (const k of ['input', 'output', 'cache_read', 'cache_write_5m', 'cache_write_1h']) usd += ((t[k] ?? 0) * (p[k] ?? 0)) / 1e6;
+  }
+  return { usd: round(usd), unpriced };
+}
+
+export function report(rows, { since, skill, budget = 5, prices } = {}) {
   const cut = since ? Date.now() - since * 864e5 : 0;
   rows = rows.filter((r) => !r.ts || Date.parse(r.ts) >= cut);
   const skills = {}, sessions = {}, lastSession = {};
@@ -73,7 +101,11 @@ export function report(rows, { since, skill } = {}) {
     for (const p of new Set(s.writes)) if (!s.outputs.has(norm(p))) orphans.push({ session: id, path: p });
     for (const o of s.declared) if (!fs.existsSync(o)) missing_outputs.push({ session: id, path: o });
   }
-  return { log_events: rows.length, skills: Object.fromEntries(Object.entries(skills).filter(([n]) => pick(n))), open_sessions, orphans, missing_outputs };
+  const latest = {}; for (const r of rows) if (r.type === 'tokens') latest[r.session] = r.models; // Stop fires every turn: keep the last
+  const cs = {}; let total = 0;
+  for (const [id, m] of Object.entries(latest)) { cs[id] = { ...costUsd(m, prices), tokens: m }; total += cs[id].usd; }
+  const cost = { budget_usd: budget, total_usd: round(total), sessions: cs, over_budget: Object.keys(cs).filter((id) => cs[id].usd > budget) };
+  return { log_events: rows.length, skills: Object.fromEntries(Object.entries(skills).filter(([n]) => pick(n))), open_sessions, orphans, missing_outputs, cost };
 }
 
 function args(argv) {
@@ -103,7 +135,9 @@ function main(argv) {
   if (cmd === 'report') {
     const since = a.since ? Number(a.since) : undefined;
     if (a.since && !Number.isFinite(since)) { console.error('--since takes a number of days'); return 2; }
-    console.log(JSON.stringify(report(read(file), { since, skill: a.skill }), null, 2)); return 0;
+    const budget = a.budget ? Number(a.budget) : 5;
+    if (!Number.isFinite(budget)) { console.error('--budget takes a number of USD'); return 2; }
+    console.log(JSON.stringify(report(read(file), { since, skill: a.skill, budget }), null, 2)); return 0;
   }
   console.error(`unknown command "${cmd}"; run with --help`); return 2;
 }

@@ -1,0 +1,7 @@
+{
+  "_note": "USD per million tokens, Anthropic first-party API rates (claude-api skill table, cached 2026-11-03). cache_write_5m = 1.25 x input, cache_write_1h = 2 x input (standard multipliers). On a Claude subscription this is the API-equivalent cost, not a bill. Edit when prices change.",
+  "claude-fable-5-2": { "input": 8, "output": 40, "cache_read": 0.2, "cache_write_5m": 10, "cache_write_1h": 16 },
+  "claude-opus-5-5": { "input": 4, "output": 20, "cache_read": 0.2, "cache_write_5m": 5, "cache_write_1h": 8 },
+  "claude-sonnet-5-5": { "input": 2, "output": 10, "cache_read": 0.1, "cache_write_5m": 2.5, "cache_write_1h": 4 },
+  "claude-haiku-5-5": { "input": 0.1, "output": 0.5, "cache_read": 0.01, "cache_write_5m": 0.125, "cache_write_1h": 0.2 }
+}
