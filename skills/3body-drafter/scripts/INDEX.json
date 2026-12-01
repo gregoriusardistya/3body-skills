@@ -1,6 +1,7 @@
 [
   {"name": "annotate.py", "kind": "library", "purpose": "Collision-free notes, leaders and standard symbols", "example": "from annotate import Annotator; ann.add(anchor, lines); ann.place()"},
   {"name": "asset_lib.py", "kind": "cli", "purpose": "Resolve drawing assets; run directly to list the merged library; also importable", "example": "py -3 asset_lib.py"},
+  {"name": "assets_intake.py", "kind": "cli", "purpose": "Ask for and index the user's asset folder (template, textures, entourage, .pat, fonts); also importable (resolve_root, index)", "example": "py -3 assets_intake.py --spec spec.json --only template,pat"},
   {"name": "axon.py", "kind": "cli", "purpose": "Sectional or exploded axonometric as vector art; run directly for the demo; also importable", "example": "py -3 axon.py OUTDIR"},
   {"name": "detailkit.py", "kind": "library", "purpose": "Detail-scale construction details inside a sheet of another scale", "example": "from detailkit import Detail; d = Detail(msp, sh, origin, 5)"},
   {"name": "dxfkit.py", "kind": "library", "purpose": "ISO drafting helpers on ezdxf: document, sheet, layers, title block, render", "example": "from dxfkit import new_doc, Sheet, frame"},

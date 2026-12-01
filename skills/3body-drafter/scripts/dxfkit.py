@@ -257,7 +257,7 @@ def render(doc, w, h, png, pdf=None, dpi=80):
     from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
     from ezdxf.addons.drawing.config import Configuration, BackgroundPolicy, LineweightPolicy, ColorPolicy
     from ezdxf.fonts import fonts
-    for folder in {SK.FONT_DIR, os.path.dirname(SK.face())}: fonts.font_manager.scan_folder(Path(folder))
+    fonts.font_manager.scan_folder(Path(os.path.dirname(SK.face())))
     fig = plt.figure(); ax = fig.add_axes([0, 0, 1, 1])
     cfg = Configuration(background_policy=BackgroundPolicy.WHITE, color_policy=ColorPolicy.BLACK,
                         lineweight_policy=LineweightPolicy.ABSOLUTE, lineweight_scaling=1.0, min_lineweight=LW.FLOOR)

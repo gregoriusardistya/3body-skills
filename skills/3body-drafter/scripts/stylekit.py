@@ -1,6 +1,7 @@
 """stylekit.py - style as data: font, text sizes and line floor come from references/standard.json; frame and font choice from the user's spec.
 The frame is ALWAYS the user's answer (never defaulted). The font defaults to the one named in standard.json, and the build says so."""
 import json, os, sys
+import assets_intake as AI
 from functools import lru_cache
 from pathlib import Path
 
@@ -8,7 +9,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STD = json.loads(Path(HERE, "..", "references", "standard.json").read_text(encoding="utf-8"))
 TEXT = STD["text_mm"]
 STYLE = STD["font"]["dxf_styles"]                     # {"regular": name, "bold": name}
-FONT_DIR = os.path.join(HERE, "..", "assets", "fonts")
 QUESTION = "frame? " + " | ".join(STD["sheet"]["frame_options"])
 _current = None                                       # (regular path, bold path)
 
@@ -33,22 +33,41 @@ def _system_font(family, weight):
     try: return fm.findfont(fm.FontProperties(family=family, weight=weight), fallback_to_default=False)
     except ValueError: stop(f"font not found: '{family}'. Give an installed TrueType family or a .ttf path in style.font.")
 
-def faces(name):
-    """family name or .ttf path -> (regular, bold) file paths."""
-    bundled = STD["font"]["bundled"].get(name)
-    if bundled: pair = tuple(os.path.join(FONT_DIR, bundled[k]) for k in ("regular", "bold"))
-    elif os.path.isfile(name): pair = (os.path.abspath(name),) * 2
-    else: pair = (_system_font(name, "normal"), _system_font(name, "bold"))
-    for p in pair:
-        if not p.lower().endswith(".ttf") or "glyf" not in _ttf(p): stop(f"font is not a TrueType .ttf (cannot be embedded): {p}")
+def _installed(file_name):
+    from matplotlib import font_manager as fm
+    return next((f.fname for f in fm.fontManager.ttflist if os.path.basename(f.fname).lower() == file_name.lower()), None)
+
+def _user_files(files, assets):
+    """(regular, bold) of a named font: the fonts folders of assets.root (else env 3BODY_ASSETS), else installed."""
+    assets = assets if (assets or {}).get("root") else {"root": os.environ.get("3BODY_ASSETS")}
+    if assets["root"] not in (None, AI.BUILTIN):
+        try: root = AI.resolve_root({"assets": assets})
+        except ValueError as e: stop(str(e))
+        where, ext = AI.KINDS["fonts"]
+        have = {os.path.basename(p): str(root / p) for p in AI.files(root, assets.get("folders", {}).get("fonts", where), ext)}
+        if all(f in have for f in files): return tuple(have[f] for f in files)
+    pair = tuple(map(_installed, files))
+    if not all(pair): stop(f"font files {files} not found. Which folder is assets.root (they go in its Fonts folder)? Or name an installed font in style.font.")
     return pair
 
-def set_font(name=None):
+def faces(name, assets=None):
+    """family name or .ttf path -> (regular, bold) file paths."""
+    named = STD["font"]["files"].get(name)
+    if named: pair = _user_files([named[k] for k in ("regular", "bold")], assets)
+    elif os.path.isfile(name): pair = (os.path.abspath(name),) * 2
+    else: pair = (_system_font(name, "normal"), _system_font(name, "bold"))
+    for p in pair: _check_ttf(p)
+    return pair
+
+def _check_ttf(p):
+    if not p.lower().endswith(".ttf") or "glyf" not in _ttf(p): stop(f"font is not a TrueType .ttf (cannot be embedded): {p}")
+
+def set_font(name=None, assets=None):
     global _current
     if not name:
         name = STD["font"]["default"]
         print(f"style.font not given: using default {name} ({STD['font']['default_kind']})")
-    _current = faces(name)
+    _current = faces(name, assets)
     return _current
 
 def face(bold=False):
@@ -64,16 +83,13 @@ def from_argv(argv):
         except (IndexError, OSError, ValueError) as e: stop(f"cannot read --spec: {e}")
         del argv[i:i + 2]
     frame = check_frame((spec.get("sheet") or {}).get("frame"))
-    set_font((spec.get("style") or {}).get("font"))
+    set_font((spec.get("style") or {}).get("font"), spec.get("assets"))
     return frame
 
 def path_for(font):
     """font file named by a DXF text style -> path, or None when this machine does not have it."""
-    for p in (font, os.path.join(FONT_DIR, os.path.basename(font))):
-        if os.path.isfile(p) and p.lower().endswith(".ttf"): return os.path.abspath(p)
-    from matplotlib import font_manager as fm
-    low = os.path.basename(font).lower()
-    return next((f.fname for f in fm.fontManager.ttflist if os.path.basename(f.fname).lower() == low), None)
+    if os.path.isfile(font) and font.lower().endswith(".ttf"): return os.path.abspath(font)
+    return _installed(os.path.basename(font))
 
 def apply_font(doc):
     """every text style of the document uses the chosen font; adds the kit's regular and bold styles."""

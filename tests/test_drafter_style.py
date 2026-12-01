@@ -4,8 +4,11 @@ import ast
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+from functools import lru_cache
 from pathlib import Path
 
 import ezdxf
@@ -54,7 +57,20 @@ def run(script, *args):
                           text=True, encoding="utf-8", env=_env(), timeout=300)
 
 
+@lru_cache(maxsize=None)
+def asset_root():
+    """a stand-in for the user's asset folder: the default font's file names, filled with DejaVu (ships with matplotlib)."""
+    from matplotlib import font_manager as fm
+    root = Path(tempfile.mkdtemp(prefix="3b-assets-"))
+    (root / "Fonts").mkdir()
+    names = json.loads((SKILL / "references" / "standard.json").read_text(encoding="utf-8"))["font"]["files"]["LiberationSans"]
+    for key, weight in (("regular", "normal"), ("bold", "bold")):
+        shutil.copy(fm.findfont(fm.FontProperties(family="DejaVu Sans", weight=weight)), root / "Fonts" / names[key])
+    return str(root)
+
+
 def build(folder, spec):
+    spec = {"assets": {"root": asset_root()}, **spec}
     path = folder / "spec.json"
     path.write_text(json.dumps(spec), encoding="utf-8")
     return run("example_section.py", "notes", folder, "--spec", path)

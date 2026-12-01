@@ -3,7 +3,7 @@
 verify_dxf.py, qa_text.py, mesh_check.py (only if OBJ asked). Fix only what they print.
 ## Visual pass (3 questions, answer each in one line)
 1. Hierarchy: can I tell cut / beyond / hidden / hatch from 1 m away? (cut >= 2x beyond)
-2. Depth: fixings, washers, beyond-cut outlines, key plan, dimension chains on every detail? Compare with assets/style-refs.
+2. Depth: fixings, washers, beyond-cut outlines, key plan, dimension chains on every detail? Compare with `<assets.root>/_dari-plugin/style-refs`.
 3. Reading: any note over geometry, any leader crossing a note, any scale text wrong, any member ending without a break/end?
 ## Break lines (ISO 128-24, thin)
 Straight line extending ~3 mm paper past both faces + one Z/zigzag; hatch stops AT the line; member sides end at the line. Round/timber posts may use the S-curve. `Detail.member_break()`.

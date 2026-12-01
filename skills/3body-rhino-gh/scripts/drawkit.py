@@ -11,6 +11,7 @@ spec assets.root; the root "builtin" is the user's choice of Rhino's own pattern
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 import docstd
@@ -19,8 +20,6 @@ PLUGIN = Path(__file__).resolve().parents[3]
 PAPERS = {"A0": (1189, 841), "A1": (841, 594), "A2": (594, 420), "A3": (420, 297), "A4": (297, 210)}  # ISO 216
 SCALES = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000)     # ISO 5455 reductions
 GEN = "3body.gen"
-ASK_ROOT = ('spec assets.root is missing. Which folder holds your hatch .pat files and templates? '
-            '(or "builtin" to use Rhino\'s own patterns)')
 ASK_FRAME = "sheet.frame must be set by the user. Which frame: iso5457, office or none?"
 
 
@@ -283,8 +282,9 @@ def section_styles(doc, mapping):
     """mapping: {material layer: {"pattern", "pat", "scale", "rotation" (deg), "boundary" (width factor)}}."""
     port = _port(doc)
     spec = _spec(port)
-    if not str(spec["assets"].get("root") or "").strip():
-        raise ValueError(ASK_ROOT)
+    sys.path.append(str(PLUGIN / "skills" / "3body-drafter" / "scripts"))
+    from assets_intake import resolve_root                      # the one place that asks for assets.root
+    resolve_root(spec)
     files = {layer: _pattern_file(spec["assets"], e) for layer, e in mapping.items()}   # all valid first
     for layer, e in mapping.items():
         port.set_section_style(layer, {"hatch": port.hatch_index(e["pattern"], files[layer]),

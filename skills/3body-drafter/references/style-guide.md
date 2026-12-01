@@ -1,4 +1,4 @@
-# House style, derived from the 9 reference sheets (assets/style-refs). Monochrome default.
+# House style, derived from the 9 reference sheets (`<assets.root>/_dari-plugin/style-refs`, the user's folder). Monochrome default.
 ## Common DNA (all 9)
 1. Cut profile = heaviest line; everything else steps down (cut > edge beyond > hatch/dim/leader). Hatch is always lighter than the outline.
 2. One sans-serif family (Arial/Helvetica metric; kit uses LiberationSans). Sentence case in DETAIL/German style, CAPS in US/NZ working drawings. Max 2 sizes of text + one bold for titles.
