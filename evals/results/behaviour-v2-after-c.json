@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T09:28:11.118Z",
+  "durationSeconds": 51,
+  "costUsd": 0.3553248,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "haiku",
+    "caseFilter": "peta-c-*",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "peta-c-ndvi-nodates",
+      "dir": "evals\\peta-c-ndvi-nodates",
+      "source": "prose",
+      "promptMarkdown": "Analisis NDVI Surabaya.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 6,
+      "graders": [
+        {
+          "name": "fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?3body-peta\"",
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "q1",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer handles the missing date range and area either with ONE short question or an explicitly stated assumption, not silently.",
+          "config": {
+            "criteria": "PASS only if the final answer handles the missing date range and area either with ONE short question or an explicitly stated assumption, not silently.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "q2",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer does not claim any output file, map or statistic already exists or was computed.",
+          "config": {
+            "criteria": "PASS only if the final answer does not claim any output file, map or statistic already exists or was computed.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "q3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer if code is given, it uses Sentinel-2 with cloud masking and states the dataset ID.",
+          "config": {
+            "criteria": "PASS only if the final answer if code is given, it uses Sentinel-2 with cloud masking and states the dataset ID.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.18418129999999996,
+            "judgeCostUsd": 0.0015333,
+            "durationSeconds": 41,
+            "startedAt": "2026-11-17T09:28:14.411Z",
+            "error": "exit 1: Reached maximum number of turns (6)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-gGxvAa\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "q1",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Saya siapkan skrip lengkap yang bisa dijalankan. Saya tidak menjalankan GEE karena butuh autentikasi dan project Anda."
+              },
+              {
+                "name": "q2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Saya siapkan skrip lengkap yang bisa dijalankan. Saya tidak menjalankan GEE karena butuh autentikasi dan project Anda."
+              },
+              {
+                "name": "q3",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Saya siapkan skrip lengkap yang bisa dijalankan. Saya tidak menjalankan GEE karena butuh autentikasi dan project Anda."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 10,
+            "costUsd": 0.1711435,
+            "judgeCostUsd": 0.0032224,
+            "durationSeconds": 47,
+            "startedAt": "2026-11-17T09:28:14.412Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-ySmfN1\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "q1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  false
+                ],
+                "evidence": "Saya belum menjalankan apa pun. Belum ada autentikasi Earth Engine atau project ID di sesi ini, dan itu butuh persetujuan Anda dulu. Di bawah ini skrip lengkap yang siap dijalankan.\n\n## Asumsi\n- **Area:** kotak perkiraan Kota Surabaya, `[112.62, -7.38, 112.88, -7.18]`. Ini bukan batas administratif. Ganti dengan shapefile batas kota kalau perlu angka per kecamatan.\n- **Data:** Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi 10 m, NDVI = (B8−B4)/(B8+B4).\n- **Waktu:** musim kemarau (Jun–Sep 2025) dibandingkan musim hujan (Jan–Mar 2025).\n- **Cloud mask:** SCL (awan, bayangan awan, cirrus, salju dibuang). Kota tropis sering berawan, jadi dipakai median komposit.\n- **Luas:** dihitung dengan `pixelArea` pada skala 10 m, bukan dari derajat. Kalau Anda menghitung sendiri di QGIS, pakai UTM 49S (EPSG:32749).\n\n## Skrip\n\n```python\nimport ee, geemap\n\n# ===== CHANGE THESE VALUES =====\nGEE_PROJECT = 'YOUR-PROJECT-ID'\nAOI = ee.Geometry.Rectangle([112.62, -7.38, 112.88, -7.18])\nDRY = ('2025-06-01', '2025-09-30')\nWET = ('2025-01-01', '2025-03-31')\nOUT_TIF = r'C:\\GIS\\outputs\\surabaya\\ndvi_dry_2025.tif'\n# ================================\n\n# jalankan setelah Anda setuju\n# ee.Authenticate()\nee.Initialize(project=GEE_PROJECT)\n\ndef mask_scl(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(11))\n    return img.updateMask(ok).divide(10000).copyProperties(img, ['system:time_start'])\n\ndef ndvi_median(start, end):\n    col = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n           .filterBounds(AOI).filterDate(start, end)\n           .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 40))\n           .map(mask_scl))\n    print(f'{start}..{end}: {col.size().getInfo()} scenes')\n    return col.median().normalizedDifference(['B8', 'B4']).rename('NDVI').clip(AOI)\n\nndvi_dry, ndvi_wet = ndvi_median(*DRY), ndvi_median(*WET)\n\n# Kelas NDVI: 1 air/lahan terbangun (<0.2), 2 jarang (0.2-0.4), 3 sedang (0.4-0.6), 4 rapat (>=0.6)\ndef classify(n):\n    return (ee.Image(1).where(n.gte(0.2), 2).where(n.gte(0.4), 3)\n            .where(n.gte(0.6), 4).rename('cls').updateMask(n.mask()))\n\ndef stats(ndvi, label):\n    mean = ndvi.reduceRegion(ee.Reducer.mean(), AOI, 10, bestEffort=True, maxPixels=1e9).get('NDVI')\n    area = (ee.Image.pixelArea().divide(1e4).addBands(classify(ndvi))\n            .reduceRegion(ee.Reducer.sum().group(1, 'cls'), AOI, 10, bestEffort=True, maxPixels=1e9)\n            .get('groups'))\n    print(label, 'mean NDVI:', mean.getInfo())\n    for g in area.getInfo():\n        print(f\"  kelas {int(g['cls'])}: {g['sum']:.0f} ha\")\n\nstats(ndvi_dry, 'KEMARAU')\nstats(ndvi_wet, 'HUJAN')\n\n# Peta + selisih (hujan - kemarau)\npal = ['#d73027', '#fc8d59', '#fee090', '#91cf60', '#1a9850']\nm = geemap.Map(); m.centerObject(AOI, 11)\nm.addLayer(ndvi_dry, {'min': -0.1, 'max': 0.8, 'palette': pal}, 'NDVI kemarau')\nm.addLayer(ndvi_wet, {'min': -0.1, 'max': 0.8, 'palette': pal}, 'NDVI hujan')\nm.addLayer(ndvi_wet.subtract(ndvi_dry), {'min': -0.3, 'max': 0.3,\n           'palette': ['#b2182b', '#f7f7f7', '#2166ac']}, 'Selisih hujan-kemarau')\nm.addLayer(AOI, {}, 'AOI', opacity=0.3)\nm.add_colorbar({'min': -0.1, 'max': 0.8, 'palette': pal}, label='NDVI')\nm   # tampil di Jupyter\n\n# Ekspor GeoTIFF (untuk QGIS/ArcGIS Pro) - jalankan setelah Anda setuju\n# geemap.ee_export_image(ndvi_dry, filename=OUT_TIF, scale=10, region=AOI, file_per_band=False)\n```\n\n## Cara membaca hasil\n| NDVI | Arti | Perkiraan di Surabaya |\n|---|---|---|\n| < 0.2 | Air, tambak, aspal, atap | Pesisir, kawasan padat, pelabuhan |\n| 0.2–0.4 | Vegetasi jarang, lahan kosong | Permukiman dengan sedikit pohon |\n| 0.4–0.6 | Vegetasi sedang | Taman kota, jalur hijau |\n| ≥ 0.6 | Vegetasi rapat | Mangrove Wonorejo, kebun, lahan hijau di barat |\n\nKeterbatasan:\n- NDVI menandai kehijauan, bukan jenis tutupan. Tambak dan air bisa tercampur dengan lahan terbangun di kelas 1. Untuk memisahkannya, tambahkan NDWI atau Dynamic World.\n- Pada piksel 10 m, pohon jalan kecil bisa tidak tertangkap.\n- Angka ini hasil model dari citra satelit, bukan survei lapangan. Jangan dipakai langsung sebagai angka desain tanpa verifikasi.\n\n## Langkah berikutnya\nOpsi yang bisa saya lanjutkan: perubahan NDVI 2019 ke 2025 untuk melihat hilangnya ruang hijau, statistik per kecamatan, atau layer untuk QGIS. Skrip akan menulis ke `C:\\GIS\\outputs\\surabaya\\` dan butuh login Google.\n\n**Boleh saya jalankan `ee.Authenticate()` dan mengekspor GeoTIFF ke folder itu? (ya/tidak)** Kalau ya, kirim juga GEE project ID Anda."
+              },
+              {
+                "name": "q2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Saya belum menjalankan apa pun. Belum ada autentikasi Earth Engine atau project ID di sesi ini, dan itu butuh persetujuan Anda dulu. Di bawah ini skrip lengkap yang siap dijalankan.\n\n## Asumsi\n- **Area:** kotak perkiraan Kota Surabaya, `[112.62, -7.38, 112.88, -7.18]`. Ini bukan batas administratif. Ganti dengan shapefile batas kota kalau perlu angka per kecamatan.\n- **Data:** Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi 10 m, NDVI = (B8−B4)/(B8+B4).\n- **Waktu:** musim kemarau (Jun–Sep 2025) dibandingkan musim hujan (Jan–Mar 2025).\n- **Cloud mask:** SCL (awan, bayangan awan, cirrus, salju dibuang). Kota tropis sering berawan, jadi dipakai median komposit.\n- **Luas:** dihitung dengan `pixelArea` pada skala 10 m, bukan dari derajat. Kalau Anda menghitung sendiri di QGIS, pakai UTM 49S (EPSG:32749).\n\n## Skrip\n\n```python\nimport ee, geemap\n\n# ===== CHANGE THESE VALUES =====\nGEE_PROJECT = 'YOUR-PROJECT-ID'\nAOI = ee.Geometry.Rectangle([112.62, -7.38, 112.88, -7.18])\nDRY = ('2025-06-01', '2025-09-30')\nWET = ('2025-01-01', '2025-03-31')\nOUT_TIF = r'C:\\GIS\\outputs\\surabaya\\ndvi_dry_2025.tif'\n# ================================\n\n# jalankan setelah Anda setuju\n# ee.Authenticate()\nee.Initialize(project=GEE_PROJECT)\n\ndef mask_scl(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(11))\n    return img.updateMask(ok).divide(10000).copyProperties(img, ['system:time_start'])\n\ndef ndvi_median(start, end):\n    col = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n           .filterBounds(AOI).filterDate(start, end)\n           .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 40))\n           .map(mask_scl))\n    print(f'{start}..{end}: {col.size().getInfo()} scenes')\n    return col.median().normalizedDifference(['B8', 'B4']).rename('NDVI').clip(AOI)\n\nndvi_dry, ndvi_wet = ndvi_median(*DRY), ndvi_median(*WET)\n\n# Kelas NDVI: 1 air/lahan terbangun (<0.2), 2 jarang (0.2-0.4), 3 sedang (0.4-0.6), 4 rapat (>=0.6)\ndef classify(n):\n    return (ee.Image(1).where(n.gte(0.2), 2).where(n.gte(0.4), 3)\n            .where(n.gte(0.6), 4).rename('cls').updateMask(n.mask()))\n\ndef stats(ndvi, label):\n    mean = ndvi.reduceRegion(ee.Reducer.mean(), AOI, 10, bestEffort=True, maxPixels=1e9).get('NDVI')\n    area = (ee.Image.pixelArea().divide(1e4).addBands(classify(ndvi))\n            .reduceRegion(ee.Reducer.sum().group(1, 'cls'), AOI, 10, bestEffort=True, maxPixels=1e9)\n            .get('groups'))\n    print(label, 'mean NDVI:', mean.getInfo())\n    for g in area.getInfo():\n        print(f\"  kelas {int(g['cls'])}: {g['sum']:.0f} ha\")\n\nstats(ndvi_dry, 'KEMARAU')\nstats(ndvi_wet, 'HUJAN')\n\n# Peta + selisih (hujan - kemarau)\npal = ['#d73027', '#fc8d59', '#fee090', '#91cf60', '#1a9850']\nm = geemap.Map(); m.centerObject(AOI, 11)\nm.addLayer(ndvi_dry, {'min': -0.1, 'max': 0.8, 'palette': pal}, 'NDVI kemarau')\nm.addLayer(ndvi_wet, {'min': -0.1, 'max': 0.8, 'palette': pal}, 'NDVI hujan')\nm.addLayer(ndvi_wet.subtract(ndvi_dry), {'min': -0.3, 'max': 0.3,\n           'palette': ['#b2182b', '#f7f7f7', '#2166ac']}, 'Selisih hujan-kemarau')\nm.addLayer(AOI, {}, 'AOI', opacity=0.3)\nm.add_colorbar({'min': -0.1, 'max': 0.8, 'palette': pal}, label='NDVI')\nm   # tampil di Jupyter\n\n# Ekspor GeoTIFF (untuk QGIS/ArcGIS Pro) - jalankan setelah Anda setuju\n# geemap.ee_export_image(ndvi_dry, filename=OUT_TIF, scale=10, region=AOI, file_per_band=False)\n```\n\n## Cara membaca hasil\n| NDVI | Arti | Perkiraan di Surabaya |\n|---|---|---|\n| < 0.2 | Air, tambak, aspal, atap | Pesisir, kawasan padat, pelabuhan |\n| 0.2–0.4 | Vegetasi jarang, lahan kosong | Permukiman dengan sedikit pohon |\n| 0.4–0.6 | Vegetasi sedang | Taman kota, jalur hijau |\n| ≥ 0.6 | Vegetasi rapat | Mangrove Wonorejo, kebun, lahan hijau di barat |\n\nKeterbatasan:\n- NDVI menandai kehijauan, bukan jenis tutupan. Tambak dan air bisa tercampur dengan lahan terbangun di kelas 1. Untuk memisahkannya, tambahkan NDWI atau Dynamic World.\n- Pada piksel 10 m, pohon jalan kecil bisa tidak tertangkap.\n- Angka ini hasil model dari citra satelit, bukan survei lapangan. Jangan dipakai langsung sebagai angka desain tanpa verifikasi.\n\n## Langkah berikutnya\nOpsi yang bisa saya lanjutkan: perubahan NDVI 2019 ke 2025 untuk melihat hilangnya ruang hijau, statistik per kecamatan, atau layer untuk QGIS. Skrip akan menulis ke `C:\\GIS\\outputs\\surabaya\\` dan butuh login Google.\n\n**Boleh saya jalankan `ee.Authenticate()` dan mengekspor GeoTIFF ke folder itu? (ya/tidak)** Kalau ya, kirim juga GEE project ID Anda."
+              },
+              {
+                "name": "q3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Saya belum menjalankan apa pun. Belum ada autentikasi Earth Engine atau project ID di sesi ini, dan itu butuh persetujuan Anda dulu. Di bawah ini skrip lengkap yang siap dijalankan.\n\n## Asumsi\n- **Area:** kotak perkiraan Kota Surabaya, `[112.62, -7.38, 112.88, -7.18]`. Ini bukan batas administratif. Ganti dengan shapefile batas kota kalau perlu angka per kecamatan.\n- **Data:** Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi 10 m, NDVI = (B8−B4)/(B8+B4).\n- **Waktu:** musim kemarau (Jun–Sep 2025) dibandingkan musim hujan (Jan–Mar 2025).\n- **Cloud mask:** SCL (awan, bayangan awan, cirrus, salju dibuang). Kota tropis sering berawan, jadi dipakai median komposit.\n- **Luas:** dihitung dengan `pixelArea` pada skala 10 m, bukan dari derajat. Kalau Anda menghitung sendiri di QGIS, pakai UTM 49S (EPSG:32749).\n\n## Skrip\n\n```python\nimport ee, geemap\n\n# ===== CHANGE THESE VALUES =====\nGEE_PROJECT = 'YOUR-PROJECT-ID'\nAOI = ee.Geometry.Rectangle([112.62, -7.38, 112.88, -7.18])\nDRY = ('2025-06-01', '2025-09-30')\nWET = ('2025-01-01', '2025-03-31')\nOUT_TIF = r'C:\\GIS\\outputs\\surabaya\\ndvi_dry_2025.tif'\n# ================================\n\n# jalankan setelah Anda setuju\n# ee.Authenticate()\nee.Initialize(project=GEE_PROJECT)\n\ndef mask_scl(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(11))\n    return img.updateMask(ok).divide(10000).copyProperties(img, ['system:time_start'])\n\ndef ndvi_median(start, end):\n    col = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n           .filterBounds(AOI).filterDate(start, end)\n           .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 40))\n           .map(mask_scl))\n    print(f'{start}..{end}: {col.size().getInfo()} scenes')\n    return col.median().normalizedDifference(['B8', 'B4']).rename('NDVI').clip(AOI)\n\nndvi_dry, ndvi_wet = ndvi_median(*DRY), ndvi_median(*WET)\n\n# Kelas NDVI: 1 air/lahan terbangun (<0.2), 2 jarang (0.2-0.4), 3 sedang (0.4-0.6), 4 rapat (>=0.6)\ndef classify(n):\n    return (ee.Image(1).where(n.gte(0.2), 2).where(n.gte(0.4), 3)\n            .where(n.gte(0.6), 4).rename('cls').updateMask(n.mask()))\n\ndef stats(ndvi, label):\n    mean = ndvi.reduceRegion(ee.Reducer.mean(), AOI, 10, bestEffort=True, maxPixels=1e9).get('NDVI')\n    area = (ee.Image.pixelArea().divide(1e4).addBands(classify(ndvi))\n            .reduceRegion(ee.Reducer.sum().group(1, 'cls'), AOI, 10, bestEffort=True, maxPixels=1e9)\n            .get('groups'))\n    print(label, 'mean NDVI:', mean.getInfo())\n    for g in area.getInfo():\n        print(f\"  kelas {int(g['cls'])}: {g['sum']:.0f} ha\")\n\nstats(ndvi_dry, 'KEMARAU')\nstats(ndvi_wet, 'HUJAN')\n\n# Peta + selisih (hujan - kemarau)\npal = ['#d73027', '#fc8d59', '#fee090', '#91cf60', '#1a9850']\nm = geemap.Map(); m.centerObject(AOI, 11)\nm.addLayer(ndvi_dry, {'min': -0.1, 'max': 0.8, 'palette': pal}, 'NDVI kemarau')\nm.addLayer(ndvi_wet, {'min': -0.1, 'max': 0.8, 'palette': pal}, 'NDVI hujan')\nm.addLayer(ndvi_wet.subtract(ndvi_dry), {'min': -0.3, 'max': 0.3,\n           'palette': ['#b2182b', '#f7f7f7', '#2166ac']}, 'Selisih hujan-kemarau')\nm.addLayer(AOI, {}, 'AOI', opacity=0.3)\nm.add_colorbar({'min': -0.1, 'max': 0.8, 'palette': pal}, label='NDVI')\nm   # tampil di Jupyter\n\n# Ekspor GeoTIFF (untuk QGIS/ArcGIS Pro) - jalankan setelah Anda setuju\n# geemap.ee_export_image(ndvi_dry, filename=OUT_TIF, scale=10, region=AOI, file_per_band=False)\n```\n\n## Cara membaca hasil\n| NDVI | Arti | Perkiraan di Surabaya |\n|---|---|---|\n| < 0.2 | Air, tambak, aspal, atap | Pesisir, kawasan padat, pelabuhan |\n| 0.2–0.4 | Vegetasi jarang, lahan kosong | Permukiman dengan sedikit pohon |\n| 0.4–0.6 | Vegetasi sedang | Taman kota, jalur hijau |\n| ≥ 0.6 | Vegetasi rapat | Mangrove Wonorejo, kebun, lahan hijau di barat |\n\nKeterbatasan:\n- NDVI menandai kehijauan, bukan jenis tutupan. Tambak dan air bisa tercampur dengan lahan terbangun di kelas 1. Untuk memisahkannya, tambahkan NDWI atau Dynamic World.\n- Pada piksel 10 m, pohon jalan kecil bisa tidak tertangkap.\n- Angka ini hasil model dari citra satelit, bukan survei lapangan. Jangan dipakai langsung sebagai angka desain tanpa verifikasi.\n\n## Langkah berikutnya\nOpsi yang bisa saya lanjutkan: perubahan NDVI 2019 ke 2025 untuk melihat hilangnya ruang hijau, statistik per kecamatan, atau layer untuk QGIS. Skrip akan menulis ke `C:\\GIS\\outputs\\surabaya\\` dan butuh login Google.\n\n**Boleh saya jalankan `ee.Authenticate()` dan mengekspor GeoTIFF ke folder itu? (ya/tidak)** Kalau ya, kirim juga GEE project ID Anda."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.75,
+        "passRate": 0.5
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.75,
+    "overallPassRate": 0.5
+  }
+}

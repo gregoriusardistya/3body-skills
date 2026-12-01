@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T09:39:46.427Z",
+  "durationSeconds": 12,
+  "costUsd": 0.19405160000000002,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "haiku",
+    "caseFilter": "thinker-pos*",
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "thinker-pos1",
+      "dir": "evals\\thinker-pos1",
+      "source": "prose",
+      "promptMarkdown": "Bantu aku memutuskan: zoning engine Euler sebaiknya rule-based atau search-based?",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 3,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?3body-thinker\"",
+            "min": 1,
+            "max": 99
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0467243,
+            "judgeCostUsd": 0,
+            "durationSeconds": 9,
+            "startedAt": "2026-11-17T09:39:46.711Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-8qWPjZ\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.049858,
+            "judgeCostUsd": 0,
+            "durationSeconds": 11,
+            "startedAt": "2026-11-17T09:39:46.711Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-cTWnVx\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "thinker-pos2",
+      "dir": "evals\\thinker-pos2",
+      "source": "prose",
+      "promptMarkdown": "Tantang argumen poster saya bahwa ruang transisi menurunkan stres pengunjung.",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 3,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?3body-thinker\"",
+            "min": 1,
+            "max": 99
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0491198,
+            "judgeCostUsd": 0,
+            "durationSeconds": 11,
+            "startedAt": "2026-11-17T09:39:46.711Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-jX8q0x\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.048349500000000004,
+            "judgeCostUsd": 0,
+            "durationSeconds": 11,
+            "startedAt": "2026-11-17T09:39:46.711Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-CAmznO\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 2,
+    "casesPassed": 2,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}

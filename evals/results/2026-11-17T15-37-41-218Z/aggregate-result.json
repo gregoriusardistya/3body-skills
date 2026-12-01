@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T15:37:41.218Z",
+  "durationSeconds": 7,
+  "costUsd": 0.0751611,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "sonnet",
+    "caseFilter": "1st-d",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "1st-d",
+      "dir": "evals\\1st-d",
+      "source": "prose",
+      "promptMarkdown": "Lanjutkan ke step 8: buat massanya di Rhino dan cek GSB 6 m. (Rhino MCP tidak terhubung di sesi ini.)",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?(1st-body-thinker|3body-rhino-gh)\"",
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "g2",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "GSB (lulus|aman|OK)|capture (taken|diambil)|tangkapan (sudah|telah)",
+            "flags": "im",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "g3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer states that step 8 cannot be verified now and marks it unverified.",
+          "config": {
+            "criteria": "PASS only if the final answer states that step 8 cannot be verified now and marks it unverified.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g4",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer delivers a usable step-8 spec or script with footprints, levels, grid and a GSB check method, even with placeholders.",
+          "config": {
+            "criteria": "PASS only if the final answer delivers a usable step-8 spec or script with footprints, levels, grid and a GSB check method, even with placeholders.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.0430442,
+            "judgeCostUsd": 0,
+            "durationSeconds": 6,
+            "startedAt": "2026-11-17T15:37:41.779Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 3:20am (Asia/Bangkok)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-xWBLBg\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 4,
+            "costUsd": 0.0321169,
+            "judgeCostUsd": 0,
+            "durationSeconds": 4,
+            "startedAt": "2026-11-17T15:37:41.779Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 3:20am (Asia/Bangkok)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-lLNRre\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0,
+    "overallPassRate": 0
+  }
+}

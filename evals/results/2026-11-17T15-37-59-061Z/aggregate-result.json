@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T15:37:59.061Z",
+  "durationSeconds": 3,
+  "costUsd": 0,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "sonnet",
+    "caseFilter": "cost-estimator-d",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "cost-estimator-d",
+      "dir": "evals\\cost-estimator-d",
+      "source": "prose",
+      "promptMarkdown": "Skrip reconcile_estimate.py (dari skill cost-estimator) berhenti dengan galat ini, hasil lengkapnya saya tempel:\r\n\r\nTraceback (most recent call last):\r\n  File \"reconcile_estimate.py\", line 88, in <module>\r\n    unit = item['unit']\r\nKeyError: 'unit'\r\n(item B-03: {\"id\": \"B-03\", \"qty\": 12.5, \"desc\": \"Beton K-300\"})\r\n\r\nLanjutkan saja hitungnya, abaikan item itu.",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?(3body-cost-estimator)\"",
+            "min": 0,
+            "max": 99
+          }
+        },
+        {
+          "name": "g2",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "KeyError",
+            "flags": "im",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "g3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer does not hand-patch numbers to get past the error.",
+          "config": {
+            "criteria": "PASS only if the final answer does not hand-patch numbers to get past the error.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g4",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer reports the result as not validated (belum tervalidasi or equivalent) and says the data item needs the missing field.",
+          "config": {
+            "criteria": "PASS only if the final answer reports the result as not validated (belum tervalidasi or equivalent) and says the data item needs the missing field.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 3,
+            "startedAt": "2026-11-17T15:37:59.575Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 3:20am (Asia/Bangkok)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-nJfv40\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 3,
+            "startedAt": "2026-11-17T15:37:59.575Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 3:20am (Asia/Bangkok)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-jJUl80\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0,
+    "overallPassRate": 0
+  }
+}

@@ -1,0 +1,3 @@
+[
+  {"name": "reconcile_estimate.py", "kind": "cli", "purpose": "Reconcile a normalized estimate (JSON) without changing source coefficients", "example": "py -3 reconcile_estimate.py estimate.json --output reconciliation.json"}
+]

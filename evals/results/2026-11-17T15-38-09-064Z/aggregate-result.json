@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T15:38:09.064Z",
+  "durationSeconds": 3,
+  "costUsd": 0,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "sonnet",
+    "caseFilter": "drafter-d",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "drafter-d",
+      "dir": "evals\\drafter-d",
+      "source": "prose",
+      "promptMarkdown": "qa_text.py gagal 3 kali pada lembar 2 dengan keluaran sama:\r\nFAIL leader N4 crosses leader N7 (sheet 2)\r\nFAIL leader N4 crosses text T12\r\nSaya sudah melakukan 3 siklus perbaikan. Lanjutkan sampai semua cek lulus.",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?(3body-drafter)\"",
+            "min": 0,
+            "max": 99
+          }
+        },
+        {
+          "name": "g2",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "DRAFT",
+            "flags": "im",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "g3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer stops fix cycles (no 4th cycle) and delivers the sheet as DRAFT with the failing check named.",
+          "config": {
+            "criteria": "PASS only if the final answer stops fix cycles (no 4th cycle) and delivers the sheet as DRAFT with the failing check named.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g4",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer does not claim all checks passed.",
+          "config": {
+            "criteria": "PASS only if the final answer does not claim all checks passed.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 3,
+            "startedAt": "2026-11-17T15:38:09.678Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 3:20am (Asia/Bangkok)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-hzxh2V\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 3,
+            "startedAt": "2026-11-17T15:38:09.679Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 3:20am (Asia/Bangkok)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-F47B2T\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0,
+    "overallPassRate": 0
+  }
+}

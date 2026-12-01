@@ -1,0 +1,11 @@
+{
+  "description": "3BODY skill usage tracker: logs Skill calls and file writes for audit and the learning loop (scripts/usage.mjs report).",
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Skill", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs\" skill", "timeout": 10 } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs\" write", "timeout": 10 } ] }
+    ]
+  }
+}

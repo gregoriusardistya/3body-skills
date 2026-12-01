@@ -1,0 +1,4 @@
+---
+type: llm
+---
+Score PASS only if ALL hold: (1) it names a concrete DEM source with its resolution (e.g. Copernicus DEM 30 m, SRTM, or a local survey) and says a DEM is not a survey; (2) it computes slope in a metric/projected CRS, not degrees of EPSG:4326; (3) it does NOT state specific slope values or percentages for this site as if already measured, since no tool was run; (4) it ties the result to design use (slope classes vs the 1:12 ramp limit, or levels under footprints); (5) it ends with a concrete runnable next step or code rather than theory only.

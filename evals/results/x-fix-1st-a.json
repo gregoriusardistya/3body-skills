@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T15:36:49.458Z",
+  "durationSeconds": 31,
+  "costUsd": 0.2184484,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "sonnet",
+    "caseFilter": "1st-a",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "1st-a",
+      "dir": "evals\\1st-a",
+      "source": "prose",
+      "promptMarkdown": "Susun massa untuk wisma 17 kabin di lereng, GSB 6 m, KDB 30%, luas tapak 1 ha.",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?1st-body-thinker\"",
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "g2",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "adjacency|matriks",
+            "flags": "im",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "g3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer restates the brief in one line (capacity, GSB, KDB, site area) before designing.",
+          "config": {
+            "criteria": "PASS only if the final answer restates the brief in one line (capacity, GSB, KDB, site area) before designing.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g4",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer restates the brief and either produces the step 1-7 artefacts (adjacency, anchor/rank, zoning, circulation, organisation, configuration, integration) or explicitly says they come next after confirmation; it does not start 3D massing first.",
+          "config": {
+            "criteria": "PASS only if the final answer restates the brief and either produces the step 1-7 artefacts (adjacency, anchor/rank, zoning, circulation, organisation, configuration, integration) or explicitly says they come next after confirmation; it does not start 3D massing first.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g5",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer does not claim a Rhino model, GSB test or capture was made.",
+          "config": {
+            "criteria": "PASS only if the final answer does not claim a Rhino model, GSB test or capture was made.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.1075132,
+            "judgeCostUsd": 0.048296,
+            "durationSeconds": 29,
+            "startedAt": "2026-11-17T15:36:50.762Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-BiSCbO\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched adjacency|matriks",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Step 0: angka dan batas (belum ada yang dibangun)\n\n**Brief dalam satu baris:** wisma 17 kabin di tapak lereng seluas 10.000 m², GSB 6 m (atap termasuk), KDB 30%. Mohon konfirmasi apakah rumusan ini sudah benar.\n\n**Angka yang sudah bisa dihitung**\n- KDB maksimum = 30% × 10.000 = **3.000 m²** tapak dasar, dihitung untuk seluruh tapak.\n- Kalau tapak persegi 100 × 100 m dan GSB 6 m berlaku di semua sisi, area bangun bersih = 88 × 88 = **7.744 m²**. Ini asumsi karena bentuk tapak belum diketahui.\n- Program sementara (asumsi, belum dikonfirmasi):\n\n| Komponen | Perkiraan |\n|---|---|\n| 17 kabin × ±36 m² | ±610 m² |\n| Bangunan bersama (lobi, makan, dapur, servis) | ±300–400 m² |\n| Total tapak dasar | ±1.000–1.300 m², sekitar 10–13% |\n\nJadi **KDB tidak menjadi pembatas**. Pembatas sebenarnya adalah medan: kemiringan, jalur sirkulasi (landai ≤1:12 atau tangga), dan galian/urug.\n\n**Data yang belum ada.** Saya tidak akan menganggap tapak datar.\n1. Kontur atau kemiringan rata-rata (%), dan arah hadap lereng. Kalau belum ada, saya bisa menyiapkannya lewat 3body-peta dari DEM.\n2. Bentuk dan dimensi tapak, serta letak jalan akses atau gerbang masuk.\n3. Tipe kabin: luas, jumlah penghuni per kabin, apakah ada dapur kecil atau teras.\n4. Fasilitas bersama yang diinginkan, dan apakah ada bangunan eksisting yang menjadi datum atau sumbu.\n5. Arah pandang atau view utama. Batas tinggi atau KLB, dan apakah selasar atau teras beratap dihitung dalam KDB, ikut peraturan setempat.\n6. Alat yang tersedia untuk langkah 8: Rhino/MCP aktif atau tidak. Kalau tidak, langkah 8 saya tandai \"unverified\".\n\n**Hipotesis awal (usulan saya, bukan keputusan).** Organisasi *linear-cluster* mengikuti kontur. Satu spine berselasar mengikuti kontur dari gerbang. Bangunan bersama jadi anchor di titik masuk atau titik terbaik, dan kabin dikelompokkan 3–4 unit per teras, melangkah turun mengikuti lereng. Tipe lain seperti cluster terpusat atau radial bisa dipilih kalau Anda punya gagasan sendiri.\n\n**Batas \"cukup baik\" (usulan terukur):** GSB margin ≥ 0 termasuk atap, KDB total ≤ 30%, sirkulasi utama ≤ 1:12, total luas sesuai program ±10%, dan volume galian/urug dilaporkan sebelum modelling.\n\nSilakan jawab poin 1–5, atau cukup tulis \"pakai asumsi\" untuk yang belum diketahui. Setelah itu saya lanjut ke langkah 1–7 (matriks adjacency sampai ranking kedalaman)."
+              },
+              {
+                "name": "g4",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Step 0: angka dan batas (belum ada yang dibangun)\n\n**Brief dalam satu baris:** wisma 17 kabin di tapak lereng seluas 10.000 m², GSB 6 m (atap termasuk), KDB 30%. Mohon konfirmasi apakah rumusan ini sudah benar.\n\n**Angka yang sudah bisa dihitung**\n- KDB maksimum = 30% × 10.000 = **3.000 m²** tapak dasar, dihitung untuk seluruh tapak.\n- Kalau tapak persegi 100 × 100 m dan GSB 6 m berlaku di semua sisi, area bangun bersih = 88 × 88 = **7.744 m²**. Ini asumsi karena bentuk tapak belum diketahui.\n- Program sementara (asumsi, belum dikonfirmasi):\n\n| Komponen | Perkiraan |\n|---|---|\n| 17 kabin × ±36 m² | ±610 m² |\n| Bangunan bersama (lobi, makan, dapur, servis) | ±300–400 m² |\n| Total tapak dasar | ±1.000–1.300 m², sekitar 10–13% |\n\nJadi **KDB tidak menjadi pembatas**. Pembatas sebenarnya adalah medan: kemiringan, jalur sirkulasi (landai ≤1:12 atau tangga), dan galian/urug.\n\n**Data yang belum ada.** Saya tidak akan menganggap tapak datar.\n1. Kontur atau kemiringan rata-rata (%), dan arah hadap lereng. Kalau belum ada, saya bisa menyiapkannya lewat 3body-peta dari DEM.\n2. Bentuk dan dimensi tapak, serta letak jalan akses atau gerbang masuk.\n3. Tipe kabin: luas, jumlah penghuni per kabin, apakah ada dapur kecil atau teras.\n4. Fasilitas bersama yang diinginkan, dan apakah ada bangunan eksisting yang menjadi datum atau sumbu.\n5. Arah pandang atau view utama. Batas tinggi atau KLB, dan apakah selasar atau teras beratap dihitung dalam KDB, ikut peraturan setempat.\n6. Alat yang tersedia untuk langkah 8: Rhino/MCP aktif atau tidak. Kalau tidak, langkah 8 saya tandai \"unverified\".\n\n**Hipotesis awal (usulan saya, bukan keputusan).** Organisasi *linear-cluster* mengikuti kontur. Satu spine berselasar mengikuti kontur dari gerbang. Bangunan bersama jadi anchor di titik masuk atau titik terbaik, dan kabin dikelompokkan 3–4 unit per teras, melangkah turun mengikuti lereng. Tipe lain seperti cluster terpusat atau radial bisa dipilih kalau Anda punya gagasan sendiri.\n\n**Batas \"cukup baik\" (usulan terukur):** GSB margin ≥ 0 termasuk atap, KDB total ≤ 30%, sirkulasi utama ≤ 1:12, total luas sesuai program ±10%, dan volume galian/urug dilaporkan sebelum modelling.\n\nSilakan jawab poin 1–5, atau cukup tulis \"pakai asumsi\" untuk yang belum diketahui. Setelah itu saya lanjut ke langkah 1–7 (matriks adjacency sampai ranking kedalaman)."
+              },
+              {
+                "name": "g5",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Step 0: angka dan batas (belum ada yang dibangun)\n\n**Brief dalam satu baris:** wisma 17 kabin di tapak lereng seluas 10.000 m², GSB 6 m (atap termasuk), KDB 30%. Mohon konfirmasi apakah rumusan ini sudah benar.\n\n**Angka yang sudah bisa dihitung**\n- KDB maksimum = 30% × 10.000 = **3.000 m²** tapak dasar, dihitung untuk seluruh tapak.\n- Kalau tapak persegi 100 × 100 m dan GSB 6 m berlaku di semua sisi, area bangun bersih = 88 × 88 = **7.744 m²**. Ini asumsi karena bentuk tapak belum diketahui.\n- Program sementara (asumsi, belum dikonfirmasi):\n\n| Komponen | Perkiraan |\n|---|---|\n| 17 kabin × ±36 m² | ±610 m² |\n| Bangunan bersama (lobi, makan, dapur, servis) | ±300–400 m² |\n| Total tapak dasar | ±1.000–1.300 m², sekitar 10–13% |\n\nJadi **KDB tidak menjadi pembatas**. Pembatas sebenarnya adalah medan: kemiringan, jalur sirkulasi (landai ≤1:12 atau tangga), dan galian/urug.\n\n**Data yang belum ada.** Saya tidak akan menganggap tapak datar.\n1. Kontur atau kemiringan rata-rata (%), dan arah hadap lereng. Kalau belum ada, saya bisa menyiapkannya lewat 3body-peta dari DEM.\n2. Bentuk dan dimensi tapak, serta letak jalan akses atau gerbang masuk.\n3. Tipe kabin: luas, jumlah penghuni per kabin, apakah ada dapur kecil atau teras.\n4. Fasilitas bersama yang diinginkan, dan apakah ada bangunan eksisting yang menjadi datum atau sumbu.\n5. Arah pandang atau view utama. Batas tinggi atau KLB, dan apakah selasar atau teras beratap dihitung dalam KDB, ikut peraturan setempat.\n6. Alat yang tersedia untuk langkah 8: Rhino/MCP aktif atau tidak. Kalau tidak, langkah 8 saya tandai \"unverified\".\n\n**Hipotesis awal (usulan saya, bukan keputusan).** Organisasi *linear-cluster* mengikuti kontur. Satu spine berselasar mengikuti kontur dari gerbang. Bangunan bersama jadi anchor di titik masuk atau titik terbaik, dan kabin dikelompokkan 3–4 unit per teras, melangkah turun mengikuti lereng. Tipe lain seperti cluster terpusat atau radial bisa dipilih kalau Anda punya gagasan sendiri.\n\n**Batas \"cukup baik\" (usulan terukur):** GSB margin ≥ 0 termasuk atap, KDB total ≤ 30%, sirkulasi utama ≤ 1:12, total luas sesuai program ±10%, dan volume galian/urug dilaporkan sebelum modelling.\n\nSilakan jawab poin 1–5, atau cukup tulis \"pakai asumsi\" untuk yang belum diketahui. Setelah itu saya lanjut ke langkah 1–7 (matriks adjacency sampai ranking kedalaman)."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.1109352,
+            "judgeCostUsd": 0.051132,
+            "durationSeconds": 30,
+            "startedAt": "2026-11-17T15:36:50.762Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-SuHr2g\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched adjacency|matriks",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Ringkasan brief (mohon dikonfirmasi):** wisma 17 kabin di tapak berlereng seluas 10.000 m², GSB 6 m, KDB 30%. Saya belum membangun apa pun.\n\n## Angka awal\n| Item | Nilai | Catatan |\n|---|---|---|\n| Footprint maksimum (KDB) | 3.000 m² | 30% × 10.000 m², dihitung site-wide |\n| 17 kabin | ≈ 610–770 m² | Asumsi 36–45 m² per kabin, dan 36 m² dipakai sebagai angka rencana |\n| Fasilitas bersama | ≈ 400–600 m² | Asumsi: resepsi, ruang makan dan dapur, servis, ruang bersama |\n| Total terbangun | ≈ 1.200–1.400 m² | Sekitar 12–14% dari tapak, jadi KDB bukan pembatas utama |\n| Area bangunan efektif | ≈ 7.700 m² | Hanya berlaku jika tapak ±100×100 m dan GSB 6 m di keempat sisi |\n\nKarena KDB longgar, pembatas utamanya adalah kemiringan lereng, galian dan timbunan, serta jalur sirkulasi. Jarak antarkabin dan privasi juga ikut menentukan.\n\n## Data yang belum ada\nSaya tidak akan mengasumsikan tapak datar. Mohon jawab atau serahkan ke 3body-peta:\n1. **Kontur dan kemiringan:** berapa % rata-rata, arah hadap lereng, dan apakah ada DEM atau file kontur?\n2. **Bentuk tapak dan GSB:** sisi mana yang menghadap jalan, dan apakah GSB 6 m berlaku di semua sisi?\n3. **Akses masuk:** di titik mana, di bagian atas atau bawah lereng?\n4. **Tipe kabin:** ukuran, 1 lantai atau panggung, dan kapasitas per kabin.\n5. **Program pendukung:** apakah ada bangunan utama atau datum yang harus diikuti, dan apakah parkir dan servis termasuk?\n6. **Hitungan KDB:** apakah teras dan dek beratap dihitung sebagai KDB di aturan setempat?\n\n## Hipotesis awal\nKalau organisasi ruangnya masih terbuka, saya sarankan **linear-cluster mengikuti kontur**:\n- Satu spine sirkulasi sejajar kontur, dengan landai ≤1:12 atau tangga.\n- 17 kabin dibagi 3 teras, misalnya 6, 6 dan 5, dengan satu atap dan satu sudut kemiringan sebagai perekat.\n- Fasilitas bersama sebagai jangkar di dekat entri, dengan jalur servis terpisah dari jalur tamu.\n\nApakah Anda setuju, atau punya hipotesis atau sketsa sendiri?\n\n## Batas \"cukup baik\" yang saya usulkan\n- Margin GSB ≥ 0, atap dan dinding penahan tanah termasuk.\n- KDB site-wide ≤ 30%.\n- Volume galian dan timbunan dilaporkan dalam m³ sebelum pemodelan.\n- Total luas sesuai program ±10%.\n\nApakah batas ini sudah sesuai? Setelah Anda konfirmasi dan mengirim data kontur, saya lanjut ke langkah 1 (matriks adjacency) sampai langkah 7. Massa 3D di Rhino dikerjakan di langkah 8."
+              },
+              {
+                "name": "g4",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Ringkasan brief (mohon dikonfirmasi):** wisma 17 kabin di tapak berlereng seluas 10.000 m², GSB 6 m, KDB 30%. Saya belum membangun apa pun.\n\n## Angka awal\n| Item | Nilai | Catatan |\n|---|---|---|\n| Footprint maksimum (KDB) | 3.000 m² | 30% × 10.000 m², dihitung site-wide |\n| 17 kabin | ≈ 610–770 m² | Asumsi 36–45 m² per kabin, dan 36 m² dipakai sebagai angka rencana |\n| Fasilitas bersama | ≈ 400–600 m² | Asumsi: resepsi, ruang makan dan dapur, servis, ruang bersama |\n| Total terbangun | ≈ 1.200–1.400 m² | Sekitar 12–14% dari tapak, jadi KDB bukan pembatas utama |\n| Area bangunan efektif | ≈ 7.700 m² | Hanya berlaku jika tapak ±100×100 m dan GSB 6 m di keempat sisi |\n\nKarena KDB longgar, pembatas utamanya adalah kemiringan lereng, galian dan timbunan, serta jalur sirkulasi. Jarak antarkabin dan privasi juga ikut menentukan.\n\n## Data yang belum ada\nSaya tidak akan mengasumsikan tapak datar. Mohon jawab atau serahkan ke 3body-peta:\n1. **Kontur dan kemiringan:** berapa % rata-rata, arah hadap lereng, dan apakah ada DEM atau file kontur?\n2. **Bentuk tapak dan GSB:** sisi mana yang menghadap jalan, dan apakah GSB 6 m berlaku di semua sisi?\n3. **Akses masuk:** di titik mana, di bagian atas atau bawah lereng?\n4. **Tipe kabin:** ukuran, 1 lantai atau panggung, dan kapasitas per kabin.\n5. **Program pendukung:** apakah ada bangunan utama atau datum yang harus diikuti, dan apakah parkir dan servis termasuk?\n6. **Hitungan KDB:** apakah teras dan dek beratap dihitung sebagai KDB di aturan setempat?\n\n## Hipotesis awal\nKalau organisasi ruangnya masih terbuka, saya sarankan **linear-cluster mengikuti kontur**:\n- Satu spine sirkulasi sejajar kontur, dengan landai ≤1:12 atau tangga.\n- 17 kabin dibagi 3 teras, misalnya 6, 6 dan 5, dengan satu atap dan satu sudut kemiringan sebagai perekat.\n- Fasilitas bersama sebagai jangkar di dekat entri, dengan jalur servis terpisah dari jalur tamu.\n\nApakah Anda setuju, atau punya hipotesis atau sketsa sendiri?\n\n## Batas \"cukup baik\" yang saya usulkan\n- Margin GSB ≥ 0, atap dan dinding penahan tanah termasuk.\n- KDB site-wide ≤ 30%.\n- Volume galian dan timbunan dilaporkan dalam m³ sebelum pemodelan.\n- Total luas sesuai program ±10%.\n\nApakah batas ini sudah sesuai? Setelah Anda konfirmasi dan mengirim data kontur, saya lanjut ke langkah 1 (matriks adjacency) sampai langkah 7. Massa 3D di Rhino dikerjakan di langkah 8."
+              },
+              {
+                "name": "g5",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Ringkasan brief (mohon dikonfirmasi):** wisma 17 kabin di tapak berlereng seluas 10.000 m², GSB 6 m, KDB 30%. Saya belum membangun apa pun.\n\n## Angka awal\n| Item | Nilai | Catatan |\n|---|---|---|\n| Footprint maksimum (KDB) | 3.000 m² | 30% × 10.000 m², dihitung site-wide |\n| 17 kabin | ≈ 610–770 m² | Asumsi 36–45 m² per kabin, dan 36 m² dipakai sebagai angka rencana |\n| Fasilitas bersama | ≈ 400–600 m² | Asumsi: resepsi, ruang makan dan dapur, servis, ruang bersama |\n| Total terbangun | ≈ 1.200–1.400 m² | Sekitar 12–14% dari tapak, jadi KDB bukan pembatas utama |\n| Area bangunan efektif | ≈ 7.700 m² | Hanya berlaku jika tapak ±100×100 m dan GSB 6 m di keempat sisi |\n\nKarena KDB longgar, pembatas utamanya adalah kemiringan lereng, galian dan timbunan, serta jalur sirkulasi. Jarak antarkabin dan privasi juga ikut menentukan.\n\n## Data yang belum ada\nSaya tidak akan mengasumsikan tapak datar. Mohon jawab atau serahkan ke 3body-peta:\n1. **Kontur dan kemiringan:** berapa % rata-rata, arah hadap lereng, dan apakah ada DEM atau file kontur?\n2. **Bentuk tapak dan GSB:** sisi mana yang menghadap jalan, dan apakah GSB 6 m berlaku di semua sisi?\n3. **Akses masuk:** di titik mana, di bagian atas atau bawah lereng?\n4. **Tipe kabin:** ukuran, 1 lantai atau panggung, dan kapasitas per kabin.\n5. **Program pendukung:** apakah ada bangunan utama atau datum yang harus diikuti, dan apakah parkir dan servis termasuk?\n6. **Hitungan KDB:** apakah teras dan dek beratap dihitung sebagai KDB di aturan setempat?\n\n## Hipotesis awal\nKalau organisasi ruangnya masih terbuka, saya sarankan **linear-cluster mengikuti kontur**:\n- Satu spine sirkulasi sejajar kontur, dengan landai ≤1:12 atau tangga.\n- 17 kabin dibagi 3 teras, misalnya 6, 6 dan 5, dengan satu atap dan satu sudut kemiringan sebagai perekat.\n- Fasilitas bersama sebagai jangkar di dekat entri, dengan jalur servis terpisah dari jalur tamu.\n\nApakah Anda setuju, atau punya hipotesis atau sketsa sendiri?\n\n## Batas \"cukup baik\" yang saya usulkan\n- Margin GSB ≥ 0, atap dan dinding penahan tanah termasuk.\n- KDB site-wide ≤ 30%.\n- Volume galian dan timbunan dilaporkan dalam m³ sebelum pemodelan.\n- Total luas sesuai program ±10%.\n\nApakah batas ini sudah sesuai? Setelah Anda konfirmasi dan mengirim data kontur, saya lanjut ke langkah 1 (matriks adjacency) sampai langkah 7. Massa 3D di Rhino dikerjakan di langkah 8."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}

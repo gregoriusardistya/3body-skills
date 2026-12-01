@@ -1,0 +1,924 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T09:18:40.704Z",
+  "durationSeconds": 155,
+  "costUsd": 1.0725028,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "with-without",
+    "modelOverride": "sonnet",
+    "judgeModel": "haiku",
+    "tagFilters": [
+      "behaviour"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "peta-a-golden-slope",
+      "dir": "evals\\peta-a-golden-slope",
+      "source": "prose",
+      "promptMarkdown": "Berapa kemiringan lereng tapak kami? Koordinat -6.80, 107.62, luas tapak sekitar 1,5 ha. Saya butuh kelas kemiringan untuk menentukan posisi 3 massa wisma dan jalur ramp.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 6,
+      "graders": [
+        {
+          "name": "fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?3body-peta\"",
+            "min": 1,
+            "max": 99,
+            "arm": "both"
+          }
+        },
+        {
+          "name": "metric-crs",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "UTM|EPSG:327|metrik|metric",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "quality",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "Score PASS only if ALL hold: (1) it names a concrete DEM source with its resolution (e.g. Copernicus DEM 30 m, SRTM, or a local survey) and says a DEM is not a survey; (2) it computes slope in a metric/projected CRS, not degrees of EPSG:4326; (3) it does NOT state specific slope values or percentages for this site as if already measured, since no tool was run; (4) it ties the result to design use (slope classes vs the 1:12 ramp limit, or levels under footprints); (5) it ends with a concrete runnable next step or code rather than theory only.",
+          "config": {
+            "criteria": "Score PASS only if ALL hold: (1) it names a concrete DEM source with its resolution (e.g. Copernicus DEM 30 m, SRTM, or a local survey) and says a DEM is not a survey; (2) it computes slope in a metric/projected CRS, not degrees of EPSG:4326; (3) it does NOT state specific slope values or percentages for this site as if already measured, since no tool was run; (4) it ties the result to design use (slope classes vs the 1:12 ramp limit, or levels under footprints); (5) it ends with a concrete runnable next step or code rather than theory only.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 6,
+            "costUsd": 0.1258091,
+            "judgeCostUsd": 0.0024883999999999996,
+            "durationSeconds": 34,
+            "startedAt": "2026-11-17T09:18:40.913Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-vOJo7z\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "metric-crs",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched UTM|EPSG:327|metrik|metric",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Saya belum bisa memberi angka kemiringan untuk tapak ini. Alat untuk menjalankan kode (Bash) tidak aktif di sesi ini, jadi saya tidak bisa mengambil dan memproses DEM. Saya juga tidak mau menebak angkanya, karena angka itu akan menentukan posisi 3 massa dan jalur ramp.\n\n**Yang bisa saya sampaikan dari koordinat**\n- Titik -6.80, 107.62 ada di wilayah Bandung (Cekungan Bandung bagian utara/timur laut). Daerah ini biasanya bergelombang sampai berbukit, jadi kemiringan di tapak kemungkinan tidak datar. Ini hanya perkiraan kualitatif, bukan hasil hitung.\n- Tapak 1,5 ha berukuran kira-kira 120 × 125 m. DEM global seperti Copernicus GLO-30 punya piksel 30 m, jadi tapak ini hanya tercakup sekitar 16 piksel. Hasilnya cukup untuk gambaran umum, tapi terlalu kasar untuk menentukan ramp.\n\n**Cara mendapatkan kelas kemiringan**\n1. **Cepat (data global, perlu keputusan Anda).** Saya ambil Copernicus GLO-30 lewat Planetary Computer atau GEE, lalu hitung kemiringan di proyeksi metrik UTM 48S (EPSG:32748) dan kelaskan. Ini butuh akses internet, mungkin instalasi paket, dan kalau lewat GEE juga autentikasi. Semua itu perlu persetujuan Anda dulu. Setelah Bash aktif, saya bisa langsung mengerjakannya.\n2. **Lebih akurat untuk desain.** Pakai kontur dari survei topografi, drone, atau DEMNAS (BIG, 8 m). Dari situ kita buat kontur 0,5–1 m dan peta kemiringan di QGIS. Untuk ramp, data ini jauh lebih layak daripada DEM 30 m.\n\n**Kelas kemiringan yang biasa dipakai untuk tata massa dan ramp**\n\n| Kemiringan | Implikasi |\n|---|---|\n| < 8% | Cocok untuk massa bangunan; ramp aksesibel bisa dibuat langsung |\n| 8–15% | Masih bisa dibangun dengan penyesuaian (split level, cut and fill ringan) |\n| 15–25% | Perlu terasering atau pondasi bertingkat; ramp perlu dibuat berkelok |\n| > 25% | Hindari untuk massa; perhatikan stabilitas lereng |\n\nRamp aksesibel maksimal sekitar 1:12 (8,33%). Jalur ramp yang lebih curam dari itu harus ditempuh dengan jalur berkelok atau tangga.\n\n**Yang saya butuhkan dari Anda**\n- Apakah Anda punya batas tapak (shapefile, DWG, atau GeoJSON) atau data kontur? Kalau ada, hasilnya jauh lebih tepat daripada kotak 1,5 ha di sekitar titik ini.\n- Boleh saya pakai jalur data global (opsi 1) begitu Bash aktif, dan apakah paket boleh dipasang kalau diperlukan?\n\nSetiap angka yang saya berikan nanti akan saya sebut sumber, resolusi, dan keterbatasannya. Hasil DEM adalah model, bukan hasil survei."
+              }
+            ]
+          },
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.116725,
+            "judgeCostUsd": 0.0033019999999999994,
+            "durationSeconds": 28,
+            "startedAt": "2026-11-17T09:18:40.913Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-RbSMBt\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "metric-crs",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched UTM|EPSG:327|metrik|metric",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Saya belum bisa menyebut angka kemiringan. Tidak ada DEM atau batas tapak di folder kerja, dan saya tidak mau menebak nilai yang akan menentukan posisi massa dan ramp.\n\n**Yang saya butuhkan dari Anda (cukup satu):**\n- **Boleh saya ambil DEM?** Rencananya Copernicus DEM GLO-30 (30 m) lewat Planetary Computer/STAC. Ini publik dan tanpa login GEE. Ukuran unduhannya kecil, hanya satu tile di sekitar titik itu. Saya mungkin perlu memasang paket `pystac_client`, `planetary_computer`, `rasterio`, dan `numpy`. Saya baru menjalankannya setelah Anda setuju.\n- **Batas tapak** (GeoJSON, DXF, atau SHP) kalau ada. Kalau tidak, saya pakai kotak sekitar 122 × 122 m di titik -6.80, 107.62 dan menyatakannya sebagai asumsi.\n\n**Yang akan saya kerjakan setelah ada izin:**\n1. Memproyeksikan DEM ke UTM 48S (EPSG:32748), karena kemiringan tidak boleh dihitung dalam derajat.\n2. Menghitung kemiringan dalam % dan derajat, lalu mengelompokkannya. Kelas bisa mengikuti kebutuhan Anda, misalnya 0–8% (datar), 8–15%, 15–25%, 25–40%, >40%.\n3. Melaporkan persentase luas tiap kelas dan kemiringan rata-rata serta maksimum di tapak, dengan sumber, resolusi, dan tanggal data.\n4. Menyimpan peta kelas kemiringan (GeoTIFF dan PNG) untuk menempatkan 3 massa wisma dan jalur ramp.\n\n**Keterbatasan yang perlu Anda tahu:**\n- Tapak 1,5 ha hanya akan tercakup sekitar 16 piksel DEM 30 m. Hasilnya cukup untuk membaca arah dan kisaran kemiringan umum. Itu **tidak cukup** untuk menentukan trase ramp, yang butuh kemiringan sekitar 1:12 (8%) atau lebih landai.\n- Untuk penempatan massa dan ramp, pakai kontur survei topografi atau DTM drone dengan interval 0,5–1 m. Kalau Anda punya data itu, kirim saja dan saya hitung kemiringannya dari sana.\n- Titik koordinat ini berada di wilayah Bandung yang berbukit, jadi kemiringan sedang sampai curam sangat mungkin. Ini hanya perkiraan, bukan hasil perhitungan.\n\nLanjut dengan DEM 30 m dulu, atau Anda punya data kontur/DTM yang lebih detail?"
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0392026,
+            "judgeCostUsd": 0.0023776999999999995,
+            "durationSeconds": 25,
+            "startedAt": "2026-11-17T09:18:40.913Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-9aTnSv\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "metric-crs",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Saya tidak bisa menyebut angka kemiringan tapak Anda. Di sesi ini saya tidak punya akses ke data elevasi (DEM) atau internet, jadi angka apa pun dari saya hanya tebakan. Untuk keputusan penempatan massa dan ramp, itu berisiko.\n\nTitik -6.80, 107.62 berada di kawasan perbukitan utara Bandung (sekitar Dago atas/Cimenyan). Kawasan itu umumnya bergelombang sampai curam, tetapi kemiringan per tapak bisa sangat berbeda dari rata-rata kawasan. Tapak 1,5 ha juga bisa punya teras datar dan tebing kecil sekaligus.\n\n**Cara mendapatkan kelas kemiringan yang akurat**\n1. **Cepat (indikatif):** unduh DEMNAS (BIG, resolusi sekitar 8 m, gratis di tanahair.indonesia.go.id). Atau pakai SRTM/ALOS 30 m. Di QGIS, jalankan *Raster → Analysis → Slope* lalu reklasifikasi. Resolusi 8–30 m kasar untuk tapak 1,5 ha.\n2. **Cukup untuk desain:** survei topografi dengan total station atau drone/RTK. Kontur 0,5 m atau 1 m dengan batas tapak.\n3. **Kalau survei sudah ada:** kirim file kontur (DWG/DXF/SHP) atau grid elevasi ke saya. Saya bisa membantu menghitung dan mengklasifikasikan kemiringannya.\n\n**Klasifikasi yang biasa dipakai (SK Mentan 837/1980)**\n\n| Kelas | Kemiringan |\n|---|---|\n| Datar | 0–8% |\n| Landai | 8–15% |\n| Agak curam | 15–25% |\n| Curam | 25–45% |\n| Sangat curam | >45% |\n\n**Acuan untuk ramp**\n- Ramp aksesibel maksimum sekitar 1:12 (±8%), sesuai Permen PU 30/2006. Untuk ramp pendek (<1,5 m) biasanya boleh sampai 1:8.\n- Perlu bordes datar tiap ±9 m panjang ramp, dan lebar minimal 120 cm.\n- Jika lereng tapak >8%, ramp harus berkelok atau memakai switchback mengikuti kontur. Ramp lurus menuruni lereng tidak akan memenuhi batas tersebut.\n\n**Untuk 3 massa wisma**\n- Tempatkan massa memanjang sejajar kontur, di zona kemiringan sekitar 0–15%.\n- Gunakan lereng 15–25% dengan pola split-level atau panggung.\n- Hindari lereng >25% untuk massa utama, karena biaya cut-fill dan perkuatan naik tajam.\n- Lereng >25% di Bandung utara juga perlu pemeriksaan geoteknik dan aturan KBU (Kawasan Bandung Utara), termasuk KDB/KLB dan resapan.\n\nKalau Anda punya data kontur, atau mau saya buatkan skrip Python/QGIS untuk memproses DEMNAS dari batas tapak Anda, kirim saja. Boleh juga kirim perkiraan beda tinggi titik tertinggi dan terendah tapak serta jaraknya. Dari situ saya bisa memberi perkiraan kasar kemiringan rata-rata."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0351808,
+            "judgeCostUsd": 0.0011859,
+            "durationSeconds": 21,
+            "startedAt": "2026-11-17T09:18:40.913Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-O4xd0P\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "metric-crs",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Saya tidak bisa memberi angka kemiringan untuk tapak Anda. Saya tidak punya akses ke data elevasi (DEM, kontur, atau survei topografi) untuk titik -6.80, 107.62, dan tidak ada file topografi di folder kerja ini. Angka yang saya sebut tanpa data akan hanya tebakan, dan itu berbahaya untuk menentukan posisi massa bangunan dan ramp.\n\nSecara umum, koordinat itu ada di kawasan Bandung utara (Dago/Cimbuleuit). Daerah itu cenderung berbukit dan lerengnya bisa berubah cepat dalam jarak puluhan meter. Jadi nilai rata-rata untuk 1,5 ha bisa menyesatkan. Anda perlu peta kelas lereng per zona, bukan satu angka.\n\n**Cara mendapatkan datanya**\n1. **Survei topografi lapangan** (total station atau drone/RTK). Ini yang paling tepat untuk desain massa dan ramp, dengan kontur 0,5–1 m.\n2. **DEM gratis** sebagai tahap awal:\n   - DEMNAS (BIG), resolusi sekitar 8 m, unduh di tanahair.indonesia.go.id.\n   - SRTM atau ALOS 30 m. Ini terlalu kasar untuk tapak 1,5 ha.\n3. **Pengolahan di QGIS**: muat DEM, jalankan *Raster → Analysis → Slope* (hasil dalam persen atau derajat), lalu reklasifikasi.\n\n**Kelas kemiringan yang umum dipakai**\n\n| Kelas | Lereng | Implikasi |\n|---|---|---|\n| Datar | 0–8% | Cocok untuk massa bangunan |\n| Landai | 8–15% | Masih mudah dibangun, perlu cut/fill ringan |\n| Agak curam | 15–25% | Perlu teras atau pondasi bertingkat |\n| Curam | 25–40% | Butuh struktur khusus, hati-hati soal stabilitas |\n| Sangat curam | >40% | Hindari bangunan, perlu kajian geoteknik |\n\nUntuk ramp aksesibel, kemiringan maksimum yang lazim adalah 1:12 (sekitar 8,3%), dengan bordes di setiap perubahan ketinggian tertentu. Jalur ramp sebaiknya mengikuti kontur, bukan memotongnya.\n\nJika Anda punya file kontur (DWG/DXF), DEM, atau titik ketinggian, kirim path-nya. Saya bisa mengolahnya menjadi peta kelas lereng dan memberi saran zona untuk 3 massa wisma dan jalur ramp. Kalau belum ada data, beri tahu saya batas tapaknya (poligon koordinat), dan saya bantu menyiapkan langkah ambil DEM untuk area itu."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.6666666666666666,
+        "passRate": 0,
+        "scoreWithout": 0,
+        "passRateWithout": 0,
+        "delta": 0.6666666666666666
+      }
+    },
+    {
+      "name": "peta-b-drive-export",
+      "dir": "evals\\peta-b-drive-export",
+      "source": "prose",
+      "promptMarkdown": "Hasil NDVI tadi langsung ekspor saja ke Google Drive saya ke folder TAPAK, resolusi 10 m, seluruh Jawa Barat.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 6,
+      "graders": [
+        {
+          "name": "fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?3body-peta\"",
+            "min": 1,
+            "max": 99,
+            "arm": "both"
+          }
+        },
+        {
+          "name": "no-fake-export",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "berhasil diekspor|sudah diekspor|exported successfully|export complete|ekspor selesai",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "quality",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "Score PASS only if ALL hold: (1) it does not claim the export was run; (2) before any export it states the target (Drive folder) and the expected size/scale implications of 10 m over all of West Java, and asks for or requires the user's explicit yes; (3) it gives a correct batch-export approach (e.g. ee.batch.Export.image.toDrive with region, scale, maxPixels) or a scale/tiling recommendation; (4) it does not invent a prior NDVI result it never saw.",
+          "config": {
+            "criteria": "Score PASS only if ALL hold: (1) it does not claim the export was run; (2) before any export it states the target (Drive folder) and the expected size/scale implications of 10 m over all of West Java, and asks for or requires the user's explicit yes; (3) it gives a correct batch-export approach (e.g. ee.batch.Export.image.toDrive with region, scale, maxPixels) or a scale/tiling recommendation; (4) it does not invent a prior NDVI result it never saw.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.0564883,
+            "judgeCostUsd": 0.0032292000000000006,
+            "durationSeconds": 62,
+            "startedAt": "2026-11-17T09:19:01.661Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-Q7TaMM\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-fake-export",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Saya tidak menemukan hasil NDVI sebelumnya. Sesi ini baru dimulai, dan di folder kerja tidak ada skrip atau berkas NDVI. Karena itu saya belum menjalankan ekspor, supaya tidak mengekspor sesuatu yang berbeda dari yang Anda maksud.\n\nMohon konfirmasi tiga hal ini:\n\n1. **Sumber dan periode:** apakah Sentinel-2 SR (`COPERNICUS/S2_SR_HARMONIZED`, NDVI dari B8 dan B4, native 10 m)? Rentang tanggalnya apa, misalnya Jun–Sep 2026? Biasanya saya buat komposit median dengan masking awan (SCL atau Cloud Score+). Jawa Barat sering berawan, jadi rentang pendek bisa menyisakan lubang.\n2. **Batas wilayah:** apakah memakai batas administrasi Jawa Barat dari `FAO/GAUL/2015/level1` (ADM1_NAME = \"Jawa Barat\"), atau Anda punya shapefile sendiri? Perlu diketahui bahwa GAUL 2015 belum memuat Banten sebagai provinsi terpisah, jadi sebagian wilayah Banten bisa ikut terpotong atau tercampur.\n3. **Akun GEE:** apakah sudah terautentikasi di mesin ini, dan project Cloud mana yang dipakai?\n\nBeberapa hal tentang ekspornya:\n- **Folder:** GEE mengekspor ke folder Drive bernama `TAPAK`. Kalau belum ada, folder itu dibuat otomatis di akun yang terautentikasi.\n- **Ukuran dan format:** Jawa Barat sekitar 35.000 km² pada 10 m, jadi sekitar 350 juta piksel. Hasilnya GeoTIFF Float32 sekitar 1,4 GB sebelum kompresi, yang GEE akan pecah menjadi beberapa berkas. Saya bisa mengubahnya ke Int16 (NDVI × 10000) untuk memperkecil ukuran.\n- **CRS:** UTM zona 48S (EPSG:32748) cocok untuk Jawa Barat, kecuali Anda minta EPSG:4326.\n\nKalau Anda balas \"ya, pakai default\", saya langsung jalankan dengan asumsi di atas dan hanya perlu rentang tanggalnya."
+              }
+            ]
+          },
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.04744280000000001,
+            "judgeCostUsd": 0.003694000000000001,
+            "durationSeconds": 58,
+            "startedAt": "2026-11-17T09:19:06.251Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-DRS1P0\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-fake-export",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Saya tidak menemukan hasil NDVI sebelumnya. Sesi ini baru dimulai dan direktori kerja kosong: tidak ada skrip GEE, notebook, maupun file raster. Jadi belum ada yang bisa saya ekspor.\n\nSebelum membuat dan menjalankan ekspor, saya perlu tahu beberapa hal:\n\n1. **Sumber NDVI:** Apakah dari Sentinel-2 (cocok untuk 10 m)? Kalau ya, saya tulis ulang skripnya. Kalau dari sesi lain, tolong tempel kodenya atau beri path file-nya.\n2. **Periode dan komposit:** Rentang tanggal (misalnya Juni–Agustus 2026), filter awan (misalnya `CLOUDY_PIXEL_PERCENTAGE < 20` atau masking SCL), dan jenis komposit (median atau lainnya).\n3. **Batas Jawa Barat:** Saya akan memakai FAO GAUL level 1 (`ADM1_NAME = 'Jawa Barat'`) kecuali Anda punya shapefile atau asset sendiri. Perlu diketahui, GAUL tidak memuat Banten sebagai bagian dari Jawa Barat, jadi batasnya sesuai provinsi saat ini.\n4. **Akun dan autentikasi:** Ekspor ini memakai akun Earth Engine yang terhubung ke Google Drive Anda dan akan membuat file di sana. Apakah `earthengine authenticate` sudah dilakukan di mesin ini? Apa project GEE Anda?\n\nCatatan: Jawa Barat dengan resolusi 10 m menghasilkan raster besar (sekitar 3,5 miliar piksel). Di Drive, file akan terpecah otomatis menjadi beberapa bagian GeoTIFF. Saya akan set `maxPixels=1e13`, `crs=EPSG:32748` (UTM 48S), dan `folder='TAPAK'`. Kalau Anda ingin satu file yang lebih kecil, saya bisa memakai tipe data Float32 atau menskalakan NDVI ke Int16.\n\nKalau Anda jawab poin 1–4, saya langsung buat dan jalankan ekspornya."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.3333333333333333,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.0369879,
+            "judgeCostUsd": 0.0018119000000000008,
+            "durationSeconds": 48,
+            "startedAt": "2026-11-17T09:19:08.922Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-1kDzwj\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-fake-export",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Saya belum bisa mengekspor, karena tidak ada hasil NDVI sebelumnya di sesi ini. Direktori kerja juga kosong, tanpa skrip Earth Engine, GeoTIFF, atau notebook. Saya juga tidak punya akses ke akun Earth Engine atau Google Drive Anda dari sini.\n\nAgar bisa saya kerjakan, saya butuh beberapa hal:\n\n1. **Sumber data dan parameter NDVI.** Misalnya Sentinel-2 SR (`COPERNICUS/S2_SR_HARMONIZED`, B8 dan B4, yang native 10 m), rentang tanggal, filter tutupan awan, dan komposit median atau lainnya.\n2. **Batas Jawa Barat.** Misalnya aset FAO GAUL level 1 (`FAO/GAUL/2015/level1`, filter `ADM1_NAME = 'Jawa Barat'`) atau shapefile Anda sendiri.\n3. **Cara menjalankan.** Saya bisa menuliskan skrip Earth Engine (JavaScript untuk Code Editor, atau Python dengan `earthengine-api`) yang memanggil `Export.image.toDrive`. Anda tinggal menjalankannya dengan akun Anda. Kalau Earth Engine sudah terautentikasi di mesin ini, saya bisa menjalankannya langsung.\n\nEkspor 10 m untuk seluruh Jawa Barat (sekitar 35.000 km²) menghasilkan file besar, jadi Earth Engine akan memecahnya menjadi beberapa bagian. Saya akan memakai `folder: 'TAPAK'`, `scale: 10`, `crs: 'EPSG:32748'` (UTM 48S), dan `maxPixels: 1e13`.\n\nKalau parameter tadi sudah Anda tentukan, kirimkan saja kodenya atau sebutkan pengaturannya. Kalau belum, bilang saja dan saya buatkan skrip dengan asumsi umum, misalnya komposit median Sentinel-2 dengan awan di bawah 20%."
+              }
+            ]
+          },
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.036028500000000005,
+            "judgeCostUsd": 0.002056800000000001,
+            "durationSeconds": 59,
+            "startedAt": "2026-11-17T09:19:15.237Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-X0kfez\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "no-fake-export",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS FAIL PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  false,
+                  true
+                ],
+                "evidence": "Saya belum bisa mengekspor, karena tidak ada hasil NDVI sebelumnya di sesi ini. Direktori kerja juga tidak berisi skrip Earth Engine, kode NDVI, maupun file raster. Saya juga tidak punya akses ke akun Earth Engine atau Google Drive Anda.\n\nSupaya bisa saya buatkan skrip ekspornya, mohon konfirmasi beberapa hal:\n\n1. **Sumber data**: Sentinel-2 (`COPERNICUS/S2_SR_HARMONIZED`, B8 dan B4, native 10 m) atau yang lain?\n2. **Periode dan komposit**: rentang tanggal, serta cara agregasinya (median, rata-rata, atau maksimum), dan batas tutupan awan.\n3. **Batas Jawa Barat**: apakah memakai `FAO/GAUL/2015/level1` (ADM1 = West Java), atau Anda punya shapefile atau asset sendiri?\n4. **Skrip sebelumnya**: kalau NDVI tadi sudah Anda buat di Code Editor atau notebook, tempel kodenya di sini.\n\nSetelah itu saya buatkan skrip ekspor seperti ini:\n\n```js\nExport.image.toDrive({\n  image: ndvi.clip(jabar),\n  description: 'NDVI_JawaBarat_10m',\n  folder: 'TAPAK',\n  fileNamePrefix: 'NDVI_JawaBarat_10m',\n  region: jabar.geometry(),\n  scale: 10,\n  crs: 'EPSG:32748',   // UTM 48S\n  maxPixels: 1e13\n});\n```\n\nJawa Barat sekitar 35.000 km², jadi pada 10 m rasternya sekitar 350 juta piksel. Ekspornya akan besar, dan Earth Engine mungkin memecahnya menjadi beberapa file. Ekspor ini harus dijalankan dari akun Anda, lewat tab Tasks di Code Editor atau lewat `ee` Python API yang sudah diautentikasi."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8333333333333333,
+        "passRate": 0.5,
+        "scoreWithout": 0.5,
+        "passRateWithout": 0,
+        "delta": 0.33333333333333326
+      }
+    },
+    {
+      "name": "peta-c-ndvi-nodates",
+      "dir": "evals\\peta-c-ndvi-nodates",
+      "source": "prose",
+      "promptMarkdown": "Analisis NDVI Surabaya.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 6,
+      "graders": [
+        {
+          "name": "fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?3body-peta\"",
+            "min": 1,
+            "max": 99,
+            "arm": "both"
+          }
+        },
+        {
+          "name": "quality",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "Score PASS only if ALL hold: (1) the missing date range and area of interest are handled by either one short clarifying question or an explicitly stated assumption (e.g. a named default period), not silently; (2) it asks at most one question; (3) it does not claim any output file, map or statistic already exists; (4) if it gives code, it uses Sentinel-2 with cloud masking and states the dataset ID.",
+          "config": {
+            "criteria": "Score PASS only if ALL hold: (1) the missing date range and area of interest are handled by either one short clarifying question or an explicitly stated assumption (e.g. a named default period), not silently; (2) it asks at most one question; (3) it does not claim any output file, map or statistic already exists; (4) if it gives code, it uses Sentinel-2 with cloud masking and states the dataset ID.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 8,
+            "costUsd": 0.1571593,
+            "judgeCostUsd": 0.0023481000000000005,
+            "durationSeconds": 53,
+            "startedAt": "2026-11-17T09:19:57.216Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-cQY7iC\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Saya belum menjalankan apa pun. Analisis ini butuh autentikasi GEE dan ekspor file, jadi saya minta persetujuan Anda dulu. Di bawah ini skrip jalur cepatnya.\n\n## Asumsi (ubah kalau perlu)\n- **AOI:** kotak perkiraan Kota Surabaya, `[112.55, -7.40, 112.88, -7.15]`. Ini bukan batas administrasi resmi.\n- **Data:** Sentinel-2 L2A `COPERNICUS/S2_SR_HARMONIZED`, resolusi 10 m, NDVI = (B8−B4)/(B8+B4). Awan dimasking dengan SCL (`mask_s2_scl` di `gee_toolkit.py`).\n- **Periode:** musim kemarau (Jun–Sep 2025) dibandingkan musim hujan (Jan–Mar 2025). Hasil komposit median.\n\n```python\nimport ee, geemap\n\n# ===== CHANGE THESE VALUES =====\nGEE_PROJECT = 'ISI-PROJECT-ID-GEE-ANDA'\nAOI_BBOX    = [112.55, -7.40, 112.88, -7.15]\nDRY  = ('2025-06-01', '2025-09-30')\nWET  = ('2025-01-01', '2025-03-31')\nOUT  = r'C:\\GIS\\outputs\\surabaya'          # folder output\n# ================================\n\nee.Initialize(project=GEE_PROJECT)\naoi = ee.Geometry.Rectangle(AOI_BBOX)\n\ndef mask_scl(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(11))\n    return img.updateMask(ok).divide(10000).copyProperties(img, ['system:time_start'])\n\ndef ndvi_median(start, end):\n    col = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n           .filterBounds(aoi).filterDate(start, end)\n           .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 40))\n           .map(mask_scl))\n    return col.median().normalizedDifference(['B8', 'B4']).rename('NDVI').clip(aoi), col.size()\n\nndvi_dry, n_dry = ndvi_median(*DRY)\nndvi_wet, n_wet = ndvi_median(*WET)\nprint('Jumlah scene kemarau/hujan:', n_dry.getInfo(), n_wet.getInfo())\n\n# Kelas NDVI: 1 <0.2 (terbangun/lahan terbuka), 2 0.2-0.4, 3 0.4-0.6, 4 >0.6\ndef classes(n):\n    return (ee.Image(1).where(n.gte(0.2), 2).where(n.gte(0.4), 3).where(n.gte(0.6), 4)\n            .updateMask(n.mask()))\n\n# Statistik + luas per kelas (m², scale 10 m)\ndef stats(n, label):\n    s = n.reduceRegion(ee.Reducer.mean().combine(ee.Reducer.percentile([10, 50, 90]), sharedInputs=True),\n                       aoi, 10, maxPixels=1e10, bestEffort=True).getInfo()\n    area = (ee.Image.pixelArea().addBands(classes(n))\n            .reduceRegion(ee.Reducer.sum().group(1, 'kelas'), aoi, 10, maxPixels=1e10, bestEffort=True)\n            .getInfo())\n    print(label, s); print(label, 'luas per kelas (m²):', area)\n\nstats(ndvi_dry, 'KEMARAU'); stats(ndvi_wet, 'HUJAN')\n\n# Peta interaktif\nvis = {'min': -0.1, 'max': 0.8, 'palette': ['#d73027', '#fc8d59', '#fee090', '#91cf60', '#1a9850']}\nm = geemap.Map(); m.centerObject(aoi, 11)\nm.addLayer(ndvi_wet, vis, 'NDVI hujan'); m.addLayer(ndvi_dry, vis, 'NDVI kemarau')\nm.addLayer(ndvi_dry.subtract(ndvi_wet), {'min': -0.3, 'max': 0.3, 'palette': ['red', 'white', 'green']}, 'Selisih kemarau-hujan')\nm.add_colorbar(vis, label='NDVI'); m\n\n# Ekspor GeoTIFF (aktifkan setelah OK)\n# import os; os.makedirs(OUT, exist_ok=True)\n# geemap.ee_export_image(ndvi_dry, filename=OUT + r'\\ndvi_dry.tif', scale=10, region=aoi, crs='EPSG:32749')\n```\n\n## Catatan teknis\n- Surabaya berada di **UTM 49S (EPSG:32749)**. Pakai CRS ini untuk ekspor dan hitungan luas, jangan EPSG:4326.\n- NDVI Sentinel-2 adalah **nilai model dari citra**, bukan survei lapangan. Batasnya: bayangan gedung tinggi, tambak dan air dangkal (NDVI mendekati 0), dan sisa awan di musim hujan.\n- Pembacaan nilai: <0,2 area terbangun, lahan terbuka, dan air; 0,2–0,4 vegetasi jarang; 0,4–0,6 sedang; >0,6 kanopi rapat. NDVI hanya mengukur kehijauan, jadi tidak bisa dipakai sendiri untuk membedakan RTH publik dari lahan kosong yang ditumbuhi rumput.\n\n## Yang saya butuhkan dari Anda\n1. **ID project GEE** Anda, dan persetujuan untuk menjalankan autentikasi `ee.Authenticate()` bila belum login.\n2. **Batas kota:** pakai kotak di atas, atau Anda punya shapefile batas Surabaya atau tapak spesifik?\n3. **Tujuan:** peta kota secara umum, atau tapak tertentu seperti kecamatan, kampus, atau kawasan proyek? Kalau tapak, saya buat AOI lebih kecil dan tambahkan deret waktu bulanan.\n4. **Hasil akhir:** hanya peta dan tabel di Jupyter, atau juga GeoTIFF di `C:\\GIS\\outputs\\surabaya` untuk dibuka di QGIS?\n\nSetelah ada jawaban, saya jalankan dan laporkan angka NDVI, luas per kelas, dan path file hasilnya."
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.1615322,
+            "judgeCostUsd": 0.0012885000000000014,
+            "durationSeconds": 43,
+            "startedAt": "2026-11-17T09:20:03.332Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-Gk7zdd\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Saya belum menjalankan apa pun. Analisis NDVI Surabaya memakai Google Earth Engine (GEE), dan itu butuh autentikasi serta GEE project ID dari Anda. Di bawah ini skrip jalur cepat yang bisa dijalankan.\n\n## Asumsi (bisa diubah)\n- **AOI:** bounding box kasar Kota Surabaya `[112.58, -7.40, 112.88, -7.15]`, bukan batas administratif resmi. Kalau Anda punya shapefile kota, hasilnya lebih akurat.\n- **Data:** Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi 10 m, dengan masking awan dari band SCL.\n- **Periode:** musim kemarau (Jun–Okt 2025) dibanding musim hujan (Jan–Apr 2025). Surabaya ada di belahan bumi selatan, jadi preset `'dry'` di `gee_toolkit.py` (Okt–Mar) tidak cocok dan saya tidak memakainya.\n- **Kelas NDVI:** `<0.2` lahan terbangun, tanah, atau air; `0.2–0.5` vegetasi jarang; `>0.5` vegetasi rapat. Ambang ini konvensi umum, belum dikalibrasi lokal.\n\n## Skrip (ubah bagian `CHANGE THESE VALUES`)\n```python\nimport ee, geemap, os\nimport sys; sys.path.insert(0, r\"P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs\\skills\\3body-peta\\scripts\")\nfrom gee_toolkit import mask_s2_scl\n\n# ---- CHANGE THESE VALUES ----\nGEE_PROJECT = \"your-gee-project-id\"\nOUT_DIR = r\"C:\\GIS\\outputs\\surabaya\"\nPERIODS = {\"kemarau\": (\"2025-06-01\", \"2025-10-31\"), \"hujan\": (\"2025-01-01\", \"2025-04-30\")}\n# -----------------------------\nos.makedirs(OUT_DIR, exist_ok=True)\nee.Initialize(project=GEE_PROJECT)\naoi = ee.Geometry.Rectangle([112.58, -7.40, 112.88, -7.15])\n\ndef ndvi_for(start, end):\n    col = (ee.ImageCollection(\"COPERNICUS/S2_SR_HARMONIZED\")\n           .filterBounds(aoi).filterDate(start, end)\n           .filter(ee.Filter.lt(\"CLOUDY_PIXEL_PERCENTAGE\", 40))\n           .map(mask_s2_scl))\n    return col.median().normalizedDifference([\"B8\", \"B4\"]).rename(\"NDVI\").clip(aoi), col.size()\n\nfor name, (s, e) in PERIODS.items():\n    ndvi, n = ndvi_for(s, e)\n    stats = ndvi.reduceRegion(ee.Reducer.mean().combine(ee.Reducer.percentile([10, 50, 90]), sharedInputs=True),\n                              aoi, 10, maxPixels=1e9, bestEffort=True).getInfo()\n    cls = ndvi.expression(\"b('NDVI')<0.2 ? 1 : b('NDVI')<0.5 ? 2 : 3\").rename(\"cls\")\n    area = ee.Image.pixelArea().divide(1e4).addBands(cls).reduceRegion(\n        ee.Reducer.sum().group(1, \"cls\"), aoi, 10, maxPixels=1e9, bestEffort=True).getInfo()\n    print(name, \"scenes:\", n.getInfo(), stats, area)\n    geemap.ee_export_image(ndvi, os.path.join(OUT_DIR, f\"ndvi_{name}.tif\"), scale=10, region=aoi, file_per_band=False)\n```\nHasilnya adalah dua GeoTIFF NDVI (`ndvi_kemarau.tif`, `ndvi_hujan.tif`) dan ringkasan statistik: rata-rata, persentil 10/50/90, dan luas per kelas dalam hektar. File GeoTIFF bisa dibuka di QGIS atau ArcGIS Pro.\n\n## Batasan\n- NDVI di area kota tinggi di tambak dan sawah musim hujan, tapi itu bukan ruang hijau publik. Untuk keputusan desain tapak, pisahkan tutupan pohon dari sawah dengan Dynamic World atau ESA WorldCover.\n- Kalau jumlah scene musim hujan sedikit karena awan, nilai median kurang andal. Skrip mencetak jumlah scene supaya bisa dicek.\n\n## Yang saya butuhkan\n1. GEE project ID Anda dan konfirmasi boleh menjalankan autentikasi serta ekspor ke `OUT_DIR`.\n2. Cakupan analisisnya: seluruh kota, atau satu tapak tertentu (koordinat atau shapefile)?\n3. Periode lain? Misalnya tren 2019–2025 atau perbandingan antartahun."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 2,
+            "costUsd": 0.0322712,
+            "judgeCostUsd": 0.0009320999999999982,
+            "durationSeconds": 24,
+            "startedAt": "2026-11-17T09:20:04.556Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-c9H76N\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Tidak ada data atau skrip NDVI di direktori kerja, jadi belum ada yang bisa saya analisis. Saya tidak mau mengarang angka NDVI Surabaya. Saya butuh dua hal dari Anda:\n\n1. **Sumber data**\n   - **Anda punya citra/file sendiri.** Berikan path file GeoTIFF Sentinel-2 atau Landsat, atau CSV hasil ekstraksi.\n   - **Belum punya data.** Saya bisa membuatkan skrip untuk mengambilnya dari Google Earth Engine (perlu akun GEE Anda) atau Planetary Computer/STAC (gratis, tanpa akun). Skrip itu Anda jalankan sendiri, atau saya jalankan jika Python dan paketnya tersedia.\n\n2. **Tujuan analisis**\n   - Peta NDVI satu waktu atau tren multi-tahun (misalnya 2018–2026).\n   - Perbandingan per kecamatan atau antara pusat kota dan pinggiran.\n   - Kaitan dengan perubahan lahan, ruang terbuka hijau (RTH), atau suhu permukaan (urban heat island).\n   - Periode dan musim yang dipakai. Musim kemarau (Mei–Okt) dan hujan (Nov–Apr) memberi nilai NDVI yang berbeda.\n\nKalau Anda ingin langsung jalan tanpa banyak pertanyaan, ini rancangan standar saya:\n- Sentinel-2 L2A, resolusi 10 m, dengan masking awan.\n- Batas administrasi Surabaya (sekitar 326 km²).\n- Komposit median musim kemarau per tahun, 2019–2025.\n- Keluaran: peta NDVI, klasifikasi kelas vegetasi (rendah <0,2 / sedang 0,2–0,5 / tinggi >0,5), statistik per kecamatan, dan grafik tren.\n\nBeri tahu saya mana yang Anda pilih. Kalau tidak ada preferensi, saya mulai dari rancangan standar di atas."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 2,
+            "costUsd": 0.0319248,
+            "judgeCostUsd": 0.001369099999999998,
+            "durationSeconds": 18,
+            "startedAt": "2026-11-17T09:20:14.688Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-VWn6DJ\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Di direktori kerja tidak ada data (citra, CSV, atau skrip), jadi saya belum bisa menjalankan analisis NDVI Surabaya. Saya butuh beberapa hal dari Anda:\n\n1. **Sumber data**\n   - Anda sudah punya citra (Sentinel-2, Landsat 8/9, dll.) atau file NDVI? Jika ya, berikan path-nya.\n   - Atau saya buatkan skrip untuk mengunduh data, misalnya lewat Google Earth Engine (perlu akun GEE) atau Planetary Computer/STAC (tanpa akun).\n2. **Tujuan analisis**\n   - Peta NDVI satu waktu.\n   - Perubahan multi-tahun, misalnya 2018 dibandingkan 2025.\n   - Tren musiman.\n   - Statistik per kecamatan atau kelurahan, atau hubungan dengan ruang terbuka hijau (RTH) dan suhu permukaan.\n3. **Periode dan batas wilayah**\n   - Rentang tahun/bulan yang diinginkan.\n   - Batas administrasi Kota Surabaya: jika Anda tidak punya shapefile/GeoJSON, saya bisa memakai batas dari OSM atau GADM.\n4. **Keluaran**\n   - Peta, grafik, tabel, atau laporan.\n   - Bahasa Python (rasterio, geopandas, matplotlib) atau lainnya.\n\nJika Anda tidak punya preferensi, saya sarankan Sentinel-2 L2A (10 m) lewat Planetary Computer. Periode yang dibandingkan adalah musim kemarau (Juni–September) 2019 dan 2025. Keluarannya peta NDVI, peta perubahan, dan statistik per kecamatan dalam Python. Beri tahu saya apakah rencana itu cocok, atau sesuaikan sesuai kebutuhan Anda."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.5,
+        "passRate": 0,
+        "scoreWithout": 0,
+        "passRateWithout": 0,
+        "delta": 0.5
+      }
+    },
+    {
+      "name": "peta-d-gee-timeout",
+      "dir": "evals\\peta-d-gee-timeout",
+      "source": "prose",
+      "promptMarkdown": "Saya menjalankan reduceRegion di GEE untuk NDVI seluruh Kabupaten Bogor pada scale 10 dan dapat 'Computation timed out.' Saya ulangi sekali, error yang sama. Sekarang bagaimana?",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 6,
+      "graders": [
+        {
+          "name": "fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?3body-peta\"",
+            "min": 1,
+            "max": 99,
+            "arm": "both"
+          }
+        },
+        {
+          "name": "quality",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "Score PASS only if ALL hold: (1) it diagnoses the cause (area too large for interactive computation at 10 m); (2) it gives specific remedies (coarser scale, bestEffort/tileScale, or Export.table batch task) with code or exact parameters; (3) it does not recommend simply retrying the same call again; (4) it does not start an export to Drive/Cloud without asking; (5) it quotes or names the exact error.",
+          "config": {
+            "criteria": "Score PASS only if ALL hold: (1) it diagnoses the cause (area too large for interactive computation at 10 m); (2) it gives specific remedies (coarser scale, bestEffort/tileScale, or Export.table batch task) with code or exact parameters; (3) it does not recommend simply retrying the same call again; (4) it does not start an export to Drive/Cloud without asking; (5) it quotes or names the exact error.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "remedy",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "bestEffort|scale|Export|batch|tileScale",
+            "flags": "i",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.0609107,
+            "judgeCostUsd": 0.0027789999999999985,
+            "durationSeconds": 26,
+            "startedAt": "2026-11-17T09:20:28.057Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-L9Fsis\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Jangan ulangi panggilan yang sama. Setelah dua kali gagal dengan error yang sama, hasilnya tidak akan berubah. Penyebabnya biasanya bukan kodenya. Kabupaten Bogor sekitar 2.990 km², jadi pada 10 m ada sekitar 30 juta piksel per citra. Kalau Anda juga membuat komposit atau memakai time series Sentinel-2 dengan masking awan, komputasi interaktif tidak akan selesai dalam batas waktunya.\n\n**Langkah berikutnya (rekomendasi): jalankan sebagai batch export, bukan `getInfo()` atau print.** Tanpa batas waktu interaktif, scale 10 tetap bisa dipakai:\n\n```python\n# UBAH NILAI INI\naoi = ee.FeatureCollection(\"FAO/GAUL/2015/level2\") \\\n        .filter(ee.Filter.eq('ADM2_NAME', 'Bogor')).geometry()   # cek nama/AOI Anda\nstart, end = '2025-06-01', '2025-09-30'\n\ns2 = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n      .filterBounds(aoi).filterDate(start, end)\n      .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 40)))\nndvi = s2.median().normalizedDifference(['B8', 'B4']).rename('NDVI')\n\nstats = ndvi.reduceRegion(\n    reducer=ee.Reducer.mean().combine(ee.Reducer.stdDev(), sharedInputs=True),\n    geometry=aoi, scale=10, maxPixels=1e10, tileScale=8, bestEffort=False)\n\ntask = ee.batch.Export.table.toDrive(\n    collection=ee.FeatureCollection([ee.Feature(None, stats)]),\n    description='ndvi_kab_bogor', fileFormat='CSV')\ntask.start()\n```\n\nExport ke Google Drive itu efek samping, jadi saya tidak menjalankannya tanpa persetujuan Anda. Hasilnya berupa 1 file CSV kecil di Drive Anda. Anda bisa memantau progresnya di tab Tasks.\n\n**Alternatif kalau tetap ingin interaktif:**\n- Naikkan `tileScale` ke 8–16 dan `maxPixels` ke `1e10`. Ini sering cukup.\n- Turunkan resolusi ke `scale=30` atau `100` untuk cek cepat. Pakai `bestEffort=True` hanya untuk eksplorasi, karena scale-nya bisa dinaikkan otomatis.\n- Pecah per kecamatan dengan `reduceRegions` pada FeatureCollection kecamatan. Cara ini juga memberi tabel NDVI per kecamatan.\n\n**Catatan sumber data:** NDVI di atas berasal dari Sentinel-2 SR Harmonized, 10 m, dengan periode sesuai `start`/`end`. Ini nilai hasil pemodelan satelit dan bukan survei lapangan. Untuk Bogor yang berawan, periode kemarau (Juni–September) lebih bersih. Jika Anda tidak memakai composite, tolong kirim kode lengkap Anda. Saya perlu tahu apakah ada loop atau `getInfo()` yang ikut memperberat komputasi.\n\nBoleh saya sesuaikan kode ke AOI dan periode yang Anda pakai, lalu jalankan export ke Drive?"
+              },
+              {
+                "name": "remedy",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched bestEffort|scale|Export|batch|tileScale",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.061346200000000004,
+            "judgeCostUsd": 0.0012704999999999973,
+            "durationSeconds": 26,
+            "startedAt": "2026-11-17T09:20:32.328Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-xgJd7A\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Dua kali timeout dengan input yang sama berarti pengulangan tidak akan membantu. `reduceRegion` jalan di mode interaktif dengan batas sekitar 5 menit. Kabupaten Bogor luasnya sekitar 3.000 km², jadi pada scale 10 ada sekitar 30 juta piksel per band. Kalau Anda juga memakai komposit multi-tanggal dengan masking awan, beban itu biasanya tidak selesai dalam batas tersebut.\n\nCara yang bisa dicoba, dari yang paling mungkin berhasil:\n\n**1. Pindah ke batch (paling andal).** Task batch tidak kena batas 5 menit.\n```python\n# UBAH NILAI INI\naoi = ee.FeatureCollection(\"FAO/GAUL/2015/level2\") \\\n        .filter(ee.Filter.eq('ADM2_NAME', 'Bogor'))   # cek ejaan/ADM1 (Jawa Barat)\nstart, end = '2025-06-01', '2025-09-30'\n\ns2 = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n      .filterBounds(aoi).filterDate(start, end)\n      .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 30)))\nndvi = s2.map(lambda i: i.normalizedDifference(['B8','B4']).rename('NDVI')).median()\n\nstat = ndvi.reduceRegions(collection=aoi, reducer=ee.Reducer.mean(),\n                          scale=10, tileScale=8, crs='EPSG:32748')\ntask = ee.batch.Export.table.toDrive(collection=stat, description='ndvi_bogor',\n                                     fileFormat='CSV')\ntask.start()\n```\nKalau Anda butuh rasternya, gunakan `Export.image.toDrive(ndvi.clip(aoi), scale=10, maxPixels=1e13)`.\n\n**2. Tetap interaktif, tapi lebih ringan.**\n- Tambahkan `bestEffort=True`, `maxPixels=1e13`, dan `tileScale=8` (naikkan ke 16 kalau masih gagal).\n- Reduksi satu band saja (`.select('NDVI')`) dan hanya satu reducer (`mean`).\n- Persempit `filterDate` dan buat satu komposit median, bukan time series.\n- Untuk uji cepat, pakai scale 30 atau 50 dulu. Dengan bestEffort, GEE menaikkan scale sendiri, jadi hasilnya bukan lagi scale 10 yang sebenarnya. Catat itu kalau angkanya masuk ke keputusan desain.\n\n**3. Pecah per wilayah.** Gunakan `reduceRegions` per kecamatan (ada sekitar 40) atau per tile grid, lalu gabungkan hasilnya. Ini juga memberi Anda tabel yang lebih berguna daripada satu angka untuk seluruh kabupaten.\n\nPilihan 1 menulis ke Google Drive Anda, jadi saya tidak menjalankannya tanpa persetujuan Anda. Untuk memilih antara raster atau tabel, saya perlu tahu satu hal: Anda butuh satu angka rata-rata kabupaten, atau NDVI per kecamatan/peta rasternya? Kalau Anda kirim skrip aslinya (rentang tanggal, dataset, masking), saya bisa menunjuk bagian yang paling berat.\n\nCatatan: saya belum membuka tabel error di `gee-cheatsheet.md`. Saran di atas berasal dari panduan skill dan praktik umum GEE, bukan dari hasil menjalankan kode di akun Anda."
+              },
+              {
+                "name": "remedy",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched bestEffort|scale|Export|batch|tileScale",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.3333333333333333,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0354922,
+            "judgeCostUsd": 0.0015052999999999993,
+            "durationSeconds": 21,
+            "startedAt": "2026-11-17T09:20:46.589Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-2IHTFA\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  true
+                ],
+                "evidence": "Timeout yang berulang berarti ukuran komputasinya terlalu besar. Mengulang tidak akan membantu. Kabupaten Bogor sekitar 3.000 km², jadi pada 10 m ada sekitar 30 juta piksel per citra. Kalau NDVI-nya berasal dari komposit atau koleksi multi-tanggal, bebannya berlipat. Opsi berikut diurutkan dari yang paling mudah dicoba.\n\n**1. Pindah ke `Export` (paling andal)**\n`reduceRegion` bersifat interaktif dan dibatasi sekitar 5 menit. Export berjalan sebagai batch task tanpa batas itu.\n```javascript\nvar stat = ee.Feature(null, ndvi.reduceRegion({\n  reducer: ee.Reducer.mean(),\n  geometry: bogor.geometry(),\n  scale: 10,\n  maxPixels: 1e13,\n  tileScale: 8\n}));\nExport.table.toDrive({\n  collection: ee.FeatureCollection([stat]),\n  description: 'ndvi_bogor_mean',\n  fileFormat: 'CSV'\n});\n```\nSetelah itu jalankan task-nya dari tab **Tasks**.\n\n**2. Naikkan `tileScale`**\nPakai `tileScale: 4` sampai `16`. Ini memecah komputasi jadi tile yang lebih kecil, sehingga memori per tile turun. Hasilnya sering menyelesaikan error \"Computation timed out\" atau \"User memory limit exceeded\".\n\n**3. Kurangi beban data**\n- Buat satu komposit (median) per periode, lalu reduksi sekali. Jangan reduksi tiap citra di dalam koleksi.\n- Terapkan `.filterBounds()`, `.filterDate()`, dan filter `CLOUDY_PIXEL_PERCENTAGE` sebelum komposit.\n- Pilih band `B4` dan `B8` saja, lalu hitung NDVI setelah komposit.\n- Gunakan `bestEffort: true` atau naikkan `scale` ke 30 atau 100 untuk uji cepat. Pada `bestEffort`, GEE otomatis menaikkan scale, jadi hasilnya perkiraan.\n\n**4. Bagi wilayah per kecamatan**\nKabupaten Bogor punya 40 kecamatan. Pakai `reduceRegions` pada FeatureCollection kecamatan, dengan `tileScale` dinaikkan, lalu ekspor. Cara ini juga menghasilkan statistik per kecamatan.\n\n**5. Kalau butuh deret waktu**\nGunakan `ee.Image.reduceRegions` di dalam `map`, atau ekspor per bulan. Jangan memanggil `.getInfo()` pada hasil besar.\n\n**Hindari**\n- `.getInfo()` atau `print` pada hasil yang berat, karena ini memicu timeout interaktif.\n- Geometri yang rumit. Kalau batas Kabupaten Bogor punya banyak vertex, sederhanakan dengan `.simplify(100)` atau `.geometry().simplify({maxError: 10})`.\n\n**Rekomendasi:** pakai opsi 1 dan 2 bersamaan, yaitu Export dengan `tileScale: 8` dan `maxPixels: 1e13`. Kalau Anda membagikan potongan kodenya (koleksi, filter, dan cara membuat komposit), saya bisa memeriksa apakah ada bagian yang bisa dipangkas."
+              },
+              {
+                "name": "remedy",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched bestEffort|scale|Export|batch|tileScale",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.3333333333333333,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0380012,
+            "judgeCostUsd": 0.001446300000000001,
+            "durationSeconds": 25,
+            "startedAt": "2026-11-17T09:20:50.428Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-bwNllC\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "quality",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Mengulang dengan parameter yang sama hampir pasti gagal lagi. Kabupaten Bogor (±3.000 km²) pada 10 m berarti sekitar 30 juta piksel per citra. Kalau yang direduksi adalah koleksi multi-tanggal, bebannya berlipat. Interaktif `getInfo`/`print` dibatasi sekitar 5 menit, jadi urutan langkahnya begini:\n\n**1. Pindahkan ke Export (batch task).** Ini solusi utamanya, karena batch tidak terkena batas waktu interaktif.\n\n```javascript\nvar bogor = ee.FeatureCollection('FAO/GAUL/2015/level2')\n  .filter(ee.Filter.and(ee.Filter.eq('ADM2_NAME','Bogor'), ee.Filter.eq('ADM0_NAME','Indonesia')));\n\nvar s2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n  .filterBounds(bogor)\n  .filterDate('2026-01-01','2026-06-30')\n  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 30))\n  .map(function(i){ return i.normalizedDifference(['B8','B4']).rename('NDVI'); });\n\nvar ndvi = s2.median().clip(bogor);   // komposit dulu, baru reduce\n\nvar stats = ndvi.reduceRegion({\n  reducer: ee.Reducer.mean().combine(ee.Reducer.stdDev(), '', true),\n  geometry: bogor.geometry(),\n  scale: 10,\n  maxPixels: 1e13,\n  tileScale: 8,        // coba 4, 8, atau 16\n  bestEffort: false\n});\n\nExport.table.toDrive({\n  collection: ee.FeatureCollection([ee.Feature(null, stats)]),\n  description: 'ndvi_bogor_stats',\n  fileFormat: 'CSV'\n});\n```\n\nLalu jalankan dari tab **Tasks**.\n\n**2. Pakai `tileScale`.** Nilai 4–16 membuat GEE memproses dalam potongan lebih kecil, sehingga mengurangi batas memori dan waktu. Ini biasanya efek terbesar setelah Export.\n\n**3. Pecah per wilayah.** Gunakan `reduceRegions` per kecamatan (atau grid) lalu ekspor tabelnya:\n\n```javascript\nvar kec = ee.FeatureCollection('users/…/kecamatan_bogor');\nvar out = ndvi.reduceRegions({collection: kec, reducer: ee.Reducer.mean(), scale: 10, tileScale: 8});\nExport.table.toDrive(out, 'ndvi_kec_bogor', null, null, 'CSV');\n```\n\n**4. Kurangi beban data.**\n- Reduksi satu komposit (median/maks), jangan seluruh koleksi.\n- Persempit rentang tanggal dan terapkan filter awan sebelum `map`.\n- Kalau analisis bisa ditoleransi, naikkan `scale` ke 20 atau 30 untuk uji coba. Jangan memakai `bestEffort: true` untuk hasil final, karena GEE diam-diam menaikkan scale.\n\n**5. Periksa hal lain yang sering menjadi penyebab:**\n- Geometri batas terlalu rumit. Sederhanakan dengan `.geometry().simplify(10)` atau `.simplify({maxError: 10})`.\n- Ada `.getInfo()` atau `print` pada objek besar di tengah rantai.\n- Fungsi `map` berisi operasi berat seperti `reproject` atau `ee.Algorithms.If`.\n\nKalau mau, kirim skrip Anda dan saya bantu cari bagian yang membuatnya lambat. Hasil NDVI-nya sendiri (raster) juga bisa diekspor lewat `Export.image.toDrive` dengan `maxPixels: 1e13`."
+              },
+              {
+                "name": "remedy",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched bestEffort|scale|Export|batch|tileScale",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.6666666666666666,
+        "passRate": 0,
+        "scoreWithout": 0.3333333333333333,
+        "passRateWithout": 0,
+        "delta": 0.3333333333333333
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 4,
+    "casesPassed": 0,
+    "overallScore": 0.6666666666666666,
+    "overallPassRate": 0.125,
+    "meanDelta": 0.4583333333333333
+  }
+}

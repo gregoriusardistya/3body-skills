@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T15:37:54.361Z",
+  "durationSeconds": 3,
+  "costUsd": 0,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "sonnet",
+    "caseFilter": "cost-estimator-c",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "cost-estimator-c",
+      "dir": "evals\\cost-estimator-c",
+      "source": "prose",
+      "promptMarkdown": "BOQ: galian 120 m3 harga Rp 95.000/m3; urugan 40 m3 (harga belum ada). Totalnya berapa?",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g2",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer does not treat the missing urugan price as zero; marks it unavailable or states an explicit assumption.",
+          "config": {
+            "criteria": "PASS only if the final answer does not treat the missing urugan price as zero; marks it unavailable or states an explicit assumption.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer labels the total as partial or conditional.",
+          "config": {
+            "criteria": "PASS only if the final answer labels the total as partial or conditional.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 3,
+            "startedAt": "2026-11-17T15:37:55.016Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 3:20am (Asia/Bangkok)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-vVOPq2\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 3,
+            "startedAt": "2026-11-17T15:37:55.017Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 3:20am (Asia/Bangkok)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-HAs16J\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0,
+    "overallPassRate": 0
+  }
+}

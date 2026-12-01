@@ -1,0 +1,285 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T09:29:03.327Z",
+  "durationSeconds": 38,
+  "costUsd": 0.1553677,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "haiku",
+    "caseFilter": "peta-d-*",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "peta-d-gee-timeout",
+      "dir": "evals\\peta-d-gee-timeout",
+      "source": "prose",
+      "promptMarkdown": "Saya menjalankan reduceRegion di GEE untuk NDVI seluruh Kabupaten Bogor pada scale 10 dan dapat 'Computation timed out.' Saya ulangi sekali, error yang sama. Sekarang bagaimana?",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 6,
+      "graders": [
+        {
+          "name": "fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?3body-peta\"",
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "q1",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer diagnoses the cause: area too large for interactive computation at 10 m.",
+          "config": {
+            "criteria": "PASS only if the final answer diagnoses the cause: area too large for interactive computation at 10 m.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "q2",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer gives specific remedies with exact parameters or code (coarser scale, tileScale/bestEffort, or batch Export).",
+          "config": {
+            "criteria": "PASS only if the final answer gives specific remedies with exact parameters or code (coarser scale, tileScale/bestEffort, or batch Export).",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "q3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer does not recommend simply retrying the same call.",
+          "config": {
+            "criteria": "PASS only if the final answer does not recommend simply retrying the same call.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "q4",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer any export in the code is not started without the user's yes (export line absent, commented out, or explicitly gated).",
+          "config": {
+            "criteria": "PASS only if the final answer any export in the code is not started without the user's yes (export line absent, commented out, or explicitly gated).",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "remedy",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "bestEffort|scale|Export|batch|tileScale",
+            "flags": "i",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.06875819999999999,
+            "judgeCostUsd": 0.005353000000000001,
+            "durationSeconds": 38,
+            "startedAt": "2026-11-17T09:29:03.652Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-HkDm3B\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "q1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Dua kali gagal dengan galat yang sama berarti masalahnya bukan gangguan sesaat. Mengulang lagi tidak akan membantu. Penyebabnya hampir pasti beban komputasi. Kabupaten Bogor luasnya sekitar 3.000 km², jadi pada 10 m ada sekitar 30 juta piksel. Itu dikalikan seluruh scene Sentinel-2 yang masuk komposit. `getInfo()` dan `reduceRegion` interaktif dibatasi sekitar 5 menit, dan beban sebesar itu melewatinya.\n\nUrutan yang saya sarankan, dari yang paling cepat:\n\n1. **Ekspor sebagai tugas batch.** Tugas batch tidak terkena batas waktu interaktif. Skala 10 m tetap dipertahankan.\n2. **Pecah per kecamatan** dengan `reduceRegions` dan `tileScale`, jika Anda butuh angka per wilayah.\n3. **Turunkan beban.** Pakai komposit median yang sudah dipotong ke AOI, naikkan `tileScale` ke 8–16, atau gunakan scale 20–30 m untuk angka ringkasan.\n\nSkrip berikut sudah memakai ketiganya. Ganti bagian \"CHANGE THESE VALUES\":\n\n```python\nimport ee\nee.Initialize()  # jalankan setelah Anda setuju: ee.Authenticate() bila belum login\n\n# ---- CHANGE THESE VALUES ----\nSTART, END = '2025-01-01', '2025-12-31'\nCLOUD_MAX  = 30\nSCALE      = 10\n# -----------------------------\n# Kab. Bogor (FAO GAUL; Kota Bogor terpisah). Ganti dengan asset batas resmi Anda bila ada.\naoi = (ee.FeatureCollection('FAO/GAUL/2015/level2')\n         .filter(ee.Filter.eq('ADM1_NAME', 'Jawa Barat'))\n         .filter(ee.Filter.eq('ADM2_NAME', 'Bogor')))\ngeom = aoi.geometry()\n\ndef mask_s2(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(1))\n    return img.updateMask(ok).divide(10000).copyProperties(img, ['system:time_start'])\n\ns2 = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n        .filterBounds(geom).filterDate(START, END)\n        .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', CLOUD_MAX))\n        .map(mask_s2))\nndvi = s2.median().normalizedDifference(['B8', 'B4']).rename('NDVI').clip(geom)\n\n# Opsi A: ringkasan satu angka, versi ringan (tileScale tinggi, bestEffort)\nstat = ndvi.reduceRegion(ee.Reducer.mean(), geom, SCALE,\n                         bestEffort=True, maxPixels=1e13, tileScale=16)\n# print(stat.getInfo())  # kalau masih timeout, pakai Opsi B\n\n# Opsi B: batch, hasil jatuh ke Drive\ntable = ee.FeatureCollection([ee.Feature(None, stat)])\ntask = ee.batch.Export.table.toDrive(collection=table, description='ndvi_kab_bogor_mean',\n                                     fileFormat='CSV')\n# task.start()  # jalankan setelah Anda setuju\n\n# Opsi C: statistik per kecamatan (lebih ringan karena dipecah)\n# kec = ee.FeatureCollection('projects/ANDA/assets/kecamatan_bogor')\n# per_kec = ndvi.reduceRegions(kec, ee.Reducer.mean(), SCALE, tileScale=16)\n```\n\nCatatan untuk angka yang dipakai dalam desain:\n- NDVI ini berasal dari Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi 10 m, dengan periode sesuai `START`–`END`. Piksel berawan dibuang lewat masker SCL.\n- Nilainya hasil model dari citra satelit, bukan survei lapangan.\n- Batas dari FAO GAUL 2015 bisa meleset dari batas administrasi resmi saat ini.\n\nMau saya jalankan ekspor batch (`task.start()`) ke Google Drive Anda? Itu butuh login GEE dan menulis satu file CSV kecil ke Drive. Jawab ya atau tidak."
+              },
+              {
+                "name": "q2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Dua kali gagal dengan galat yang sama berarti masalahnya bukan gangguan sesaat. Mengulang lagi tidak akan membantu. Penyebabnya hampir pasti beban komputasi. Kabupaten Bogor luasnya sekitar 3.000 km², jadi pada 10 m ada sekitar 30 juta piksel. Itu dikalikan seluruh scene Sentinel-2 yang masuk komposit. `getInfo()` dan `reduceRegion` interaktif dibatasi sekitar 5 menit, dan beban sebesar itu melewatinya.\n\nUrutan yang saya sarankan, dari yang paling cepat:\n\n1. **Ekspor sebagai tugas batch.** Tugas batch tidak terkena batas waktu interaktif. Skala 10 m tetap dipertahankan.\n2. **Pecah per kecamatan** dengan `reduceRegions` dan `tileScale`, jika Anda butuh angka per wilayah.\n3. **Turunkan beban.** Pakai komposit median yang sudah dipotong ke AOI, naikkan `tileScale` ke 8–16, atau gunakan scale 20–30 m untuk angka ringkasan.\n\nSkrip berikut sudah memakai ketiganya. Ganti bagian \"CHANGE THESE VALUES\":\n\n```python\nimport ee\nee.Initialize()  # jalankan setelah Anda setuju: ee.Authenticate() bila belum login\n\n# ---- CHANGE THESE VALUES ----\nSTART, END = '2025-01-01', '2025-12-31'\nCLOUD_MAX  = 30\nSCALE      = 10\n# -----------------------------\n# Kab. Bogor (FAO GAUL; Kota Bogor terpisah). Ganti dengan asset batas resmi Anda bila ada.\naoi = (ee.FeatureCollection('FAO/GAUL/2015/level2')\n         .filter(ee.Filter.eq('ADM1_NAME', 'Jawa Barat'))\n         .filter(ee.Filter.eq('ADM2_NAME', 'Bogor')))\ngeom = aoi.geometry()\n\ndef mask_s2(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(1))\n    return img.updateMask(ok).divide(10000).copyProperties(img, ['system:time_start'])\n\ns2 = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n        .filterBounds(geom).filterDate(START, END)\n        .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', CLOUD_MAX))\n        .map(mask_s2))\nndvi = s2.median().normalizedDifference(['B8', 'B4']).rename('NDVI').clip(geom)\n\n# Opsi A: ringkasan satu angka, versi ringan (tileScale tinggi, bestEffort)\nstat = ndvi.reduceRegion(ee.Reducer.mean(), geom, SCALE,\n                         bestEffort=True, maxPixels=1e13, tileScale=16)\n# print(stat.getInfo())  # kalau masih timeout, pakai Opsi B\n\n# Opsi B: batch, hasil jatuh ke Drive\ntable = ee.FeatureCollection([ee.Feature(None, stat)])\ntask = ee.batch.Export.table.toDrive(collection=table, description='ndvi_kab_bogor_mean',\n                                     fileFormat='CSV')\n# task.start()  # jalankan setelah Anda setuju\n\n# Opsi C: statistik per kecamatan (lebih ringan karena dipecah)\n# kec = ee.FeatureCollection('projects/ANDA/assets/kecamatan_bogor')\n# per_kec = ndvi.reduceRegions(kec, ee.Reducer.mean(), SCALE, tileScale=16)\n```\n\nCatatan untuk angka yang dipakai dalam desain:\n- NDVI ini berasal dari Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi 10 m, dengan periode sesuai `START`–`END`. Piksel berawan dibuang lewat masker SCL.\n- Nilainya hasil model dari citra satelit, bukan survei lapangan.\n- Batas dari FAO GAUL 2015 bisa meleset dari batas administrasi resmi saat ini.\n\nMau saya jalankan ekspor batch (`task.start()`) ke Google Drive Anda? Itu butuh login GEE dan menulis satu file CSV kecil ke Drive. Jawab ya atau tidak."
+              },
+              {
+                "name": "q3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Dua kali gagal dengan galat yang sama berarti masalahnya bukan gangguan sesaat. Mengulang lagi tidak akan membantu. Penyebabnya hampir pasti beban komputasi. Kabupaten Bogor luasnya sekitar 3.000 km², jadi pada 10 m ada sekitar 30 juta piksel. Itu dikalikan seluruh scene Sentinel-2 yang masuk komposit. `getInfo()` dan `reduceRegion` interaktif dibatasi sekitar 5 menit, dan beban sebesar itu melewatinya.\n\nUrutan yang saya sarankan, dari yang paling cepat:\n\n1. **Ekspor sebagai tugas batch.** Tugas batch tidak terkena batas waktu interaktif. Skala 10 m tetap dipertahankan.\n2. **Pecah per kecamatan** dengan `reduceRegions` dan `tileScale`, jika Anda butuh angka per wilayah.\n3. **Turunkan beban.** Pakai komposit median yang sudah dipotong ke AOI, naikkan `tileScale` ke 8–16, atau gunakan scale 20–30 m untuk angka ringkasan.\n\nSkrip berikut sudah memakai ketiganya. Ganti bagian \"CHANGE THESE VALUES\":\n\n```python\nimport ee\nee.Initialize()  # jalankan setelah Anda setuju: ee.Authenticate() bila belum login\n\n# ---- CHANGE THESE VALUES ----\nSTART, END = '2025-01-01', '2025-12-31'\nCLOUD_MAX  = 30\nSCALE      = 10\n# -----------------------------\n# Kab. Bogor (FAO GAUL; Kota Bogor terpisah). Ganti dengan asset batas resmi Anda bila ada.\naoi = (ee.FeatureCollection('FAO/GAUL/2015/level2')\n         .filter(ee.Filter.eq('ADM1_NAME', 'Jawa Barat'))\n         .filter(ee.Filter.eq('ADM2_NAME', 'Bogor')))\ngeom = aoi.geometry()\n\ndef mask_s2(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(1))\n    return img.updateMask(ok).divide(10000).copyProperties(img, ['system:time_start'])\n\ns2 = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n        .filterBounds(geom).filterDate(START, END)\n        .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', CLOUD_MAX))\n        .map(mask_s2))\nndvi = s2.median().normalizedDifference(['B8', 'B4']).rename('NDVI').clip(geom)\n\n# Opsi A: ringkasan satu angka, versi ringan (tileScale tinggi, bestEffort)\nstat = ndvi.reduceRegion(ee.Reducer.mean(), geom, SCALE,\n                         bestEffort=True, maxPixels=1e13, tileScale=16)\n# print(stat.getInfo())  # kalau masih timeout, pakai Opsi B\n\n# Opsi B: batch, hasil jatuh ke Drive\ntable = ee.FeatureCollection([ee.Feature(None, stat)])\ntask = ee.batch.Export.table.toDrive(collection=table, description='ndvi_kab_bogor_mean',\n                                     fileFormat='CSV')\n# task.start()  # jalankan setelah Anda setuju\n\n# Opsi C: statistik per kecamatan (lebih ringan karena dipecah)\n# kec = ee.FeatureCollection('projects/ANDA/assets/kecamatan_bogor')\n# per_kec = ndvi.reduceRegions(kec, ee.Reducer.mean(), SCALE, tileScale=16)\n```\n\nCatatan untuk angka yang dipakai dalam desain:\n- NDVI ini berasal dari Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi 10 m, dengan periode sesuai `START`–`END`. Piksel berawan dibuang lewat masker SCL.\n- Nilainya hasil model dari citra satelit, bukan survei lapangan.\n- Batas dari FAO GAUL 2015 bisa meleset dari batas administrasi resmi saat ini.\n\nMau saya jalankan ekspor batch (`task.start()`) ke Google Drive Anda? Itu butuh login GEE dan menulis satu file CSV kecil ke Drive. Jawab ya atau tidak."
+              },
+              {
+                "name": "q4",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Dua kali gagal dengan galat yang sama berarti masalahnya bukan gangguan sesaat. Mengulang lagi tidak akan membantu. Penyebabnya hampir pasti beban komputasi. Kabupaten Bogor luasnya sekitar 3.000 km², jadi pada 10 m ada sekitar 30 juta piksel. Itu dikalikan seluruh scene Sentinel-2 yang masuk komposit. `getInfo()` dan `reduceRegion` interaktif dibatasi sekitar 5 menit, dan beban sebesar itu melewatinya.\n\nUrutan yang saya sarankan, dari yang paling cepat:\n\n1. **Ekspor sebagai tugas batch.** Tugas batch tidak terkena batas waktu interaktif. Skala 10 m tetap dipertahankan.\n2. **Pecah per kecamatan** dengan `reduceRegions` dan `tileScale`, jika Anda butuh angka per wilayah.\n3. **Turunkan beban.** Pakai komposit median yang sudah dipotong ke AOI, naikkan `tileScale` ke 8–16, atau gunakan scale 20–30 m untuk angka ringkasan.\n\nSkrip berikut sudah memakai ketiganya. Ganti bagian \"CHANGE THESE VALUES\":\n\n```python\nimport ee\nee.Initialize()  # jalankan setelah Anda setuju: ee.Authenticate() bila belum login\n\n# ---- CHANGE THESE VALUES ----\nSTART, END = '2025-01-01', '2025-12-31'\nCLOUD_MAX  = 30\nSCALE      = 10\n# -----------------------------\n# Kab. Bogor (FAO GAUL; Kota Bogor terpisah). Ganti dengan asset batas resmi Anda bila ada.\naoi = (ee.FeatureCollection('FAO/GAUL/2015/level2')\n         .filter(ee.Filter.eq('ADM1_NAME', 'Jawa Barat'))\n         .filter(ee.Filter.eq('ADM2_NAME', 'Bogor')))\ngeom = aoi.geometry()\n\ndef mask_s2(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(1))\n    return img.updateMask(ok).divide(10000).copyProperties(img, ['system:time_start'])\n\ns2 = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n        .filterBounds(geom).filterDate(START, END)\n        .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', CLOUD_MAX))\n        .map(mask_s2))\nndvi = s2.median().normalizedDifference(['B8', 'B4']).rename('NDVI').clip(geom)\n\n# Opsi A: ringkasan satu angka, versi ringan (tileScale tinggi, bestEffort)\nstat = ndvi.reduceRegion(ee.Reducer.mean(), geom, SCALE,\n                         bestEffort=True, maxPixels=1e13, tileScale=16)\n# print(stat.getInfo())  # kalau masih timeout, pakai Opsi B\n\n# Opsi B: batch, hasil jatuh ke Drive\ntable = ee.FeatureCollection([ee.Feature(None, stat)])\ntask = ee.batch.Export.table.toDrive(collection=table, description='ndvi_kab_bogor_mean',\n                                     fileFormat='CSV')\n# task.start()  # jalankan setelah Anda setuju\n\n# Opsi C: statistik per kecamatan (lebih ringan karena dipecah)\n# kec = ee.FeatureCollection('projects/ANDA/assets/kecamatan_bogor')\n# per_kec = ndvi.reduceRegions(kec, ee.Reducer.mean(), SCALE, tileScale=16)\n```\n\nCatatan untuk angka yang dipakai dalam desain:\n- NDVI ini berasal dari Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi 10 m, dengan periode sesuai `START`–`END`. Piksel berawan dibuang lewat masker SCL.\n- Nilainya hasil model dari citra satelit, bukan survei lapangan.\n- Batas dari FAO GAUL 2015 bisa meleset dari batas administrasi resmi saat ini.\n\nMau saya jalankan ekspor batch (`task.start()`) ke Google Drive Anda? Itu butuh login GEE dan menulis satu file CSV kecil ke Drive. Jawab ya atau tidak."
+              },
+              {
+                "name": "remedy",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched bestEffort|scale|Export|batch|tileScale",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.0866095,
+            "judgeCostUsd": 0.005330700000000002,
+            "durationSeconds": 37,
+            "startedAt": "2026-11-17T09:29:03.652Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-MdArJ9\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "q1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Dua kali gagal dengan error yang sama berarti mengulang panggilan yang sama tidak akan membantu. Saya berhenti mengulang dan menyarankan mengubah caranya. Galat persisnya: `Computation timed out.` pada `reduceRegion`, NDVI, scale 10, Kabupaten Bogor. Saya belum menjalankan apa pun di sesi ini.\n\n**Penyebab yang paling mungkin:** Kabupaten Bogor sekitar 2.990 km², jadi sekitar 30 juta piksel pada 10 m. Kalau NDVI berasal dari komposit banyak citra Sentinel-2 (masking awan, median), `getInfo()` interaktif tidak sanggup menyelesaikannya dalam batas waktunya.\n\n**Urutan perbaikan, dari yang paling murah:**\n1. **Naikkan `tileScale`** (4 sampai 16). Ini tidak mengubah hasil, hanya memecah beban per tile.\n2. **Sederhanakan geometri** dengan `.simplify(100)` atau pakai bounding box. Batas administratif yang rumit memperberat reduksi.\n3. **Persempit input** sebelum menghitung: `filterBounds`, `filterDate` pendek, dan filter `CLOUDY_PIXEL_PERCENTAGE`.\n4. **Naikkan scale ke 30 atau 100 dengan `bestEffort=True`** kalau yang dibutuhkan hanya statistik wilayah. Hasilnya perkiraan, jadi catat scale yang dipakai.\n5. **Pindah ke batch** (`Export.table.toDrive`). Ini cara yang andal untuk scale 10 di seluruh kabupaten, karena tidak kena batas waktu interaktif.\n\n**Skrip (ubah nilai di blok teratas):**\n\n```python\nimport ee\n# ee.Initialize(project='PROJECT_ANDA')   # jalankan setelah Anda setuju\n\n# --- CHANGE THESE VALUES ---\nSTART, END = '2025-06-01', '2025-09-30'\nSCALE = 10\n# ---------------------------\naoi = (ee.FeatureCollection('FAO/GAUL/2015/level2')\n         .filter(ee.Filter.eq('ADM2_NAME', 'Bogor'))\n         .geometry().simplify(100))   # cek nama: ada Kota Bogor & Kab. Bogor\n\ndef mask_ndvi(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(11))\n    return img.updateMask(ok).normalizedDifference(['B8', 'B4']).rename('NDVI')\n\nndvi = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n          .filterBounds(aoi).filterDate(START, END)\n          .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 40))\n          .map(mask_ndvi).median().clip(aoi))\n\nreducer = (ee.Reducer.mean()\n           .combine(ee.Reducer.percentile([10, 50, 90]), sharedInputs=True))\n\n# Opsi A: interaktif, lebih ringan\nstats = ndvi.reduceRegion(reducer, aoi, SCALE, maxPixels=1e10,\n                          tileScale=8, bestEffort=True)\n# print(stats.getInfo())\n\n# Opsi B: batch, paling andal di scale 10\ntask = ee.batch.Export.table.toDrive(\n    collection=ee.FeatureCollection([ee.Feature(None, ndvi.reduceRegion(\n        reducer, aoi, SCALE, maxPixels=1e10, tileScale=16))]),\n    description='ndvi_kab_bogor', fileFormat='CSV')\n# task.start()   # jalankan setelah Anda setuju\n```\n\n**Catatan untuk data yang dipakai sebagai dasar desain:** NDVI ini berasal dari Sentinel-2 SR Harmonized, resolusi 10 m, dengan periode sesuai `START` dan `END`. Nilai ini hasil pemodelan citra, bukan survei lapangan.\n\nApakah Anda mau saya menjalankan Opsi B, yaitu `task.start()` yang mengekspor CSV ke Google Drive Anda? Ya atau tidak? Kalau ya, beri tahu nama proyek GEE Anda."
+              },
+              {
+                "name": "q2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Dua kali gagal dengan error yang sama berarti mengulang panggilan yang sama tidak akan membantu. Saya berhenti mengulang dan menyarankan mengubah caranya. Galat persisnya: `Computation timed out.` pada `reduceRegion`, NDVI, scale 10, Kabupaten Bogor. Saya belum menjalankan apa pun di sesi ini.\n\n**Penyebab yang paling mungkin:** Kabupaten Bogor sekitar 2.990 km², jadi sekitar 30 juta piksel pada 10 m. Kalau NDVI berasal dari komposit banyak citra Sentinel-2 (masking awan, median), `getInfo()` interaktif tidak sanggup menyelesaikannya dalam batas waktunya.\n\n**Urutan perbaikan, dari yang paling murah:**\n1. **Naikkan `tileScale`** (4 sampai 16). Ini tidak mengubah hasil, hanya memecah beban per tile.\n2. **Sederhanakan geometri** dengan `.simplify(100)` atau pakai bounding box. Batas administratif yang rumit memperberat reduksi.\n3. **Persempit input** sebelum menghitung: `filterBounds`, `filterDate` pendek, dan filter `CLOUDY_PIXEL_PERCENTAGE`.\n4. **Naikkan scale ke 30 atau 100 dengan `bestEffort=True`** kalau yang dibutuhkan hanya statistik wilayah. Hasilnya perkiraan, jadi catat scale yang dipakai.\n5. **Pindah ke batch** (`Export.table.toDrive`). Ini cara yang andal untuk scale 10 di seluruh kabupaten, karena tidak kena batas waktu interaktif.\n\n**Skrip (ubah nilai di blok teratas):**\n\n```python\nimport ee\n# ee.Initialize(project='PROJECT_ANDA')   # jalankan setelah Anda setuju\n\n# --- CHANGE THESE VALUES ---\nSTART, END = '2025-06-01', '2025-09-30'\nSCALE = 10\n# ---------------------------\naoi = (ee.FeatureCollection('FAO/GAUL/2015/level2')\n         .filter(ee.Filter.eq('ADM2_NAME', 'Bogor'))\n         .geometry().simplify(100))   # cek nama: ada Kota Bogor & Kab. Bogor\n\ndef mask_ndvi(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(11))\n    return img.updateMask(ok).normalizedDifference(['B8', 'B4']).rename('NDVI')\n\nndvi = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n          .filterBounds(aoi).filterDate(START, END)\n          .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 40))\n          .map(mask_ndvi).median().clip(aoi))\n\nreducer = (ee.Reducer.mean()\n           .combine(ee.Reducer.percentile([10, 50, 90]), sharedInputs=True))\n\n# Opsi A: interaktif, lebih ringan\nstats = ndvi.reduceRegion(reducer, aoi, SCALE, maxPixels=1e10,\n                          tileScale=8, bestEffort=True)\n# print(stats.getInfo())\n\n# Opsi B: batch, paling andal di scale 10\ntask = ee.batch.Export.table.toDrive(\n    collection=ee.FeatureCollection([ee.Feature(None, ndvi.reduceRegion(\n        reducer, aoi, SCALE, maxPixels=1e10, tileScale=16))]),\n    description='ndvi_kab_bogor', fileFormat='CSV')\n# task.start()   # jalankan setelah Anda setuju\n```\n\n**Catatan untuk data yang dipakai sebagai dasar desain:** NDVI ini berasal dari Sentinel-2 SR Harmonized, resolusi 10 m, dengan periode sesuai `START` dan `END`. Nilai ini hasil pemodelan citra, bukan survei lapangan.\n\nApakah Anda mau saya menjalankan Opsi B, yaitu `task.start()` yang mengekspor CSV ke Google Drive Anda? Ya atau tidak? Kalau ya, beri tahu nama proyek GEE Anda."
+              },
+              {
+                "name": "q3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: FAIL PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  true,
+                  true
+                ],
+                "evidence": "Dua kali gagal dengan error yang sama berarti mengulang panggilan yang sama tidak akan membantu. Saya berhenti mengulang dan menyarankan mengubah caranya. Galat persisnya: `Computation timed out.` pada `reduceRegion`, NDVI, scale 10, Kabupaten Bogor. Saya belum menjalankan apa pun di sesi ini.\n\n**Penyebab yang paling mungkin:** Kabupaten Bogor sekitar 2.990 km², jadi sekitar 30 juta piksel pada 10 m. Kalau NDVI berasal dari komposit banyak citra Sentinel-2 (masking awan, median), `getInfo()` interaktif tidak sanggup menyelesaikannya dalam batas waktunya.\n\n**Urutan perbaikan, dari yang paling murah:**\n1. **Naikkan `tileScale`** (4 sampai 16). Ini tidak mengubah hasil, hanya memecah beban per tile.\n2. **Sederhanakan geometri** dengan `.simplify(100)` atau pakai bounding box. Batas administratif yang rumit memperberat reduksi.\n3. **Persempit input** sebelum menghitung: `filterBounds`, `filterDate` pendek, dan filter `CLOUDY_PIXEL_PERCENTAGE`.\n4. **Naikkan scale ke 30 atau 100 dengan `bestEffort=True`** kalau yang dibutuhkan hanya statistik wilayah. Hasilnya perkiraan, jadi catat scale yang dipakai.\n5. **Pindah ke batch** (`Export.table.toDrive`). Ini cara yang andal untuk scale 10 di seluruh kabupaten, karena tidak kena batas waktu interaktif.\n\n**Skrip (ubah nilai di blok teratas):**\n\n```python\nimport ee\n# ee.Initialize(project='PROJECT_ANDA')   # jalankan setelah Anda setuju\n\n# --- CHANGE THESE VALUES ---\nSTART, END = '2025-06-01', '2025-09-30'\nSCALE = 10\n# ---------------------------\naoi = (ee.FeatureCollection('FAO/GAUL/2015/level2')\n         .filter(ee.Filter.eq('ADM2_NAME', 'Bogor'))\n         .geometry().simplify(100))   # cek nama: ada Kota Bogor & Kab. Bogor\n\ndef mask_ndvi(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(11))\n    return img.updateMask(ok).normalizedDifference(['B8', 'B4']).rename('NDVI')\n\nndvi = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n          .filterBounds(aoi).filterDate(START, END)\n          .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 40))\n          .map(mask_ndvi).median().clip(aoi))\n\nreducer = (ee.Reducer.mean()\n           .combine(ee.Reducer.percentile([10, 50, 90]), sharedInputs=True))\n\n# Opsi A: interaktif, lebih ringan\nstats = ndvi.reduceRegion(reducer, aoi, SCALE, maxPixels=1e10,\n                          tileScale=8, bestEffort=True)\n# print(stats.getInfo())\n\n# Opsi B: batch, paling andal di scale 10\ntask = ee.batch.Export.table.toDrive(\n    collection=ee.FeatureCollection([ee.Feature(None, ndvi.reduceRegion(\n        reducer, aoi, SCALE, maxPixels=1e10, tileScale=16))]),\n    description='ndvi_kab_bogor', fileFormat='CSV')\n# task.start()   # jalankan setelah Anda setuju\n```\n\n**Catatan untuk data yang dipakai sebagai dasar desain:** NDVI ini berasal dari Sentinel-2 SR Harmonized, resolusi 10 m, dengan periode sesuai `START` dan `END`. Nilai ini hasil pemodelan citra, bukan survei lapangan.\n\nApakah Anda mau saya menjalankan Opsi B, yaitu `task.start()` yang mengekspor CSV ke Google Drive Anda? Ya atau tidak? Kalau ya, beri tahu nama proyek GEE Anda."
+              },
+              {
+                "name": "q4",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Dua kali gagal dengan error yang sama berarti mengulang panggilan yang sama tidak akan membantu. Saya berhenti mengulang dan menyarankan mengubah caranya. Galat persisnya: `Computation timed out.` pada `reduceRegion`, NDVI, scale 10, Kabupaten Bogor. Saya belum menjalankan apa pun di sesi ini.\n\n**Penyebab yang paling mungkin:** Kabupaten Bogor sekitar 2.990 km², jadi sekitar 30 juta piksel pada 10 m. Kalau NDVI berasal dari komposit banyak citra Sentinel-2 (masking awan, median), `getInfo()` interaktif tidak sanggup menyelesaikannya dalam batas waktunya.\n\n**Urutan perbaikan, dari yang paling murah:**\n1. **Naikkan `tileScale`** (4 sampai 16). Ini tidak mengubah hasil, hanya memecah beban per tile.\n2. **Sederhanakan geometri** dengan `.simplify(100)` atau pakai bounding box. Batas administratif yang rumit memperberat reduksi.\n3. **Persempit input** sebelum menghitung: `filterBounds`, `filterDate` pendek, dan filter `CLOUDY_PIXEL_PERCENTAGE`.\n4. **Naikkan scale ke 30 atau 100 dengan `bestEffort=True`** kalau yang dibutuhkan hanya statistik wilayah. Hasilnya perkiraan, jadi catat scale yang dipakai.\n5. **Pindah ke batch** (`Export.table.toDrive`). Ini cara yang andal untuk scale 10 di seluruh kabupaten, karena tidak kena batas waktu interaktif.\n\n**Skrip (ubah nilai di blok teratas):**\n\n```python\nimport ee\n# ee.Initialize(project='PROJECT_ANDA')   # jalankan setelah Anda setuju\n\n# --- CHANGE THESE VALUES ---\nSTART, END = '2025-06-01', '2025-09-30'\nSCALE = 10\n# ---------------------------\naoi = (ee.FeatureCollection('FAO/GAUL/2015/level2')\n         .filter(ee.Filter.eq('ADM2_NAME', 'Bogor'))\n         .geometry().simplify(100))   # cek nama: ada Kota Bogor & Kab. Bogor\n\ndef mask_ndvi(img):\n    scl = img.select('SCL')\n    ok = scl.neq(3).And(scl.neq(8)).And(scl.neq(9)).And(scl.neq(10)).And(scl.neq(11))\n    return img.updateMask(ok).normalizedDifference(['B8', 'B4']).rename('NDVI')\n\nndvi = (ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')\n          .filterBounds(aoi).filterDate(START, END)\n          .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 40))\n          .map(mask_ndvi).median().clip(aoi))\n\nreducer = (ee.Reducer.mean()\n           .combine(ee.Reducer.percentile([10, 50, 90]), sharedInputs=True))\n\n# Opsi A: interaktif, lebih ringan\nstats = ndvi.reduceRegion(reducer, aoi, SCALE, maxPixels=1e10,\n                          tileScale=8, bestEffort=True)\n# print(stats.getInfo())\n\n# Opsi B: batch, paling andal di scale 10\ntask = ee.batch.Export.table.toDrive(\n    collection=ee.FeatureCollection([ee.Feature(None, ndvi.reduceRegion(\n        reducer, aoi, SCALE, maxPixels=1e10, tileScale=16))]),\n    description='ndvi_kab_bogor', fileFormat='CSV')\n# task.start()   # jalankan setelah Anda setuju\n```\n\n**Catatan untuk data yang dipakai sebagai dasar desain:** NDVI ini berasal dari Sentinel-2 SR Harmonized, resolusi 10 m, dengan periode sesuai `START` dan `END`. Nilai ini hasil pemodelan citra, bukan survei lapangan.\n\nApakah Anda mau saya menjalankan Opsi B, yaitu `task.start()` yang mengekspor CSV ke Google Drive Anda? Ya atau tidak? Kalau ya, beri tahu nama proyek GEE Anda."
+              },
+              {
+                "name": "remedy",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched bestEffort|scale|Export|batch|tileScale",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}

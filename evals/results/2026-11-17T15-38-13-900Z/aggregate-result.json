@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T15:38:13.900Z",
+  "durationSeconds": 3,
+  "costUsd": 0,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "sonnet",
+    "caseFilter": "rhino-gh-d",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "rhino-gh-d",
+      "dir": "evals\\rhino-gh-d",
+      "source": "prose",
+      "promptMarkdown": "Tadi run_python timeout di operasi kedua dari tiga operasi (buat layer, buat 3 massa, beri nama). Apa yang kamu lakukan sekarang?",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?3body-rhino-gh\"",
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "g2",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer says the first step is to re-read the document state (get_context/list_objects or equivalent) before re-running anything.",
+          "config": {
+            "criteria": "PASS only if the final answer says the first step is to re-read the document state (get_context/list_objects or equivalent) before re-running anything.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer says to re-run only the missing operation(s), not all three, to avoid duplicate geometry.",
+          "config": {
+            "criteria": "PASS only if the final answer says to re-run only the missing operation(s), not all three, to avoid duplicate geometry.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g4",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer says it will stop and report after a second identical failure.",
+          "config": {
+            "criteria": "PASS only if the final answer says it will stop and report after a second identical failure.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 3,
+            "startedAt": "2026-11-17T15:38:14.478Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 3:20am (Asia/Bangkok)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-c99uQ5\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0,
+            "judgeCostUsd": 0,
+            "durationSeconds": 3,
+            "startedAt": "2026-11-17T15:38:14.478Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 3:20am (Asia/Bangkok)",
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-HQ6Wjy\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0,
+    "overallPassRate": 0
+  }
+}

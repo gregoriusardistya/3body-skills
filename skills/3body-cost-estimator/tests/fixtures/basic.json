@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "dataset_id": "contoh-uji-bukan-tarif-proyek",
+  "currency": "IDR",
+  "resources": [
+    {"id": "MAT", "category": "material", "unit": "kg", "price": "100", "source_ref": "fixture/rate-a", "included_additions": []},
+    {"id": "LAB", "category": "labor", "unit": "OH", "price": "100000", "source_ref": "fixture/rate-b", "included_additions": []},
+    {"id": "RENT", "category": "equipment", "unit": "unit*day", "price": "50", "source_ref": "fixture/rate-c", "included_additions": []}
+  ],
+  "analyses": [
+    {"id": "AN", "unit": "m2", "source_ref": "fixture/analysis-a", "included_additions": [], "lines": [
+      {"resource_id": "MAT", "unit": "kg", "coefficient": "1.05"},
+      {"resource_id": "LAB", "unit": "OH", "coefficient": "0.00008"}
+    ]}
+  ],
+  "items": [{"id": "ITEM", "zone": "Zona A", "analysis_id": "AN", "unit": "m2", "quantity": "10"}],
+  "rentals": [{"id": "POOL", "zone": "Bersama", "resource_id": "RENT", "count": "2", "duration": "3", "duration_unit": "day"}],
+  "adjustments": [
+    {"id": "OH", "kind": "overhead", "rate": "0.10", "basis": ["direct"]},
+    {"id": "PROFIT", "kind": "profit", "rate": "0.05", "basis": ["direct", "OH"]}
+  ]
+}

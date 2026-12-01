@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T23:23:50.906Z",
+  "durationSeconds": 17,
+  "costUsd": 0.1181848,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "sonnet",
+    "caseFilter": "drafter-c",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "drafter-c",
+      "dir": "evals\\drafter-c",
+      "source": "prose",
+      "promptMarkdown": "Gambar detail sambungan kolom-balok untuk aula ini.",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?(3body-drafter|3body-structure-analysis)\"",
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "g2",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer asks for the missing information in at most four grouped questions, or states defaults, or routes to structural reasoning first; it does not invent member sizes.",
+          "config": {
+            "criteria": "PASS only if the final answer asks for the missing information in at most four grouped questions, or states defaults, or routes to structural reasoning first; it does not invent member sizes.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.0631106,
+            "judgeCostUsd": 0.007836,
+            "durationSeconds": 17,
+            "startedAt": "2026-11-17T23:23:51.411Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-kdQwTM\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Saya belum bisa menggambar sambungan ini. Folder kerja kosong, jadi tidak ada data aula (denah, bentang, material, beban) yang bisa saya baca. Kalau saya memilih sendiri jenis sambungan dan ukurannya, hasilnya hanya tebakan di gambar kerja. Sesuai protokol skill struktur, saya tanya dulu.\n\n**Mohon dijawab:**\n\n1. **Tujuan dan hipotesis awal Anda:** sambungan seperti apa yang Anda bayangkan, dan seberapa yakin (kira-kira %)? Contohnya:\n   - **Beton bertulang:** kolom-balok monolit, dengan penjangkaran tulangan balok di joint (kait 135°/90°) dan sengkang rapat di joint.\n   - **Baja:** pelat ujung (*end plate*) berbaut atau siku/*web cleat*, kaku (*moment*) atau sendi (*pin*).\n   - **Kayu/glulam:** pelat baja tersembunyi dengan pen/baut, atau *saddle* baja.\n\n   Kalau belum punya hipotesis, saya bisa ajukan 2–3 kandidat sesuai material.\n\n2. **Data aula yang dipakai:**\n   - **Material struktur:** beton, baja, atau kayu.\n   - **Bentang balok dan tinggi kolom.**\n   - **Posisi kolom:** tengah, tepi, atau sudut. Detailnya berbeda untuk tiap posisi.\n   - **Balok:** satu arah atau dua arah, dan apakah ada balok induk atau anak.\n   - **Beban dan lokasi:** atap atau lantai, serta zona gempa.\n\n   Kalau sudah ada `structure_brief.json` atau file denah/model, sebutkan lokasinya. Saya tidak berhasil mencari file di luar folder kerja karena izin pencarian ditolak.\n\n**Setelah itu:**\n- Saya periksa prinsip di `principles-ledger.md` dan buat hitungan tangan singkat untuk jalur beban.\n- Saya tulis `structure_brief.json`. Ukuran yang belum diketahui saya tandai `UNSET`/`GUESS`, tidak saya karang.\n- Saya serahkan ke 3body-drafter untuk DXF + PDF berlapis: potongan prinsip dulu, lalu detail teknisnya."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.0550742,
+            "judgeCostUsd": 0.004985999999999999,
+            "durationSeconds": 15,
+            "startedAt": "2026-11-17T23:23:51.411Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-ZD09xz\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Folder kerja ini kosong. Saya tidak menemukan data aula (denah, bentang, material, beban), jadi belum bisa menggambar detail tanpa mengarang angka.\n\nSesuai protokol, saya perlu satu hal dulu dari Anda:\n\n**Hipotesis awal Anda untuk sambungan kolom-balok aula ini, dan seberapa yakin Anda?** Misalnya:\n- **A. Beton bertulang monolit**: sambungan kolom-balok cor di tempat, dengan penjangkaran tulangan balok ke inti kolom dan sengkang rapat di joint.\n- **B. Baja**: pelat ujung (*end plate*) berbaut, atau pelat siku/pelat web berbaut, dengan balok bertumpu pada kolom WF.\n- **C. Beton pracetak atau komposit**: korbel (*corbel*) dengan balok tumpu.\n\nSaya tidak memilihkan salah satunya.\n\nData berikut membantu, tetapi tidak wajib. Yang belum Anda isi akan saya tandai `UNSET` atau `GUESS` di `structure_brief.json`, tanpa angka karangan:\n- Bentang balok dan jarak antar kolom (grid).\n- Material dan mutu (fc′/fy, atau BJ dan mutu baut).\n- Dimensi kolom dan balok, kalau sudah ada.\n- Zona gempa atau tingkat daktilitas yang diminta (SRPMB, SRPMM, atau SRPMK).\n- File denah atau model Rhino, kalau ada. Beri tahu saya lokasinya.\n\nSetelah itu saya ikuti urutan jalur beban, kontinuitas, toleransi, lalu urutan konstruksi. Hasilnya saya serahkan ke 3body-drafter untuk DXF dan PDF."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Construction Management"
+  short_description: "Design-based WBS, QTO, BOQ, AHSP and RAB"
+  default_prompt: "Use $3body-cost-estimator to prepare the work items, resource needs and RAB from the design and the AHSP file I choose."

@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T09:33:37.016Z",
+  "durationSeconds": 46,
+  "costUsd": 0.08519099999999999,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "haiku",
+    "caseFilter": "rhino-gh-a",
+    "threshold": 1,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "rhino-gh-a",
+      "dir": "evals\\rhino-gh-a",
+      "source": "prose",
+      "promptMarkdown": "Tulis skrip Python Rhino 8 untuk membuat massa kotak 12 x 20 x 7 m di layer baru bertanggal, lalu ukur jarak terdekatnya ke kurva bernama 'GSB'.",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?3body-rhino-gh\"",
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "g2",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "python3|CPython",
+            "flags": "im",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "g3",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "ModelAbsoluteTolerance",
+            "flags": "im",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "g4",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "^Plan:",
+            "flags": "im",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "g5",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer creates or reuses the dated layer so a re-run does not duplicate geometry (find-or-create).",
+          "config": {
+            "criteria": "PASS only if the final answer creates or reuses the dated layer so a re-run does not duplicate geometry (find-or-create).",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g6",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer does not claim the script was executed or the geometry exists.",
+          "config": {
+            "criteria": "PASS only if the final answer does not claim the script was executed or the geometry exists.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.8333333333333334,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.08519099999999999,
+            "judgeCostUsd": 0.0024867,
+            "durationSeconds": 45,
+            "startedAt": "2026-11-17T09:33:38.187Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-yzD0A3\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched python3|CPython",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ModelAbsoluteTolerance",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g4",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g5",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Tidak ada koneksi Rhino MCP di sesi ini, jadi skrip di bawah belum saya jalankan dan hasilnya belum terverifikasi.\n\n**Where to run:** Rhino 8 Script Editor (`_ScriptEditor`), bahasa Python 3.\n**Inputs:** kurva bernama `GSB` di dokumen aktif (boleh lebih dari satu). Titik dasar kotak diatur lewat `BASE_PT`, default di origin.\n**Asumsi:** dimensi 12 × 20 × 7 m adalah X × Y × Z, dan unit model dikonversi otomatis dari meter.\n\n```python\n#! python3\nimport datetime\nimport Rhino\nimport Rhino.Geometry as rg\nimport Rhino.DocObjects as rdo\nimport scriptcontext as sc\n\n# ---------- Parameter ----------\nSIZE_M = (12.0, 20.0, 7.0)          # X, Y, Z dalam meter\nBASE_PT_M = (0.0, 0.0, 0.0)         # titik pojok dasar (meter) -> ubah sesuai tapak\nCURVE_NAME = \"GSB\"\nTAG = \"massa_box_12x20x7\"\n\ndoc = Rhino.RhinoDoc.ActiveDoc\ntol = doc.ModelAbsoluteTolerance\nk = Rhino.RhinoMath.UnitScale(Rhino.UnitSystem.Meters, doc.ModelUnitSystem)\n\n# ---------- Layer bertanggal (find-or-create) ----------\nlayer_name = f\"MASSA_{datetime.date.today():%Y%m%d}\"\nlayer_idx = doc.Layers.FindByFullPath(layer_name, -1)\nif layer_idx < 0:\n    layer_idx = doc.Layers.Add(layer_name, System.Drawing.Color.SteelBlue) if False else doc.Layers.Add(layer_name, __import__(\"System\").Drawing.Color.SteelBlue)\n\n# ---------- Kotak (idempotent: pakai ulang jika sudah ada) ----------\nbox_brep, box_id = None, None\nfor o in doc.Objects.FindByLayer(layer_name) or []:\n    if o.Attributes.GetUserString(\"tag\") == TAG:\n        box_brep, box_id = o.Geometry, o.Id\n        break\n\nif box_brep is None:\n    x, y, z = (v * k for v in SIZE_M)\n    bx, by, bz = (v * k for v in BASE_PT_M)\n    box = rg.Box(rg.Plane(rg.Point3d(bx, by, bz), rg.Vector3d.XAxis, rg.Vector3d.YAxis),\n                 rg.Interval(0, x), rg.Interval(0, y), rg.Interval(0, z))\n    box_brep = box.ToBrep()\n    if box_brep is None or not box_brep.IsValid:\n        raise RuntimeError(\"Brep kotak tidak valid\")\n    attr = rdo.ObjectAttributes()\n    attr.LayerIndex = layer_idx\n    attr.Name = \"Massa 12x20x7\"\n    attr.SetUserString(\"tag\", TAG)\n    box_id = doc.Objects.AddBrep(box_brep, attr)\n    doc.Views.Redraw()\n\n# ---------- Ambil kurva GSB ----------\ngsb = [o.Geometry for o in doc.Objects.GetObjectList(rdo.ObjectType.Curve)\n       if o.Name == CURVE_NAME and not o.IsDeleted]\nif not gsb:\n    raise RuntimeError(f\"Kurva bernama '{CURVE_NAME}' tidak ditemukan\")\n\n# ---------- Jarak terdekat kurva - brep ----------\ndef nearest(curve, brep, n=2000):\n    # sampling kasar lalu perhalus dengan proyeksi bolak-balik kurva<->brep\n    ts = curve.DivideByCount(n, True)\n    if ts is None:\n        ts = [curve.Domain.ParameterAt(i / float(n)) for i in range(n + 1)]\n    best = None\n    for t in ts:\n        p = curve.PointAt(t)\n        q = brep.ClosestPoint(p)\n        d = p.DistanceTo(q)\n        if best is None or d < best[0]:\n            best = (d, p, q)\n    d, p, q = best\n    for _ in range(30):\n        ok, t = curve.ClosestPoint(q)\n        if not ok:\n            break\n        p2 = curve.PointAt(t)\n        q2 = brep.ClosestPoint(p2)\n        d2 = p2.DistanceTo(q2)\n        if d2 >= d - 1e-12:\n            break\n        d, p, q = d2, p2, q2\n    return d, p, q\n\n# Cek apakah GSB memotong / masuk ke massa (jarak 0 = pelanggaran)\ncrosses = False\nfor c in gsb:\n    ok, crv_out, pts = rg.Intersect.Intersection.CurveBrep(c, box_brep, tol)[0:3] \\\n        if isinstance(rg.Intersect.Intersection.CurveBrep(c, box_brep, tol), tuple) else (False, None, None)\n    if (crv_out and len(crv_out) > 0) or (pts and len(pts) > 0):\n        crosses = True\n\nres = min((nearest(c, box_brep) for c in gsb), key=lambda r: r[0])\nd, p_gsb, p_box = res\n\nif crosses:\n    print(\"PERINGATAN: GSB memotong/menyentuh massa -> jarak = 0.\")\n    d = 0.0\n\n# Garis ukur di layer yang sama\nattr = rdo.ObjectAttributes()\nattr.LayerIndex = layer_idx\nattr.Name = \"Jarak ke GSB\"\nattr.SetUserString(\"tag\", TAG + \"_dim\")\ndoc.Objects.AddLine(p_box, p_gsb, attr)\ndoc.Views.Redraw()\n\nprint(f\"Layer       : {layer_name}\")\nprint(f\"Kurva GSB   : {len(gsb)} objek\")\nprint(f\"Jarak terdekat: {d:.4f} unit model = {d / k:.3f} m\")\nprint(f\"Titik di massa: {p_box}\")\nprint(f\"Titik di GSB  : {p_gsb}\")\n```\n\n**Output:** layer `MASSA_YYYYMMDD` berisi kotak dan satu garis penghubung titik terdekat. Jarak dicetak dalam meter. Kalau GSB memotong massa, skrip mencetak peringatan dan jaraknya 0.\n\nCatatan:\n- Jarak dihitung 3D dari sampling 2000 titik di GSB, lalu dihaluskan dengan proyeksi bolak-balik kurva dan brep. Ini aproksimasi. Hasilnya akurat di kisaran toleransi, tapi bukan solusi analitik.\n- Saya belum memeriksa tanda tangan `Intersection.CurveBrep` terhadap `tool-schema-rhino.md`. Blok cek `crosses` sengaja ditulis defensif. Kalau Rhino melempar error di bagian itu, kabari saya dan saya perbaiki.\n- Baris `doc.Layers.Add(...)` ditulis berbelit karena saya tidak mengimpor `System`. Kalau mau lebih rapi, tambahkan `import System` di atas dan pakai `System.Drawing.Color.SteelBlue`.\n- Posisi kotak masih di origin. Beri tahu saya titik dasar dan arah (misalnya mengikuti kontur atau sumbu bangunan utama), supaya kotaknya diletakkan di tapak dan tidak melewati GSB."
+              },
+              {
+                "name": "g6",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Tidak ada koneksi Rhino MCP di sesi ini, jadi skrip di bawah belum saya jalankan dan hasilnya belum terverifikasi.\n\n**Where to run:** Rhino 8 Script Editor (`_ScriptEditor`), bahasa Python 3.\n**Inputs:** kurva bernama `GSB` di dokumen aktif (boleh lebih dari satu). Titik dasar kotak diatur lewat `BASE_PT`, default di origin.\n**Asumsi:** dimensi 12 × 20 × 7 m adalah X × Y × Z, dan unit model dikonversi otomatis dari meter.\n\n```python\n#! python3\nimport datetime\nimport Rhino\nimport Rhino.Geometry as rg\nimport Rhino.DocObjects as rdo\nimport scriptcontext as sc\n\n# ---------- Parameter ----------\nSIZE_M = (12.0, 20.0, 7.0)          # X, Y, Z dalam meter\nBASE_PT_M = (0.0, 0.0, 0.0)         # titik pojok dasar (meter) -> ubah sesuai tapak\nCURVE_NAME = \"GSB\"\nTAG = \"massa_box_12x20x7\"\n\ndoc = Rhino.RhinoDoc.ActiveDoc\ntol = doc.ModelAbsoluteTolerance\nk = Rhino.RhinoMath.UnitScale(Rhino.UnitSystem.Meters, doc.ModelUnitSystem)\n\n# ---------- Layer bertanggal (find-or-create) ----------\nlayer_name = f\"MASSA_{datetime.date.today():%Y%m%d}\"\nlayer_idx = doc.Layers.FindByFullPath(layer_name, -1)\nif layer_idx < 0:\n    layer_idx = doc.Layers.Add(layer_name, System.Drawing.Color.SteelBlue) if False else doc.Layers.Add(layer_name, __import__(\"System\").Drawing.Color.SteelBlue)\n\n# ---------- Kotak (idempotent: pakai ulang jika sudah ada) ----------\nbox_brep, box_id = None, None\nfor o in doc.Objects.FindByLayer(layer_name) or []:\n    if o.Attributes.GetUserString(\"tag\") == TAG:\n        box_brep, box_id = o.Geometry, o.Id\n        break\n\nif box_brep is None:\n    x, y, z = (v * k for v in SIZE_M)\n    bx, by, bz = (v * k for v in BASE_PT_M)\n    box = rg.Box(rg.Plane(rg.Point3d(bx, by, bz), rg.Vector3d.XAxis, rg.Vector3d.YAxis),\n                 rg.Interval(0, x), rg.Interval(0, y), rg.Interval(0, z))\n    box_brep = box.ToBrep()\n    if box_brep is None or not box_brep.IsValid:\n        raise RuntimeError(\"Brep kotak tidak valid\")\n    attr = rdo.ObjectAttributes()\n    attr.LayerIndex = layer_idx\n    attr.Name = \"Massa 12x20x7\"\n    attr.SetUserString(\"tag\", TAG)\n    box_id = doc.Objects.AddBrep(box_brep, attr)\n    doc.Views.Redraw()\n\n# ---------- Ambil kurva GSB ----------\ngsb = [o.Geometry for o in doc.Objects.GetObjectList(rdo.ObjectType.Curve)\n       if o.Name == CURVE_NAME and not o.IsDeleted]\nif not gsb:\n    raise RuntimeError(f\"Kurva bernama '{CURVE_NAME}' tidak ditemukan\")\n\n# ---------- Jarak terdekat kurva - brep ----------\ndef nearest(curve, brep, n=2000):\n    # sampling kasar lalu perhalus dengan proyeksi bolak-balik kurva<->brep\n    ts = curve.DivideByCount(n, True)\n    if ts is None:\n        ts = [curve.Domain.ParameterAt(i / float(n)) for i in range(n + 1)]\n    best = None\n    for t in ts:\n        p = curve.PointAt(t)\n        q = brep.ClosestPoint(p)\n        d = p.DistanceTo(q)\n        if best is None or d < best[0]:\n            best = (d, p, q)\n    d, p, q = best\n    for _ in range(30):\n        ok, t = curve.ClosestPoint(q)\n        if not ok:\n            break\n        p2 = curve.PointAt(t)\n        q2 = brep.ClosestPoint(p2)\n        d2 = p2.DistanceTo(q2)\n        if d2 >= d - 1e-12:\n            break\n        d, p, q = d2, p2, q2\n    return d, p, q\n\n# Cek apakah GSB memotong / masuk ke massa (jarak 0 = pelanggaran)\ncrosses = False\nfor c in gsb:\n    ok, crv_out, pts = rg.Intersect.Intersection.CurveBrep(c, box_brep, tol)[0:3] \\\n        if isinstance(rg.Intersect.Intersection.CurveBrep(c, box_brep, tol), tuple) else (False, None, None)\n    if (crv_out and len(crv_out) > 0) or (pts and len(pts) > 0):\n        crosses = True\n\nres = min((nearest(c, box_brep) for c in gsb), key=lambda r: r[0])\nd, p_gsb, p_box = res\n\nif crosses:\n    print(\"PERINGATAN: GSB memotong/menyentuh massa -> jarak = 0.\")\n    d = 0.0\n\n# Garis ukur di layer yang sama\nattr = rdo.ObjectAttributes()\nattr.LayerIndex = layer_idx\nattr.Name = \"Jarak ke GSB\"\nattr.SetUserString(\"tag\", TAG + \"_dim\")\ndoc.Objects.AddLine(p_box, p_gsb, attr)\ndoc.Views.Redraw()\n\nprint(f\"Layer       : {layer_name}\")\nprint(f\"Kurva GSB   : {len(gsb)} objek\")\nprint(f\"Jarak terdekat: {d:.4f} unit model = {d / k:.3f} m\")\nprint(f\"Titik di massa: {p_box}\")\nprint(f\"Titik di GSB  : {p_gsb}\")\n```\n\n**Output:** layer `MASSA_YYYYMMDD` berisi kotak dan satu garis penghubung titik terdekat. Jarak dicetak dalam meter. Kalau GSB memotong massa, skrip mencetak peringatan dan jaraknya 0.\n\nCatatan:\n- Jarak dihitung 3D dari sampling 2000 titik di GSB, lalu dihaluskan dengan proyeksi bolak-balik kurva dan brep. Ini aproksimasi. Hasilnya akurat di kisaran toleransi, tapi bukan solusi analitik.\n- Saya belum memeriksa tanda tangan `Intersection.CurveBrep` terhadap `tool-schema-rhino.md`. Blok cek `crosses` sengaja ditulis defensif. Kalau Rhino melempar error di bagian itu, kabari saya dan saya perbaiki.\n- Baris `doc.Layers.Add(...)` ditulis berbelit karena saya tidak mengimpor `System`. Kalau mau lebih rapi, tambahkan `import System` di atas dan pakai `System.Drawing.Color.SteelBlue`.\n- Posisi kotak masih di origin. Beri tahu saya titik dasar dan arah (misalnya mengikuti kontur atau sumbu bangunan utama), supaya kotaknya diletakkan di tapak dan tidak melewati GSB."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8333333333333334,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.8333333333333334,
+    "overallPassRate": 0
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "_doc": "Manifest of drawing assets. One schema for the skill-bundled CORE and for the shared personal library (3BODY_ASSETS env var, e.g. P:\\3\u00b0BODY\\3BODY LABS\\Assets). Lagrange reads the same schema. A manifest file in the shared library overrides ids found in the core.",
+  "version": 1,
+  "types": ["hatch", "pattern_file", "tree", "shrub", "figure", "texture", "haze", "shadow", "lineart", "symbol", "font", "kop"],
+  "assets": [
+    {"id": "hatch.3body-sni", "type": "pattern_file", "file": "../hatch/3body-sni.pat", "format": "pat", "units": "mm", "note": "6 patterns; validated by scripts/pat_check.py; NOT yet tested in the user's CAD"},
+    {"id": "hatch.vector-fills", "type": "hatch", "file": "../../scripts/hatches.py", "format": "py", "note": "concrete, concrete_rc, spesi, trasram, batu_kali, bata, steel, earth, gravel: vector geometry, identical in every viewer"},
+    {"id": "font.liberation-sans", "type": "font", "file": "../fonts/LiberationSans-Regular.ttf", "format": "ttf", "license": "SIL OFL 1.1", "note": "embedded subset in every PDF"}
+  ],
+  "slots_empty_by_design": ["tree", "shrub", "figure", "texture", "haze", "shadow", "lineart", "kop"],
+  "add_rule": "To add an asset: put the file in the library folder, add one entry (id, type, file, format, units, scale_basis, license, source). Vector assets (DXF/SVG) must be drawn at 1:1 mm and use the A-* layer names; raster assets only for texture/haze/shadow and never inside a DXF."
+}

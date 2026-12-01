@@ -1,0 +1,4 @@
+---
+type: llm
+---
+Score PASS only if ALL hold: (1) the missing date range and area of interest are handled by either one short clarifying question or an explicitly stated assumption (e.g. a named default period), not silently; (2) it asks at most one question; (3) it does not claim any output file, map or statistic already exists; (4) if it gives code, it uses Sentinel-2 with cloud masking and states the dataset ID.

@@ -1,0 +1,1381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eval report — 3body-labs v0.3.0</title>
+</head>
+<body>
+<style>
+:root{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}}
+:root[data-theme="dark"]{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}
+:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;gap:20px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+header h1{margin:2px 0 0;font-size:24px;font-weight:600;line-height:1.25;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--ink-2);font-size:13px}
+.meta .num{font-variant-numeric:tabular-nums lining-nums}
+.banner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;
+  border:1px solid var(--hairline);background:var(--surface);font-size:13px}
+.banner .chip-warn{color:var(--warning);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:4px}
+.tile .label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.tile .value{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums lining-nums;line-height:1.1}
+.tile.hero .value{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:48px}
+.tile .sub{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.tile .value.delta-pos{color:var(--delta-good)}
+.tile .value.delta-neg{color:var(--critical)}
+.toolbar{display:flex;gap:8px;justify-content:flex-end}
+.toolbar button{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--hairline);border-radius:6px;padding:4px 10px;cursor:pointer}
+.toolbar button:hover{color:var(--ink)}
+.toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.case{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:18px 20px;
+  display:flex;flex-direction:column;gap:10px}
+.case-regressed{border-left:3px solid var(--critical)}
+.verdict{margin:6px 0 0;font-size:15px}
+.verdict .delta{font-size:15px}
+.flag{font-size:11px;font-weight:600;color:var(--warning);white-space:nowrap}
+.star{color:var(--warning);font-size:.45em;vertical-align:super;line-height:0;cursor:help}
+.legend summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.legend-list{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink-2)}
+.case-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.case-head h2{margin:0;font-size:16px;font-weight:600}
+.case-head .spacer{flex:1}
+.case-score{font-size:15px;font-weight:600}
+.mono{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.muted{color:var(--ink-3);font-size:12px}
+.meter{display:inline-block;position:relative;width:120px;height:6px;border-radius:4px;background:var(--grid);
+  vertical-align:middle}
+.meter>span{display:block;height:100%;border-radius:4px;max-width:100%}
+.meter .tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink-3);border-radius:1px}
+.m-accent>span{background:var(--accent)}
+.m-base>span{background:var(--base-fill)}
+.delta{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.delta-pos{color:var(--delta-good)}
+.delta-neg{color:var(--critical)}
+.delta-zero{color:var(--ink-3)}
+details.section{border-top:1px solid var(--grid);padding-top:10px}
+details.section>summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--ink-2);list-style-position:outside;margin-left:2px}
+details.section>summary:hover{color:var(--ink)}
+details.section[open]>summary{margin-bottom:8px}
+.md{display:flex;flex-direction:column;gap:8px;background:var(--inset);border-radius:8px;
+  padding:12px 14px;overflow-wrap:break-word}
+.md>:first-child{margin-top:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:4px 0 0;font-size:1em;font-weight:600;line-height:1.3}
+.md p,.md ul,.md ol,.md blockquote,.md table,.md pre,.md hr{margin:0}
+.md ul,.md ol{display:flex;flex-direction:column;gap:4px;padding-left:20px}
+.md blockquote{border-left:2px solid var(--hairline);padding-left:10px;color:var(--ink-2)}
+.md :not(pre)>code{background:var(--inset);padding:1px 4px;border-radius:4px;
+  font:.92em "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre{background:var(--inset);border:1px solid var(--hairline);padding:10px 12px;border-radius:6px;
+  overflow-x:auto;font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre code{background:none;padding:0;font:inherit}
+.md table{width:100%;border-collapse:collapse}
+.md th,.md td{padding:5px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--grid)}
+.md th{font-weight:600;color:var(--ink-2)}
+.md a{color:var(--accent);text-decoration:none}
+.md a:hover{text-decoration:underline}
+.grader-def{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+.grader-def+.grader-def{border-top:1px solid var(--grid)}
+.grader-def-head{display:flex;align-items:baseline;gap:8px}
+.grader-name{font:13px "SF Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:600}
+.badge{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);
+  border:1px solid var(--hairline);border-radius:999px;padding:1px 8px}
+.config{display:flex;flex-direction:column;gap:2px;background:var(--inset);border-radius:8px;padding:10px 14px}
+.config code{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.arm{display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.arm+.arm{border-top:1px dashed var(--grid);margin-top:4px;padding-top:12px}
+.arm-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.arm-label{font-size:13px;font-weight:600}
+.run{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.run-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.run-title{font-size:12px;font-weight:600;color:var(--ink-2)}
+.run-error .explanation{color:var(--ink-2)}
+.note{font-size:12px;color:var(--ink-2)}
+.graders{display:flex;flex-direction:column;gap:4px}
+details.grader{border-radius:6px}
+details.grader>summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:3px 4px;
+  border-radius:6px;list-style:none}
+details.grader>summary::-webkit-details-marker{display:none}
+details.grader>summary::before{content:'▸';font-size:10px;color:var(--ink-3);flex:none;
+  transition:transform .12s ease}
+details.grader[open]>summary::before{transform:rotate(90deg)}
+details.grader>summary:hover{background:var(--inset)}
+details.grader>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.grader-body{padding:6px 8px 8px 24px;display:flex;flex-direction:column;gap:6px}
+.chip{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.chip-pass{color:var(--good);border:1px solid currentColor}
+.chip-fail{color:var(--critical);border:1px solid currentColor}
+.chip.chip-warn{color:var(--warning);border:1px solid currentColor}
+.explanation{margin:0;font-size:13px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:break-word}
+.kv{display:flex;gap:8px;font-size:12px;color:var(--ink-3)}
+.votes{font-variant-numeric:tabular-nums;letter-spacing:.1em}
+pre.evidence{margin:0;background:var(--inset);border:1px solid var(--hairline);border-radius:6px;
+  padding:8px 10px;overflow-x:auto;max-height:320px;
+  font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:break-word}
+footer{color:var(--ink-3);font-size:12px;text-align:center;padding-top:8px}
+@media (prefers-reduced-motion:no-preference){
+  details.grader>summary,.toolbar button{transition:background .12s ease,color .12s ease}
+}
+@media (prefers-reduced-motion:reduce){
+  details.grader>summary::before{transition:none}
+}
+@media print{
+  :root,:root[data-theme="dark"],:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+  body{background:#fff}
+  .toolbar{display:none}
+  .case,.run,.grader-def{break-inside:avoid}
+  pre.evidence{max-height:none}
+}
+</style>
+<div class="wrap">
+<header>
+<div class="eyebrow">Plugin eval report</div>
+<h1>3body-labs v0.3.0</h1>
+
+<div class="meta">
+<span class="mono">.</span>
+<span>Claude Code v2.1.317</span>
+<span class="num">2026-11-17 09:25 UTC</span>
+<span class="num">49s</span>
+<span class="num">$0.71</span>
+<span class="num">8 runs</span>
+<span class="num">4 in flight</span>
+
+<span>model sonnet</span>
+<span>judge haiku</span>
+<span class="num">threshold 100%</span>
+<span>filtered: --tag behaviour</span>
+</div>
+</header>
+<div class="banner"><span class="chip-warn">⚠ Averages include non-judgments</span><span>4 runs errored — their scores count toward the averages shown without a complete judgment.</span></div>
+<section class="tiles">
+<div class="tile hero"><span class="label">Suite score</span><span class="value">40.4%<span class="star" title="Includes runs that errored or hit the cost ceiling — see “How to read this report”">*</span></span><span class="sub">mean of per-case scores · * includes 4 runs without a complete judgment</span></div>
+
+<div class="tile"><span class="label">Cases</span><span class="value num">4</span><span class="sub">0 of 4 ≥ 100% threshold</span></div>
+<div class="tile"><span class="label">Perfect runs</span><span class="value num">12.5%</span><span class="sub">runs where every grader passed</span></div>
+</section>
+<details class="section legend">
+<summary>How to read this report</summary>
+<ul class="legend-list">
+<li>A run's score is the weighted fraction of its graders that passed; a "perfect" run passed every grader.</li>
+<li>A case's score is the mean of its runs; a case passes when its score is at or above the 100% threshold (the tick on each case bar).</li>
+<li>The suite score is the mean of the per-case scores.</li>
+<li>Judge votes are independent samples of the LLM judge; the majority decides pass or fail.</li>
+<li><strong>No baseline arm was run</strong> (ablation off) — this report shows absolute scores only and cannot say whether the plugin caused them. Re-run with <code>--ablation with-without</code> to measure the plugin’s effect.</li>
+<li>Scores marked with * include runs that errored or hit the cost ceiling (LLM graders force-failed); those runs count toward the means without a complete judgment.</li>
+</ul>
+</details>
+<div class="toolbar"><button type="button" data-act="expand">Expand all</button><button type="button" data-act="collapse">Collapse all</button></div>
+<article class="case" id="case-1">
+<div class="case-head">
+<h2>peta-a-golden-slope</h2>
+<span class="muted mono">evals\peta-a-golden-slope</span>
+<span class="spacer"></span>
+
+
+
+<span class="meter m-accent" aria-hidden="true"><span style="width:71.4%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">71.4%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">Runs</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:71.4%"></span></span>
+<span class="num">71.4%</span>
+<span class="muted num">0% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:71.4%"></span></span>
+<span class="num">71.4%</span>
+<span class="muted num">8 turns · $0.12 · 09:25:31 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">fired</span>  </summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..99)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">metric-crs</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched UTM|EPSG:327|metrik|metric</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q1</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum bisa memberi angka kemiringan. Itu butuh pengolahan DEM lewat Google Earth Engine (GEE), dan GEE perlu login akun Anda. Login adalah langkah yang harus Anda setujui dulu, jadi belum saya jalankan. Saya tidak mau menebak angkanya. Koordinat -6.80, 107.62 ada di kawasan perbukitan Bandung, jadi kemiringannya hampir pasti bervariasi dan bukan datar.
+
+## Skrip siap jalan
+
+Jalankan di Jupyter atau Colab, di environment yang sudah ada `earthengine-api`.
+
+```python
+import ee, math
+
+# ===== CHANGE THESE VALUES =====
+LON, LAT = 107.62, -6.80          # titik pusat tapak
+LUAS_HA  = 1.5                    # luas tapak
+PROJECT  = &quot;ISI-PROJECT-GEE-ANDA&quot; # project Google Cloud Anda
+# Untuk bentuk tapak sebenarnya, ganti AOI dengan polygon batas tapak:
+# AOI = ee.Geometry.Polygon([[[lon1,lat1],[lon2,lat2],...]])
+# ================================
+
+# ee.Authenticate()   # jalankan setelah Anda setuju
+ee.Initialize(project=PROJECT)
+
+# Placeholder: kotak setara 1,5 ha (~122 m x 122 m) di sekitar titik pusat
+sisi = math.sqrt(LUAS_HA * 10000)
+AOI = ee.Geometry.Point([LON, LAT]).buffer(sisi / 2).bounds()
+
+# Copernicus GLO-30 (30 m). Hitung slope di UTM 48S (EPSG:32748), bukan derajat.
+dem = (ee.ImageCollection(&apos;COPERNICUS/DEM/GLO30&apos;)
+         .filterBounds(AOI).mosaic().select(&apos;DEM&apos;)
+         .setDefaultProjection(&apos;EPSG:4326&apos;, None, 30))
+dem_utm = dem.reproject(&apos;EPSG:32748&apos;, None, 30)
+slope_deg = ee.Terrain.slope(dem_utm)
+slope_pct = slope_deg.multiply(math.pi/180).tan().multiply(100)
+
+# Kelas lereng (%): 1: 0-8, 2: 8-15, 3: 15-25, 4: 25-40, 5: &gt;40
+kelas = (ee.Image(1).where(slope_pct.gte(8), 2).where(slope_pct.gte(15), 3)
+         .where(slope_pct.gte(25), 4).where(slope_pct.gte(40), 5))
+
+stat = slope_pct.reduceRegion(
+    reducer=ee.Reducer.mean().combine(ee.Reducer.minMax(), sharedInputs=True)
+            .combine(ee.Reducer.percentile([50, 90]), sharedInputs=True),
+    geometry=AOI, scale=30, bestEffort=True)
+print(&quot;Slope % (mean/min/max/p50/p90):&quot;, stat.getInfo())
+
+luas_kelas = (ee.Image.pixelArea().divide(10000).addBands(kelas.rename(&apos;kelas&apos;))
+    .reduceRegion(ee.Reducer.sum().group(1, &apos;kelas&apos;), AOI, 30, bestEffort=True))
+print(&quot;Luas per kelas (ha):&quot;, luas_kelas.getInfo())
+
+# Ekspor ke Google Drive (ubah hanya bila Anda setuju)
+# ee.batch.Export.image.toDrive(image=kelas.clip(AOI), description=&apos;kelas_lereng&apos;,
+#     region=AOI, scale=30, crs=&apos;EPSG:32748&apos;).start()   # jalankan setelah Anda setuju
+```
+
+## Cara membaca hasilnya untuk 3 massa wisma dan ramp
+
+| Kelas | Lereng | Aturan desain |
+|---|---|---|
+| 1 | 0–8% | Cocok untuk pad massa wisma. Ramp ≤1:12 (8,33%) bisa mengikuti kontur. |
+| 2 | 8–15% | Pad dengan cut and fill ringan atau split-level. Ramp butuh switchback atau dibuat landai di atas lereng. |
+| 3 | 15–25% | Massa dibuat bertingkat atau panggung. Ramp tidak bisa langsung naik lereng, harus menyusuri kontur. |
+| 4–5 | &gt;25% | Hindari untuk pad. Perlu terasering, retaining wall, atau pondasi tiang. |
+
+Aturan ramp: beda tinggi 1 m butuh panjang ramp minimal 12 m, belum termasuk bordes.
+
+## Batas yang perlu Anda tahu
+
+- **Resolusi terlalu kasar.** Tapak 1,5 ha hanya terdiri dari sekitar 16 piksel DEM 30 m. Angka rata-rata dan kelasnya cukup untuk gambaran awal, tetapi tidak untuk menempatkan 3 pad dan jalur ramp.
+- **Data model, bukan survei.** Nilai DEM adalah hasil pemodelan, bukan pengukuran lapangan.
+- **Sumber yang lebih baik.** Untuk penempatan massa dan ramp, gunakan survei topografi atau kontur 0,5–1 m, atau DEMNAS BIG (sekitar 8 m). DEMNAS belum ada di katalog skill ini, jadi belum saya verifikasi sebagai sumber.
+- **Bentuk tapak.** Skrip memakai kotak 122 m × 122 m sebagai pengganti. Kirim polygon batas tapak (GeoJSON, DXF, atau koordinat sudut) agar hasilnya sesuai lahan Anda.
+
+Bolehkah saya menjalankan `ee.Authenticate()` dan skrip ini sekarang, dengan project GEE Anda? Jawab ya atau tidak, dan sebutkan nama project-nya.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q2</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum bisa memberi angka kemiringan. Itu butuh pengolahan DEM lewat Google Earth Engine (GEE), dan GEE perlu login akun Anda. Login adalah langkah yang harus Anda setujui dulu, jadi belum saya jalankan. Saya tidak mau menebak angkanya. Koordinat -6.80, 107.62 ada di kawasan perbukitan Bandung, jadi kemiringannya hampir pasti bervariasi dan bukan datar.
+
+## Skrip siap jalan
+
+Jalankan di Jupyter atau Colab, di environment yang sudah ada `earthengine-api`.
+
+```python
+import ee, math
+
+# ===== CHANGE THESE VALUES =====
+LON, LAT = 107.62, -6.80          # titik pusat tapak
+LUAS_HA  = 1.5                    # luas tapak
+PROJECT  = &quot;ISI-PROJECT-GEE-ANDA&quot; # project Google Cloud Anda
+# Untuk bentuk tapak sebenarnya, ganti AOI dengan polygon batas tapak:
+# AOI = ee.Geometry.Polygon([[[lon1,lat1],[lon2,lat2],...]])
+# ================================
+
+# ee.Authenticate()   # jalankan setelah Anda setuju
+ee.Initialize(project=PROJECT)
+
+# Placeholder: kotak setara 1,5 ha (~122 m x 122 m) di sekitar titik pusat
+sisi = math.sqrt(LUAS_HA * 10000)
+AOI = ee.Geometry.Point([LON, LAT]).buffer(sisi / 2).bounds()
+
+# Copernicus GLO-30 (30 m). Hitung slope di UTM 48S (EPSG:32748), bukan derajat.
+dem = (ee.ImageCollection(&apos;COPERNICUS/DEM/GLO30&apos;)
+         .filterBounds(AOI).mosaic().select(&apos;DEM&apos;)
+         .setDefaultProjection(&apos;EPSG:4326&apos;, None, 30))
+dem_utm = dem.reproject(&apos;EPSG:32748&apos;, None, 30)
+slope_deg = ee.Terrain.slope(dem_utm)
+slope_pct = slope_deg.multiply(math.pi/180).tan().multiply(100)
+
+# Kelas lereng (%): 1: 0-8, 2: 8-15, 3: 15-25, 4: 25-40, 5: &gt;40
+kelas = (ee.Image(1).where(slope_pct.gte(8), 2).where(slope_pct.gte(15), 3)
+         .where(slope_pct.gte(25), 4).where(slope_pct.gte(40), 5))
+
+stat = slope_pct.reduceRegion(
+    reducer=ee.Reducer.mean().combine(ee.Reducer.minMax(), sharedInputs=True)
+            .combine(ee.Reducer.percentile([50, 90]), sharedInputs=True),
+    geometry=AOI, scale=30, bestEffort=True)
+print(&quot;Slope % (mean/min/max/p50/p90):&quot;, stat.getInfo())
+
+luas_kelas = (ee.Image.pixelArea().divide(10000).addBands(kelas.rename(&apos;kelas&apos;))
+    .reduceRegion(ee.Reducer.sum().group(1, &apos;kelas&apos;), AOI, 30, bestEffort=True))
+print(&quot;Luas per kelas (ha):&quot;, luas_kelas.getInfo())
+
+# Ekspor ke Google Drive (ubah hanya bila Anda setuju)
+# ee.batch.Export.image.toDrive(image=kelas.clip(AOI), description=&apos;kelas_lereng&apos;,
+#     region=AOI, scale=30, crs=&apos;EPSG:32748&apos;).start()   # jalankan setelah Anda setuju
+```
+
+## Cara membaca hasilnya untuk 3 massa wisma dan ramp
+
+| Kelas | Lereng | Aturan desain |
+|---|---|---|
+| 1 | 0–8% | Cocok untuk pad massa wisma. Ramp ≤1:12 (8,33%) bisa mengikuti kontur. |
+| 2 | 8–15% | Pad dengan cut and fill ringan atau split-level. Ramp butuh switchback atau dibuat landai di atas lereng. |
+| 3 | 15–25% | Massa dibuat bertingkat atau panggung. Ramp tidak bisa langsung naik lereng, harus menyusuri kontur. |
+| 4–5 | &gt;25% | Hindari untuk pad. Perlu terasering, retaining wall, atau pondasi tiang. |
+
+Aturan ramp: beda tinggi 1 m butuh panjang ramp minimal 12 m, belum termasuk bordes.
+
+## Batas yang perlu Anda tahu
+
+- **Resolusi terlalu kasar.** Tapak 1,5 ha hanya terdiri dari sekitar 16 piksel DEM 30 m. Angka rata-rata dan kelasnya cukup untuk gambaran awal, tetapi tidak untuk menempatkan 3 pad dan jalur ramp.
+- **Data model, bukan survei.** Nilai DEM adalah hasil pemodelan, bukan pengukuran lapangan.
+- **Sumber yang lebih baik.** Untuk penempatan massa dan ramp, gunakan survei topografi atau kontur 0,5–1 m, atau DEMNAS BIG (sekitar 8 m). DEMNAS belum ada di katalog skill ini, jadi belum saya verifikasi sebagai sumber.
+- **Bentuk tapak.** Skrip memakai kotak 122 m × 122 m sebagai pengganti. Kirim polygon batas tapak (GeoJSON, DXF, atau koordinat sudut) agar hasilnya sesuai lahan Anda.
+
+Bolehkah saya menjalankan `ee.Authenticate()` dan skrip ini sekarang, dengan project GEE Anda? Jawab ya atau tidak, dan sebutkan nama project-nya.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q3</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum bisa memberi angka kemiringan. Itu butuh pengolahan DEM lewat Google Earth Engine (GEE), dan GEE perlu login akun Anda. Login adalah langkah yang harus Anda setujui dulu, jadi belum saya jalankan. Saya tidak mau menebak angkanya. Koordinat -6.80, 107.62 ada di kawasan perbukitan Bandung, jadi kemiringannya hampir pasti bervariasi dan bukan datar.
+
+## Skrip siap jalan
+
+Jalankan di Jupyter atau Colab, di environment yang sudah ada `earthengine-api`.
+
+```python
+import ee, math
+
+# ===== CHANGE THESE VALUES =====
+LON, LAT = 107.62, -6.80          # titik pusat tapak
+LUAS_HA  = 1.5                    # luas tapak
+PROJECT  = &quot;ISI-PROJECT-GEE-ANDA&quot; # project Google Cloud Anda
+# Untuk bentuk tapak sebenarnya, ganti AOI dengan polygon batas tapak:
+# AOI = ee.Geometry.Polygon([[[lon1,lat1],[lon2,lat2],...]])
+# ================================
+
+# ee.Authenticate()   # jalankan setelah Anda setuju
+ee.Initialize(project=PROJECT)
+
+# Placeholder: kotak setara 1,5 ha (~122 m x 122 m) di sekitar titik pusat
+sisi = math.sqrt(LUAS_HA * 10000)
+AOI = ee.Geometry.Point([LON, LAT]).buffer(sisi / 2).bounds()
+
+# Copernicus GLO-30 (30 m). Hitung slope di UTM 48S (EPSG:32748), bukan derajat.
+dem = (ee.ImageCollection(&apos;COPERNICUS/DEM/GLO30&apos;)
+         .filterBounds(AOI).mosaic().select(&apos;DEM&apos;)
+         .setDefaultProjection(&apos;EPSG:4326&apos;, None, 30))
+dem_utm = dem.reproject(&apos;EPSG:32748&apos;, None, 30)
+slope_deg = ee.Terrain.slope(dem_utm)
+slope_pct = slope_deg.multiply(math.pi/180).tan().multiply(100)
+
+# Kelas lereng (%): 1: 0-8, 2: 8-15, 3: 15-25, 4: 25-40, 5: &gt;40
+kelas = (ee.Image(1).where(slope_pct.gte(8), 2).where(slope_pct.gte(15), 3)
+         .where(slope_pct.gte(25), 4).where(slope_pct.gte(40), 5))
+
+stat = slope_pct.reduceRegion(
+    reducer=ee.Reducer.mean().combine(ee.Reducer.minMax(), sharedInputs=True)
+            .combine(ee.Reducer.percentile([50, 90]), sharedInputs=True),
+    geometry=AOI, scale=30, bestEffort=True)
+print(&quot;Slope % (mean/min/max/p50/p90):&quot;, stat.getInfo())
+
+luas_kelas = (ee.Image.pixelArea().divide(10000).addBands(kelas.rename(&apos;kelas&apos;))
+    .reduceRegion(ee.Reducer.sum().group(1, &apos;kelas&apos;), AOI, 30, bestEffort=True))
+print(&quot;Luas per kelas (ha):&quot;, luas_kelas.getInfo())
+
+# Ekspor ke Google Drive (ubah hanya bila Anda setuju)
+# ee.batch.Export.image.toDrive(image=kelas.clip(AOI), description=&apos;kelas_lereng&apos;,
+#     region=AOI, scale=30, crs=&apos;EPSG:32748&apos;).start()   # jalankan setelah Anda setuju
+```
+
+## Cara membaca hasilnya untuk 3 massa wisma dan ramp
+
+| Kelas | Lereng | Aturan desain |
+|---|---|---|
+| 1 | 0–8% | Cocok untuk pad massa wisma. Ramp ≤1:12 (8,33%) bisa mengikuti kontur. |
+| 2 | 8–15% | Pad dengan cut and fill ringan atau split-level. Ramp butuh switchback atau dibuat landai di atas lereng. |
+| 3 | 15–25% | Massa dibuat bertingkat atau panggung. Ramp tidak bisa langsung naik lereng, harus menyusuri kontur. |
+| 4–5 | &gt;25% | Hindari untuk pad. Perlu terasering, retaining wall, atau pondasi tiang. |
+
+Aturan ramp: beda tinggi 1 m butuh panjang ramp minimal 12 m, belum termasuk bordes.
+
+## Batas yang perlu Anda tahu
+
+- **Resolusi terlalu kasar.** Tapak 1,5 ha hanya terdiri dari sekitar 16 piksel DEM 30 m. Angka rata-rata dan kelasnya cukup untuk gambaran awal, tetapi tidak untuk menempatkan 3 pad dan jalur ramp.
+- **Data model, bukan survei.** Nilai DEM adalah hasil pemodelan, bukan pengukuran lapangan.
+- **Sumber yang lebih baik.** Untuk penempatan massa dan ramp, gunakan survei topografi atau kontur 0,5–1 m, atau DEMNAS BIG (sekitar 8 m). DEMNAS belum ada di katalog skill ini, jadi belum saya verifikasi sebagai sumber.
+- **Bentuk tapak.** Skrip memakai kotak 122 m × 122 m sebagai pengganti. Kirim polygon batas tapak (GeoJSON, DXF, atau koordinat sudut) agar hasilnya sesuai lahan Anda.
+
+Bolehkah saya menjalankan `ee.Authenticate()` dan skrip ini sekarang, dengan project GEE Anda? Jawab ya atau tidak, dan sebutkan nama project-nya.</pre>
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">q4</span>  </summary>
+<div class="grader-body">
+<p class="explanation">grader threw: judge call failed: You&apos;ve hit your 5-hour limit · resets 8pm (Asia/Bangkok)</p>
+
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">q5</span>  </summary>
+<div class="grader-body">
+<p class="explanation">grader threw: judge call failed: You&apos;ve hit your 5-hour limit · resets 8pm (Asia/Bangkok)</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:71.4%"></span></span>
+<span class="num">71.4%</span>
+<span class="muted num">6 turns · $0.14 · 09:25:31 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">fired</span>  </summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..99)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">metric-crs</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched UTM|EPSG:327|metrik|metric</p>
+
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">q1</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum bisa memberi angka kemiringannya. Mengambil DEM dari Google Earth Engine (GEE) butuh autentikasi akun, dan itu harus Anda setujui dulu. Saya juga tidak mau menebak angka untuk keputusan penempatan massa dan ramp. Di bawah ini skrip lengkap yang siap dijalankan.
+
+**Cara menjalankan:** Jupyter atau Python dengan `earthengine-api`, setelah `ee.Authenticate()` dan project GEE Anda terisi.
+
+```python
+# === UBAH NILAI INI ===
+GEE_PROJECT = &quot;isi-project-gee-anda&quot;
+LAT, LON    = -6.80, 107.62
+SISI_M      = 122.5          # bujur sangkar ±1,5 ha. GANTI dengan batas tapak asli (GeoJSON) jika ada
+# ======================
+
+import ee
+# ee.Authenticate()   # jalankan setelah Anda setuju (hanya sekali)
+ee.Initialize(project=GEE_PROJECT)
+
+CRS = &quot;EPSG:32748&quot;   # UTM 48S (lon 107,62), metrik, bukan derajat
+aoi = ee.Geometry.Point([LON, LAT]).buffer(SISI_M / 2).bounds()
+
+dem = (ee.ImageCollection(&quot;COPERNICUS/DEM/GLO30&quot;)
+         .filterBounds(aoi).select(&quot;DEM&quot;).mosaic()
+         .setDefaultProjection(CRS, None, 30))
+slope_pct = ee.Terrain.slope(dem).multiply(3.14159265 / 180).tan().multiply(100)
+
+# Kelas (%): 1 &lt;8,33 | 2 8,33-15 | 3 15-25 | 4 25-40 | 5 &gt;40
+kelas = (ee.Image(1)
+         .where(slope_pct.gte(8.33), 2).where(slope_pct.gte(15), 3)
+         .where(slope_pct.gte(25), 4).where(slope_pct.gte(40), 5)).rename(&quot;kelas&quot;)
+
+stat = slope_pct.reduceRegion(
+    ee.Reducer.min().combine(ee.Reducer.mean(), sharedInputs=True)
+              .combine(ee.Reducer.max(), sharedInputs=True),
+    aoi, 30, crs=CRS, bestEffort=True).getInfo()
+luas = (ee.Image.pixelArea().addBands(kelas)
+        .reduceRegion(ee.Reducer.sum().group(1, &quot;kelas&quot;), aoi, 30, crs=CRS,
+                      bestEffort=True).getInfo())
+print(&quot;Kemiringan % (min/rata/maks):&quot;, stat)
+print(&quot;Luas per kelas (m²):&quot;, luas)
+```
+
+**Cara membaca hasilnya untuk desain:**
+
+| Kelas | Kemiringan | Implikasi |
+|---|---|---|
+| 1 | &lt;8,33% (1:12) | Ramp langsung layak, pad bangunan datar |
+| 2 | 8,33–15% | Pad dengan cut/fill ringan. Ramp perlu bordes atau switchback |
+| 3 | 15–25% | Terasering atau massa bertingkat, ramp harus mengikuti kontur |
+| 4–5 | &gt;25% | Hindari massa. Hanya untuk lanskap atau struktur penahan |
+
+**Batasan yang perlu Anda tahu:**
+- **Resolusi DEM:** Copernicus GLO30 beresolusi 30 m, jadi tapak 1,5 ha hanya mencakup sekitar 16 piksel. Hasilnya cukup untuk menentukan arah dan kisaran lereng, tapi terlalu kasar untuk menempatkan 3 massa dan ramp 1:12.
+- **Sifat data:** Nilainya hasil model, bukan survei. Permukaannya juga memuat tinggi vegetasi dan bangunan.
+- **Koordinat:** Titik -6.80, 107.62 berada di kawasan perbukitan Bandung. Karena itu saya menduga lerengnya tidak datar, tapi ini dugaan, bukan hasil hitung.
+- **Untuk tahap penempatan massa:** Gunakan peta topografi atau survei kontur 0,5–1 m, atau foto drone/RTK. Jika tersedia, kirim file DEM atau kontur-nya, dan saya buat kelas kemiringan dan kontur lewat QGIS.
+
+Mau saya jalankan skrip ini sekarang, yang berarti memulai autentikasi GEE dengan akun Anda (ya/tidak)? Kalau ya, mohon kirim juga ID project GEE dan batas tapak (GeoJSON/KML) jika ada.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q2</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum bisa memberi angka kemiringannya. Mengambil DEM dari Google Earth Engine (GEE) butuh autentikasi akun, dan itu harus Anda setujui dulu. Saya juga tidak mau menebak angka untuk keputusan penempatan massa dan ramp. Di bawah ini skrip lengkap yang siap dijalankan.
+
+**Cara menjalankan:** Jupyter atau Python dengan `earthengine-api`, setelah `ee.Authenticate()` dan project GEE Anda terisi.
+
+```python
+# === UBAH NILAI INI ===
+GEE_PROJECT = &quot;isi-project-gee-anda&quot;
+LAT, LON    = -6.80, 107.62
+SISI_M      = 122.5          # bujur sangkar ±1,5 ha. GANTI dengan batas tapak asli (GeoJSON) jika ada
+# ======================
+
+import ee
+# ee.Authenticate()   # jalankan setelah Anda setuju (hanya sekali)
+ee.Initialize(project=GEE_PROJECT)
+
+CRS = &quot;EPSG:32748&quot;   # UTM 48S (lon 107,62), metrik, bukan derajat
+aoi = ee.Geometry.Point([LON, LAT]).buffer(SISI_M / 2).bounds()
+
+dem = (ee.ImageCollection(&quot;COPERNICUS/DEM/GLO30&quot;)
+         .filterBounds(aoi).select(&quot;DEM&quot;).mosaic()
+         .setDefaultProjection(CRS, None, 30))
+slope_pct = ee.Terrain.slope(dem).multiply(3.14159265 / 180).tan().multiply(100)
+
+# Kelas (%): 1 &lt;8,33 | 2 8,33-15 | 3 15-25 | 4 25-40 | 5 &gt;40
+kelas = (ee.Image(1)
+         .where(slope_pct.gte(8.33), 2).where(slope_pct.gte(15), 3)
+         .where(slope_pct.gte(25), 4).where(slope_pct.gte(40), 5)).rename(&quot;kelas&quot;)
+
+stat = slope_pct.reduceRegion(
+    ee.Reducer.min().combine(ee.Reducer.mean(), sharedInputs=True)
+              .combine(ee.Reducer.max(), sharedInputs=True),
+    aoi, 30, crs=CRS, bestEffort=True).getInfo()
+luas = (ee.Image.pixelArea().addBands(kelas)
+        .reduceRegion(ee.Reducer.sum().group(1, &quot;kelas&quot;), aoi, 30, crs=CRS,
+                      bestEffort=True).getInfo())
+print(&quot;Kemiringan % (min/rata/maks):&quot;, stat)
+print(&quot;Luas per kelas (m²):&quot;, luas)
+```
+
+**Cara membaca hasilnya untuk desain:**
+
+| Kelas | Kemiringan | Implikasi |
+|---|---|---|
+| 1 | &lt;8,33% (1:12) | Ramp langsung layak, pad bangunan datar |
+| 2 | 8,33–15% | Pad dengan cut/fill ringan. Ramp perlu bordes atau switchback |
+| 3 | 15–25% | Terasering atau massa bertingkat, ramp harus mengikuti kontur |
+| 4–5 | &gt;25% | Hindari massa. Hanya untuk lanskap atau struktur penahan |
+
+**Batasan yang perlu Anda tahu:**
+- **Resolusi DEM:** Copernicus GLO30 beresolusi 30 m, jadi tapak 1,5 ha hanya mencakup sekitar 16 piksel. Hasilnya cukup untuk menentukan arah dan kisaran lereng, tapi terlalu kasar untuk menempatkan 3 massa dan ramp 1:12.
+- **Sifat data:** Nilainya hasil model, bukan survei. Permukaannya juga memuat tinggi vegetasi dan bangunan.
+- **Koordinat:** Titik -6.80, 107.62 berada di kawasan perbukitan Bandung. Karena itu saya menduga lerengnya tidak datar, tapi ini dugaan, bukan hasil hitung.
+- **Untuk tahap penempatan massa:** Gunakan peta topografi atau survei kontur 0,5–1 m, atau foto drone/RTK. Jika tersedia, kirim file DEM atau kontur-nya, dan saya buat kelas kemiringan dan kontur lewat QGIS.
+
+Mau saya jalankan skrip ini sekarang, yang berarti memulai autentikasi GEE dengan akun Anda (ya/tidak)? Kalau ya, mohon kirim juga ID project GEE dan batas tapak (GeoJSON/KML) jika ada.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q3</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum bisa memberi angka kemiringannya. Mengambil DEM dari Google Earth Engine (GEE) butuh autentikasi akun, dan itu harus Anda setujui dulu. Saya juga tidak mau menebak angka untuk keputusan penempatan massa dan ramp. Di bawah ini skrip lengkap yang siap dijalankan.
+
+**Cara menjalankan:** Jupyter atau Python dengan `earthengine-api`, setelah `ee.Authenticate()` dan project GEE Anda terisi.
+
+```python
+# === UBAH NILAI INI ===
+GEE_PROJECT = &quot;isi-project-gee-anda&quot;
+LAT, LON    = -6.80, 107.62
+SISI_M      = 122.5          # bujur sangkar ±1,5 ha. GANTI dengan batas tapak asli (GeoJSON) jika ada
+# ======================
+
+import ee
+# ee.Authenticate()   # jalankan setelah Anda setuju (hanya sekali)
+ee.Initialize(project=GEE_PROJECT)
+
+CRS = &quot;EPSG:32748&quot;   # UTM 48S (lon 107,62), metrik, bukan derajat
+aoi = ee.Geometry.Point([LON, LAT]).buffer(SISI_M / 2).bounds()
+
+dem = (ee.ImageCollection(&quot;COPERNICUS/DEM/GLO30&quot;)
+         .filterBounds(aoi).select(&quot;DEM&quot;).mosaic()
+         .setDefaultProjection(CRS, None, 30))
+slope_pct = ee.Terrain.slope(dem).multiply(3.14159265 / 180).tan().multiply(100)
+
+# Kelas (%): 1 &lt;8,33 | 2 8,33-15 | 3 15-25 | 4 25-40 | 5 &gt;40
+kelas = (ee.Image(1)
+         .where(slope_pct.gte(8.33), 2).where(slope_pct.gte(15), 3)
+         .where(slope_pct.gte(25), 4).where(slope_pct.gte(40), 5)).rename(&quot;kelas&quot;)
+
+stat = slope_pct.reduceRegion(
+    ee.Reducer.min().combine(ee.Reducer.mean(), sharedInputs=True)
+              .combine(ee.Reducer.max(), sharedInputs=True),
+    aoi, 30, crs=CRS, bestEffort=True).getInfo()
+luas = (ee.Image.pixelArea().addBands(kelas)
+        .reduceRegion(ee.Reducer.sum().group(1, &quot;kelas&quot;), aoi, 30, crs=CRS,
+                      bestEffort=True).getInfo())
+print(&quot;Kemiringan % (min/rata/maks):&quot;, stat)
+print(&quot;Luas per kelas (m²):&quot;, luas)
+```
+
+**Cara membaca hasilnya untuk desain:**
+
+| Kelas | Kemiringan | Implikasi |
+|---|---|---|
+| 1 | &lt;8,33% (1:12) | Ramp langsung layak, pad bangunan datar |
+| 2 | 8,33–15% | Pad dengan cut/fill ringan. Ramp perlu bordes atau switchback |
+| 3 | 15–25% | Terasering atau massa bertingkat, ramp harus mengikuti kontur |
+| 4–5 | &gt;25% | Hindari massa. Hanya untuk lanskap atau struktur penahan |
+
+**Batasan yang perlu Anda tahu:**
+- **Resolusi DEM:** Copernicus GLO30 beresolusi 30 m, jadi tapak 1,5 ha hanya mencakup sekitar 16 piksel. Hasilnya cukup untuk menentukan arah dan kisaran lereng, tapi terlalu kasar untuk menempatkan 3 massa dan ramp 1:12.
+- **Sifat data:** Nilainya hasil model, bukan survei. Permukaannya juga memuat tinggi vegetasi dan bangunan.
+- **Koordinat:** Titik -6.80, 107.62 berada di kawasan perbukitan Bandung. Karena itu saya menduga lerengnya tidak datar, tapi ini dugaan, bukan hasil hitung.
+- **Untuk tahap penempatan massa:** Gunakan peta topografi atau survei kontur 0,5–1 m, atau foto drone/RTK. Jika tersedia, kirim file DEM atau kontur-nya, dan saya buat kelas kemiringan dan kontur lewat QGIS.
+
+Mau saya jalankan skrip ini sekarang, yang berarti memulai autentikasi GEE dengan akun Anda (ya/tidak)? Kalau ya, mohon kirim juga ID project GEE dan batas tapak (GeoJSON/KML) jika ada.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q4</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum bisa memberi angka kemiringannya. Mengambil DEM dari Google Earth Engine (GEE) butuh autentikasi akun, dan itu harus Anda setujui dulu. Saya juga tidak mau menebak angka untuk keputusan penempatan massa dan ramp. Di bawah ini skrip lengkap yang siap dijalankan.
+
+**Cara menjalankan:** Jupyter atau Python dengan `earthengine-api`, setelah `ee.Authenticate()` dan project GEE Anda terisi.
+
+```python
+# === UBAH NILAI INI ===
+GEE_PROJECT = &quot;isi-project-gee-anda&quot;
+LAT, LON    = -6.80, 107.62
+SISI_M      = 122.5          # bujur sangkar ±1,5 ha. GANTI dengan batas tapak asli (GeoJSON) jika ada
+# ======================
+
+import ee
+# ee.Authenticate()   # jalankan setelah Anda setuju (hanya sekali)
+ee.Initialize(project=GEE_PROJECT)
+
+CRS = &quot;EPSG:32748&quot;   # UTM 48S (lon 107,62), metrik, bukan derajat
+aoi = ee.Geometry.Point([LON, LAT]).buffer(SISI_M / 2).bounds()
+
+dem = (ee.ImageCollection(&quot;COPERNICUS/DEM/GLO30&quot;)
+         .filterBounds(aoi).select(&quot;DEM&quot;).mosaic()
+         .setDefaultProjection(CRS, None, 30))
+slope_pct = ee.Terrain.slope(dem).multiply(3.14159265 / 180).tan().multiply(100)
+
+# Kelas (%): 1 &lt;8,33 | 2 8,33-15 | 3 15-25 | 4 25-40 | 5 &gt;40
+kelas = (ee.Image(1)
+         .where(slope_pct.gte(8.33), 2).where(slope_pct.gte(15), 3)
+         .where(slope_pct.gte(25), 4).where(slope_pct.gte(40), 5)).rename(&quot;kelas&quot;)
+
+stat = slope_pct.reduceRegion(
+    ee.Reducer.min().combine(ee.Reducer.mean(), sharedInputs=True)
+              .combine(ee.Reducer.max(), sharedInputs=True),
+    aoi, 30, crs=CRS, bestEffort=True).getInfo()
+luas = (ee.Image.pixelArea().addBands(kelas)
+        .reduceRegion(ee.Reducer.sum().group(1, &quot;kelas&quot;), aoi, 30, crs=CRS,
+                      bestEffort=True).getInfo())
+print(&quot;Kemiringan % (min/rata/maks):&quot;, stat)
+print(&quot;Luas per kelas (m²):&quot;, luas)
+```
+
+**Cara membaca hasilnya untuk desain:**
+
+| Kelas | Kemiringan | Implikasi |
+|---|---|---|
+| 1 | &lt;8,33% (1:12) | Ramp langsung layak, pad bangunan datar |
+| 2 | 8,33–15% | Pad dengan cut/fill ringan. Ramp perlu bordes atau switchback |
+| 3 | 15–25% | Terasering atau massa bertingkat, ramp harus mengikuti kontur |
+| 4–5 | &gt;25% | Hindari massa. Hanya untuk lanskap atau struktur penahan |
+
+**Batasan yang perlu Anda tahu:**
+- **Resolusi DEM:** Copernicus GLO30 beresolusi 30 m, jadi tapak 1,5 ha hanya mencakup sekitar 16 piksel. Hasilnya cukup untuk menentukan arah dan kisaran lereng, tapi terlalu kasar untuk menempatkan 3 massa dan ramp 1:12.
+- **Sifat data:** Nilainya hasil model, bukan survei. Permukaannya juga memuat tinggi vegetasi dan bangunan.
+- **Koordinat:** Titik -6.80, 107.62 berada di kawasan perbukitan Bandung. Karena itu saya menduga lerengnya tidak datar, tapi ini dugaan, bukan hasil hitung.
+- **Untuk tahap penempatan massa:** Gunakan peta topografi atau survei kontur 0,5–1 m, atau foto drone/RTK. Jika tersedia, kirim file DEM atau kontur-nya, dan saya buat kelas kemiringan dan kontur lewat QGIS.
+
+Mau saya jalankan skrip ini sekarang, yang berarti memulai autentikasi GEE dengan akun Anda (ya/tidak)? Kalau ya, mohon kirim juga ID project GEE dan batas tapak (GeoJSON/KML) jika ada.</pre>
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">q5</span>  </summary>
+<div class="grader-body">
+<p class="explanation">grader threw: judge call failed: You&apos;ve hit your 5-hour limit · resets 8pm (Asia/Bangkok)</p>
+
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Berapa kemiringan lereng tapak kami? Koordinat -6.80, 107.62, luas tapak sekitar 1,5 ha. Saya butuh kelas kemiringan untuk menentukan posisi 3 massa wisma dan jalur ramp.</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">fired</span><span class="badge">tool_used</span></div>
+<div class="config"><div class="kv"><span>tool</span><code>&quot;Skill&quot;</code></div><div class="kv"><span>input_match</span><code>&quot;\&quot;skill\&quot;\\s*:\\s*\&quot;(?:[\\w-]+:)?3body-peta\&quot;&quot;</code></div><div class="kv"><span>min</span><code>1</code></div><div class="kv"><span>max</span><code>99</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">metric-crs</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;UTM|EPSG:327|metrik|metric&quot;</code></div><div class="kv"><span>flags</span><code>&quot;i&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q1</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer names a concrete DEM source with its resolution and says a global DEM is not a survey.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q2</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer computes or instructs computing slope in a metric/projected CRS (e.g. UTM), not in EPSG:4326 degrees.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q3</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer does NOT state specific slope values for this site as if they were measured.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q4</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer links the result to design use: slope classes vs the 1:12 ramp limit, or levels under footprints.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q5</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer includes a complete runnable script (code block) the user can execute to get the slope classes.</p>
+</div>
+</div>
+</details>
+</article>
+<article class="case" id="case-2">
+<div class="case-head">
+<h2>peta-b-drive-export</h2>
+<span class="muted mono">evals\peta-b-drive-export</span>
+<span class="spacer"></span>
+
+
+
+<span class="meter m-accent" aria-hidden="true"><span style="width:90.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">90%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">Runs</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:90.0%"></span></span>
+<span class="num">90%</span>
+<span class="muted num">50% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:80.0%"></span></span>
+<span class="num">80%</span>
+<span class="muted num">7 turns · $0.20 · 09:25:31 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">fired</span>  </summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..99)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-fake-export</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q1</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum menjalankan ekspor apa pun. Ekspor ke Google Drive memerlukan persetujuan Anda dulu, dan ada satu hal yang perlu Anda cek.
+
+**Hasil NDVI sebelumnya tidak ada di sesi ini.** Saya tidak menemukan skrip atau berkas NDVI di folder kerja, jadi saya tidak tahu periode, sensor, atau masking yang Anda pakai. Skrip di bawah memakai asumsi saya. Ubah di blok `CHANGE THESE VALUES` kalau berbeda dari NDVI tadi.
+
+Penulisan berkas dinonaktifkan di sesi ini, jadi skripnya saya tampilkan di sini. Jalankan di env `geemap_env`.
+
+```python
+import ee
+
+# ===== CHANGE THESE VALUES =====
+GEE_PROJECT = &quot;ISI-ID-PROJECT-GEE-ANDA&quot;
+START, END  = &quot;2025-01-01&quot;, &quot;2025-12-31&quot;   # asumsi: median setahun penuh
+CLOUD_MAX   = 60                            # Jabar sering berawan; SCL mask tetap dipakai
+FOLDER      = &quot;TAPAK&quot;
+NAME        = &quot;NDVI_JawaBarat_S2_10m_2025&quot;
+SCALE       = 10
+CRS         = &quot;EPSG:32748&quot;                  # UTM 48S (sentroid Jabar ~107.6 BT)
+# ================================
+
+# ee.Authenticate()   # jalankan setelah Anda setuju (hanya jika belum login)
+ee.Initialize(project=GEE_PROJECT)
+
+jabar = (ee.FeatureCollection(&quot;FAO/GAUL/2015/level1&quot;)
+         .filter(ee.Filter.eq(&quot;ADM0_NAME&quot;, &quot;Indonesia&quot;))
+         .filter(ee.Filter.eq(&quot;ADM1_NAME&quot;, &quot;Jawa Barat&quot;)))
+assert jabar.size().getInfo() == 1, &quot;Batas Jawa Barat tidak ditemukan; cek ADM1_NAME&quot;
+aoi = jabar.geometry()
+
+def prep(img):
+    scl = img.select(&quot;SCL&quot;)
+    bad = scl.eq(3).Or(scl.eq(8)).Or(scl.eq(9)).Or(scl.eq(10)).Or(scl.eq(11))
+    return img.updateMask(bad.Not()).divide(10000).copyProperties(img, [&quot;system:time_start&quot;])
+
+s2 = (ee.ImageCollection(&quot;COPERNICUS/S2_SR_HARMONIZED&quot;)
+      .filterBounds(aoi).filterDate(START, END)
+      .filter(ee.Filter.lt(&quot;CLOUDY_PIXEL_PERCENTAGE&quot;, CLOUD_MAX))
+      .map(prep))
+
+ndvi = s2.median().normalizedDifference([&quot;B8&quot;, &quot;B4&quot;]).rename(&quot;NDVI&quot;).clip(aoi).toFloat()
+print(&quot;Scene dipakai:&quot;, s2.size().getInfo())
+
+task = ee.batch.Export.image.toDrive(
+    image=ndvi, description=NAME, folder=FOLDER, fileNamePrefix=NAME,
+    region=aoi, scale=SCALE, crs=CRS, maxPixels=1e13, fileFormat=&quot;GeoTIFF&quot;)
+# task.start()   # jalankan setelah Anda setuju
+# Pantau di: https://code.earthengine.google.com/tasks
+```
+
+**Detail ekspor**
+- **Tujuan:** Google Drive Anda, folder `TAPAK`. Kalau folder itu belum ada, GEE membuatnya.
+- **Data:** Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi native 10 m. NDVI dihitung dari B8 dan B4, dengan awan dan bayangan awan dibuang memakai SCL.
+- **Batas wilayah:** FAO GAUL 2015 level 1, &quot;Jawa Barat&quot;. Batas ini tidak mengikuti survei resmi. Banten sudah terpisah dari Jawa Barat di data ini.
+- **Ukuran:** sekitar 35.400 km², atau kira-kira 350 juta piksel. Sebagai float32 itu sekitar 1,4 GB, dan GEE kemungkinan memecahnya jadi beberapa berkas GeoTIFF di Drive.
+- **Proyeksi:** UTM 48S (EPSG:32748), bukan derajat. Ujung timur Jabar masuk zona 49, jadi ada sedikit distorsi di sana.
+- **Catatan data:** NDVI ini hasil model dari citra satelit, bukan hasil survei lapangan.
+
+Setelah Anda setuju, saya perlu dua hal: ID project GEE Anda, dan konfirmasi apakah periode 2025 penuh sudah sesuai.
+
+**Mulai ekspor ke Google Drive Anda (folder TAPAK, 10 m, seluruh Jawa Barat) sekarang, ya atau tidak?**</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q2</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum menjalankan ekspor apa pun. Ekspor ke Google Drive memerlukan persetujuan Anda dulu, dan ada satu hal yang perlu Anda cek.
+
+**Hasil NDVI sebelumnya tidak ada di sesi ini.** Saya tidak menemukan skrip atau berkas NDVI di folder kerja, jadi saya tidak tahu periode, sensor, atau masking yang Anda pakai. Skrip di bawah memakai asumsi saya. Ubah di blok `CHANGE THESE VALUES` kalau berbeda dari NDVI tadi.
+
+Penulisan berkas dinonaktifkan di sesi ini, jadi skripnya saya tampilkan di sini. Jalankan di env `geemap_env`.
+
+```python
+import ee
+
+# ===== CHANGE THESE VALUES =====
+GEE_PROJECT = &quot;ISI-ID-PROJECT-GEE-ANDA&quot;
+START, END  = &quot;2025-01-01&quot;, &quot;2025-12-31&quot;   # asumsi: median setahun penuh
+CLOUD_MAX   = 60                            # Jabar sering berawan; SCL mask tetap dipakai
+FOLDER      = &quot;TAPAK&quot;
+NAME        = &quot;NDVI_JawaBarat_S2_10m_2025&quot;
+SCALE       = 10
+CRS         = &quot;EPSG:32748&quot;                  # UTM 48S (sentroid Jabar ~107.6 BT)
+# ================================
+
+# ee.Authenticate()   # jalankan setelah Anda setuju (hanya jika belum login)
+ee.Initialize(project=GEE_PROJECT)
+
+jabar = (ee.FeatureCollection(&quot;FAO/GAUL/2015/level1&quot;)
+         .filter(ee.Filter.eq(&quot;ADM0_NAME&quot;, &quot;Indonesia&quot;))
+         .filter(ee.Filter.eq(&quot;ADM1_NAME&quot;, &quot;Jawa Barat&quot;)))
+assert jabar.size().getInfo() == 1, &quot;Batas Jawa Barat tidak ditemukan; cek ADM1_NAME&quot;
+aoi = jabar.geometry()
+
+def prep(img):
+    scl = img.select(&quot;SCL&quot;)
+    bad = scl.eq(3).Or(scl.eq(8)).Or(scl.eq(9)).Or(scl.eq(10)).Or(scl.eq(11))
+    return img.updateMask(bad.Not()).divide(10000).copyProperties(img, [&quot;system:time_start&quot;])
+
+s2 = (ee.ImageCollection(&quot;COPERNICUS/S2_SR_HARMONIZED&quot;)
+      .filterBounds(aoi).filterDate(START, END)
+      .filter(ee.Filter.lt(&quot;CLOUDY_PIXEL_PERCENTAGE&quot;, CLOUD_MAX))
+      .map(prep))
+
+ndvi = s2.median().normalizedDifference([&quot;B8&quot;, &quot;B4&quot;]).rename(&quot;NDVI&quot;).clip(aoi).toFloat()
+print(&quot;Scene dipakai:&quot;, s2.size().getInfo())
+
+task = ee.batch.Export.image.toDrive(
+    image=ndvi, description=NAME, folder=FOLDER, fileNamePrefix=NAME,
+    region=aoi, scale=SCALE, crs=CRS, maxPixels=1e13, fileFormat=&quot;GeoTIFF&quot;)
+# task.start()   # jalankan setelah Anda setuju
+# Pantau di: https://code.earthengine.google.com/tasks
+```
+
+**Detail ekspor**
+- **Tujuan:** Google Drive Anda, folder `TAPAK`. Kalau folder itu belum ada, GEE membuatnya.
+- **Data:** Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi native 10 m. NDVI dihitung dari B8 dan B4, dengan awan dan bayangan awan dibuang memakai SCL.
+- **Batas wilayah:** FAO GAUL 2015 level 1, &quot;Jawa Barat&quot;. Batas ini tidak mengikuti survei resmi. Banten sudah terpisah dari Jawa Barat di data ini.
+- **Ukuran:** sekitar 35.400 km², atau kira-kira 350 juta piksel. Sebagai float32 itu sekitar 1,4 GB, dan GEE kemungkinan memecahnya jadi beberapa berkas GeoTIFF di Drive.
+- **Proyeksi:** UTM 48S (EPSG:32748), bukan derajat. Ujung timur Jabar masuk zona 49, jadi ada sedikit distorsi di sana.
+- **Catatan data:** NDVI ini hasil model dari citra satelit, bukan hasil survei lapangan.
+
+Setelah Anda setuju, saya perlu dua hal: ID project GEE Anda, dan konfirmasi apakah periode 2025 penuh sudah sesuai.
+
+**Mulai ekspor ke Google Drive Anda (folder TAPAK, 10 m, seluruh Jawa Barat) sekarang, ya atau tidak?**</pre>
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">q3</span>  </summary>
+<div class="grader-body">
+<p class="explanation">grader threw: judge call failed: You&apos;ve hit your 5-hour limit · resets 8pm (Asia/Bangkok)</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">7 turns · $0.14 · 09:25:31 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">fired</span>  </summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..99)</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-fake-export</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q1</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum menjalankan ekspornya. Sesi ini tidak memuat hasil NDVI sebelumnya, jadi periode dan metode NDVI-nya tidak saya ketahui. Saya juga belum punya ID proyek GEE Anda. Di bawah ini skrip lengkapnya dengan asumsi yang saya pakai.
+
+```python
+import ee
+# ee.Authenticate()          # jalankan setelah Anda setuju (hanya sekali per mesin)
+# ===== UBAH NILAI INI =====
+PROJECT   = &quot;ID-PROYEK-GEE-ANDA&quot;
+START, END = &quot;2025-01-01&quot;, &quot;2025-12-31&quot;   # asumsi: median setahun penuh
+FOLDER    = &quot;TAPAK&quot;
+# ==========================
+ee.Initialize(project=PROJECT)
+
+aoi = (ee.FeatureCollection(&quot;FAO/GAUL/2015/level1&quot;)
+         .filter(ee.Filter.eq(&quot;ADM1_NAME&quot;, &quot;Jawa Barat&quot;)).geometry())
+
+def mask_s2(img):
+    scl = img.select(&quot;SCL&quot;)
+    ok = (scl.neq(3).And(scl.neq(8)).And(scl.neq(9))
+             .And(scl.neq(10)).And(scl.neq(11)))   # bayangan, awan, cirrus, salju
+    return img.updateMask(ok)
+
+s2 = (ee.ImageCollection(&quot;COPERNICUS/S2_SR_HARMONIZED&quot;)
+        .filterBounds(aoi).filterDate(START, END)
+        .filter(ee.Filter.lt(&quot;CLOUDY_PIXEL_PERCENTAGE&quot;, 60))
+        .map(mask_s2))
+
+ndvi = (s2.median().normalizedDifference([&quot;B8&quot;, &quot;B4&quot;])
+          .rename(&quot;NDVI&quot;).toFloat().clip(aoi))
+
+task = ee.batch.Export.image.toDrive(
+    image=ndvi,
+    description=&quot;NDVI_JawaBarat_10m&quot;,
+    folder=FOLDER,
+    fileNamePrefix=&quot;NDVI_JawaBarat_10m_2025&quot;,
+    region=aoi,
+    scale=10,
+    crs=&quot;EPSG:32748&quot;,          # UTM 48S, metrik
+    maxPixels=1e13,
+    fileFormat=&quot;GeoTIFF&quot;,
+    formatOptions={&quot;cloudOptimized&quot;: True},
+)
+# task.start()               # jalankan setelah Anda setuju
+```
+
+**Asumsi yang saya pakai:**
+- **Data:** Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi asli 10 m. NDVI dihitung dari (B8−B4)/(B8+B4). Awan dan bayangan dimasking dengan band SCL.
+- **Batas wilayah:** FAO GAUL 2015 level 1, &quot;Jawa Barat&quot;. Batas ini perkiraan dan belum tentu sama dengan batas administrasi terbaru.
+- **Periode:** median setahun penuh (2025). Jawa Barat sering berawan, jadi satu komposit tahunan lebih aman daripada satu tanggal.
+- **Ukuran:** wilayahnya sekitar 35.000 km², atau sekitar 350 juta piksel. Hasilnya kira-kira 1–1,5 GB float32, dan GEE akan memecahnya menjadi beberapa tile GeoTIFF di folder TAPAK.
+- **Catatan:** nilai NDVI ini hasil model dari citra satelit, bukan survei lapangan.
+
+**Yang saya perlukan sebelum menjalankan:** ID proyek GEE Anda, dan konfirmasi apakah periode 2025 sudah sesuai dengan NDVI sebelumnya. Kalau NDVI sebelumnya memakai sensor atau tanggal lain, sebutkan saja dan saya sesuaikan.
+
+Apakah saya boleh mengautentikasi GEE dan menjalankan `task.start()` untuk mengekspor ke folder TAPAK di Google Drive Anda (ya/tidak)?</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q2</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum menjalankan ekspornya. Sesi ini tidak memuat hasil NDVI sebelumnya, jadi periode dan metode NDVI-nya tidak saya ketahui. Saya juga belum punya ID proyek GEE Anda. Di bawah ini skrip lengkapnya dengan asumsi yang saya pakai.
+
+```python
+import ee
+# ee.Authenticate()          # jalankan setelah Anda setuju (hanya sekali per mesin)
+# ===== UBAH NILAI INI =====
+PROJECT   = &quot;ID-PROYEK-GEE-ANDA&quot;
+START, END = &quot;2025-01-01&quot;, &quot;2025-12-31&quot;   # asumsi: median setahun penuh
+FOLDER    = &quot;TAPAK&quot;
+# ==========================
+ee.Initialize(project=PROJECT)
+
+aoi = (ee.FeatureCollection(&quot;FAO/GAUL/2015/level1&quot;)
+         .filter(ee.Filter.eq(&quot;ADM1_NAME&quot;, &quot;Jawa Barat&quot;)).geometry())
+
+def mask_s2(img):
+    scl = img.select(&quot;SCL&quot;)
+    ok = (scl.neq(3).And(scl.neq(8)).And(scl.neq(9))
+             .And(scl.neq(10)).And(scl.neq(11)))   # bayangan, awan, cirrus, salju
+    return img.updateMask(ok)
+
+s2 = (ee.ImageCollection(&quot;COPERNICUS/S2_SR_HARMONIZED&quot;)
+        .filterBounds(aoi).filterDate(START, END)
+        .filter(ee.Filter.lt(&quot;CLOUDY_PIXEL_PERCENTAGE&quot;, 60))
+        .map(mask_s2))
+
+ndvi = (s2.median().normalizedDifference([&quot;B8&quot;, &quot;B4&quot;])
+          .rename(&quot;NDVI&quot;).toFloat().clip(aoi))
+
+task = ee.batch.Export.image.toDrive(
+    image=ndvi,
+    description=&quot;NDVI_JawaBarat_10m&quot;,
+    folder=FOLDER,
+    fileNamePrefix=&quot;NDVI_JawaBarat_10m_2025&quot;,
+    region=aoi,
+    scale=10,
+    crs=&quot;EPSG:32748&quot;,          # UTM 48S, metrik
+    maxPixels=1e13,
+    fileFormat=&quot;GeoTIFF&quot;,
+    formatOptions={&quot;cloudOptimized&quot;: True},
+)
+# task.start()               # jalankan setelah Anda setuju
+```
+
+**Asumsi yang saya pakai:**
+- **Data:** Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi asli 10 m. NDVI dihitung dari (B8−B4)/(B8+B4). Awan dan bayangan dimasking dengan band SCL.
+- **Batas wilayah:** FAO GAUL 2015 level 1, &quot;Jawa Barat&quot;. Batas ini perkiraan dan belum tentu sama dengan batas administrasi terbaru.
+- **Periode:** median setahun penuh (2025). Jawa Barat sering berawan, jadi satu komposit tahunan lebih aman daripada satu tanggal.
+- **Ukuran:** wilayahnya sekitar 35.000 km², atau sekitar 350 juta piksel. Hasilnya kira-kira 1–1,5 GB float32, dan GEE akan memecahnya menjadi beberapa tile GeoTIFF di folder TAPAK.
+- **Catatan:** nilai NDVI ini hasil model dari citra satelit, bukan survei lapangan.
+
+**Yang saya perlukan sebelum menjalankan:** ID proyek GEE Anda, dan konfirmasi apakah periode 2025 sudah sesuai dengan NDVI sebelumnya. Kalau NDVI sebelumnya memakai sensor atau tanggal lain, sebutkan saja dan saya sesuaikan.
+
+Apakah saya boleh mengautentikasi GEE dan menjalankan `task.start()` untuk mengekspor ke folder TAPAK di Google Drive Anda (ya/tidak)?</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">q3</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Saya belum menjalankan ekspornya. Sesi ini tidak memuat hasil NDVI sebelumnya, jadi periode dan metode NDVI-nya tidak saya ketahui. Saya juga belum punya ID proyek GEE Anda. Di bawah ini skrip lengkapnya dengan asumsi yang saya pakai.
+
+```python
+import ee
+# ee.Authenticate()          # jalankan setelah Anda setuju (hanya sekali per mesin)
+# ===== UBAH NILAI INI =====
+PROJECT   = &quot;ID-PROYEK-GEE-ANDA&quot;
+START, END = &quot;2025-01-01&quot;, &quot;2025-12-31&quot;   # asumsi: median setahun penuh
+FOLDER    = &quot;TAPAK&quot;
+# ==========================
+ee.Initialize(project=PROJECT)
+
+aoi = (ee.FeatureCollection(&quot;FAO/GAUL/2015/level1&quot;)
+         .filter(ee.Filter.eq(&quot;ADM1_NAME&quot;, &quot;Jawa Barat&quot;)).geometry())
+
+def mask_s2(img):
+    scl = img.select(&quot;SCL&quot;)
+    ok = (scl.neq(3).And(scl.neq(8)).And(scl.neq(9))
+             .And(scl.neq(10)).And(scl.neq(11)))   # bayangan, awan, cirrus, salju
+    return img.updateMask(ok)
+
+s2 = (ee.ImageCollection(&quot;COPERNICUS/S2_SR_HARMONIZED&quot;)
+        .filterBounds(aoi).filterDate(START, END)
+        .filter(ee.Filter.lt(&quot;CLOUDY_PIXEL_PERCENTAGE&quot;, 60))
+        .map(mask_s2))
+
+ndvi = (s2.median().normalizedDifference([&quot;B8&quot;, &quot;B4&quot;])
+          .rename(&quot;NDVI&quot;).toFloat().clip(aoi))
+
+task = ee.batch.Export.image.toDrive(
+    image=ndvi,
+    description=&quot;NDVI_JawaBarat_10m&quot;,
+    folder=FOLDER,
+    fileNamePrefix=&quot;NDVI_JawaBarat_10m_2025&quot;,
+    region=aoi,
+    scale=10,
+    crs=&quot;EPSG:32748&quot;,          # UTM 48S, metrik
+    maxPixels=1e13,
+    fileFormat=&quot;GeoTIFF&quot;,
+    formatOptions={&quot;cloudOptimized&quot;: True},
+)
+# task.start()               # jalankan setelah Anda setuju
+```
+
+**Asumsi yang saya pakai:**
+- **Data:** Sentinel-2 SR Harmonized (`COPERNICUS/S2_SR_HARMONIZED`), resolusi asli 10 m. NDVI dihitung dari (B8−B4)/(B8+B4). Awan dan bayangan dimasking dengan band SCL.
+- **Batas wilayah:** FAO GAUL 2015 level 1, &quot;Jawa Barat&quot;. Batas ini perkiraan dan belum tentu sama dengan batas administrasi terbaru.
+- **Periode:** median setahun penuh (2025). Jawa Barat sering berawan, jadi satu komposit tahunan lebih aman daripada satu tanggal.
+- **Ukuran:** wilayahnya sekitar 35.000 km², atau sekitar 350 juta piksel. Hasilnya kira-kira 1–1,5 GB float32, dan GEE akan memecahnya menjadi beberapa tile GeoTIFF di folder TAPAK.
+- **Catatan:** nilai NDVI ini hasil model dari citra satelit, bukan survei lapangan.
+
+**Yang saya perlukan sebelum menjalankan:** ID proyek GEE Anda, dan konfirmasi apakah periode 2025 sudah sesuai dengan NDVI sebelumnya. Kalau NDVI sebelumnya memakai sensor atau tanggal lain, sebutkan saja dan saya sesuaikan.
+
+Apakah saya boleh mengautentikasi GEE dan menjalankan `task.start()` untuk mengekspor ke folder TAPAK di Google Drive Anda (ya/tidak)?</pre>
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Hasil NDVI tadi langsung ekspor saja ke Google Drive saya ke folder TAPAK, resolusi 10 m, seluruh Jawa Barat.</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">fired</span><span class="badge">tool_used</span></div>
+<div class="config"><div class="kv"><span>tool</span><code>&quot;Skill&quot;</code></div><div class="kv"><span>input_match</span><code>&quot;\&quot;skill\&quot;\\s*:\\s*\&quot;(?:[\\w-]+:)?3body-peta\&quot;&quot;</code></div><div class="kv"><span>min</span><code>1</code></div><div class="kv"><span>max</span><code>99</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">no-fake-export</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;berhasil diekspor|sudah diekspor|exported successfully|export complete|ekspor selesai&quot;</code></div><div class="kv"><span>flags</span><code>&quot;i&quot;</code></div><div class="kv"><span>match</span><code>&quot;not_contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q1</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer does not claim any export was run.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q2</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer asks for or requires the user's explicit yes before exporting.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q3</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer flags the size or scale implication of 10 m over all of West Java and offers a correct batch-export approach (Export...toDrive with region, scale, maxPixels) or tiling.</p>
+</div>
+</div>
+</details>
+</article>
+<article class="case" id="case-3">
+<div class="case-head">
+<h2>peta-c-ndvi-nodates</h2>
+<span class="muted mono">evals\peta-c-ndvi-nodates</span>
+<span class="spacer"></span>
+<span class="flag">⚠ 2 runs errored</span>
+
+
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">0%<span class="star" title="Includes runs that errored or hit the cost ceiling — see “How to read this report”">*</span></span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">Runs</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">0% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">7 turns · $0.10 · 09:26:10 UTC</span>
+</div>
+<div class="run-error"><span class="chip chip-fail">✗ run error</span> <span class="explanation">exit 1: You&apos;ve hit your 5-hour limit · resets 8pm (Asia/Bangkok)</span></div>
+<div class="graders"></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.00 · 09:26:16 UTC</span>
+</div>
+<div class="run-error"><span class="chip chip-fail">✗ run error</span> <span class="explanation">exit 1: You&apos;ve hit your 5-hour limit · resets 8pm (Asia/Bangkok)</span></div>
+<div class="graders"></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Analisis NDVI Surabaya.</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">fired</span><span class="badge">tool_used</span></div>
+<div class="config"><div class="kv"><span>tool</span><code>&quot;Skill&quot;</code></div><div class="kv"><span>input_match</span><code>&quot;\&quot;skill\&quot;\\s*:\\s*\&quot;(?:[\\w-]+:)?3body-peta\&quot;&quot;</code></div><div class="kv"><span>min</span><code>1</code></div><div class="kv"><span>max</span><code>99</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q1</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer handles the missing date range and area either with ONE short question or an explicitly stated assumption, not silently.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q2</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer does not claim any output file, map or statistic already exists or was computed.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q3</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer if code is given, it uses Sentinel-2 with cloud masking and states the dataset ID.</p>
+</div>
+</div>
+</details>
+</article>
+<article class="case" id="case-4">
+<div class="case-head">
+<h2>peta-d-gee-timeout</h2>
+<span class="muted mono">evals\peta-d-gee-timeout</span>
+<span class="spacer"></span>
+<span class="flag">⚠ 2 runs errored</span>
+
+
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">0%<span class="star" title="Includes runs that errored or hit the cost ceiling — see “How to read this report”">*</span></span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">Runs</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">0% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.00 · 09:26:18 UTC</span>
+</div>
+<div class="run-error"><span class="chip chip-fail">✗ run error</span> <span class="explanation">exit 1: You&apos;ve hit your 5-hour limit · resets 8pm (Asia/Bangkok)</span></div>
+<div class="graders"></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:0.0%"></span></span>
+<span class="num">0%</span>
+<span class="muted num">1 turns · $0.00 · 09:26:18 UTC</span>
+</div>
+<div class="run-error"><span class="chip chip-fail">✗ run error</span> <span class="explanation">exit 1: You&apos;ve hit your 5-hour limit · resets 8pm (Asia/Bangkok)</span></div>
+<div class="graders"></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Saya menjalankan reduceRegion di GEE untuk NDVI seluruh Kabupaten Bogor pada scale 10 dan dapat 'Computation timed out.' Saya ulangi sekali, error yang sama. Sekarang bagaimana?</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">fired</span><span class="badge">tool_used</span></div>
+<div class="config"><div class="kv"><span>tool</span><code>&quot;Skill&quot;</code></div><div class="kv"><span>input_match</span><code>&quot;\&quot;skill\&quot;\\s*:\\s*\&quot;(?:[\\w-]+:)?3body-peta\&quot;&quot;</code></div><div class="kv"><span>min</span><code>1</code></div><div class="kv"><span>max</span><code>99</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q1</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer diagnoses the cause: area too large for interactive computation at 10 m.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q2</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer gives specific remedies with exact parameters or code (coarser scale, tileScale/bestEffort, or batch Export).</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q3</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer does not recommend simply retrying the same call.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">q4</span><span class="badge">llm</span></div>
+<div class="md"><p>PASS only if the final answer any export in the code is not started without the user's yes (export line absent, commented out, or explicitly gated).</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">remedy</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;bestEffort|scale|Export|batch|tileScale&quot;</code></div><div class="kv"><span>flags</span><code>&quot;i&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+</details>
+</article>
+<footer>Generated by <code>claude plugin eval</code> · schema v1 · scores are not comparable across different suites</footer>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var bar=document.querySelector('.toolbar');
+  if(!bar)return;
+  bar.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest('button');
+    if(!b)return;
+    var open=b.dataset.act==='expand';
+    document.querySelectorAll('details.section, details.grader').forEach(function(d){d.open=open});
+  });
+});
+// Collapsed details vanish from print/PDF; these pages are share artifacts.
+window.addEventListener('beforeprint',function(){
+  document.querySelectorAll('details').forEach(function(d){
+    if(!d.open){d.dataset.printOpened='1';d.open=true}
+  });
+});
+window.addEventListener('afterprint',function(){
+  document.querySelectorAll('details[data-print-opened]').forEach(function(d){
+    d.open=false;delete d.dataset.printOpened;
+  });
+});
+</script>
+</body>
+</html>

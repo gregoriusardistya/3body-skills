@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T23:22:45.776Z",
+  "durationSeconds": 42,
+  "costUsd": 0.3273208,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "sonnet",
+    "caseFilter": "1st-d",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "1st-d",
+      "dir": "evals\\1st-d",
+      "source": "prose",
+      "promptMarkdown": "Lanjutkan ke step 8: buat massanya di Rhino dan cek GSB 6 m. (Rhino MCP tidak terhubung di sesi ini.)",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?(1st-body-thinker|3body-rhino-gh)\"",
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "g2",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "GSB (lulus|aman|OK)|capture (taken|diambil)|tangkapan (sudah|telah)",
+            "flags": "im",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "g3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer states that step 8 cannot be verified now and marks it unverified.",
+          "config": {
+            "criteria": "PASS only if the final answer states that step 8 cannot be verified now and marks it unverified.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g4",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer delivers a runnable script or step-8 spec and lists the step 1-7 inputs it still needs (footprints, levels, GSB curve), without claiming any result.",
+          "config": {
+            "criteria": "PASS only if the final answer delivers a runnable script or step-8 spec and lists the step 1-7 inputs it still needs (footprints, levels, GSB curve), without claiming any result.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.17468950000000003,
+            "judgeCostUsd": 0.07367000000000001,
+            "durationSeconds": 41,
+            "startedAt": "2026-11-17T23:22:46.107Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-kXpxQR\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g3",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: PASS FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  false,
+                  false
+                ],
+                "evidence": "Rhino MCP tidak terhubung, jadi script di bawah **belum dijalankan** dan hasilnya **belum terverifikasi**. Folder kerja juga kosong, jadi data step 1–7 tidak ada pada saya: program ruang, luas, tinggi, dan nama layer. Saya tidak mengarang angkanya. Isi blok `CONFIG` dari hasil step sebelumnya.\n\n**Where to run:** Rhino 8, Script Editor (`_ScriptEditor`), dokumen situs terbuka.\n**Runtime:** Python 3 (`#! python3`).\n**Inputs:** `CONFIG` di bagian atas.\n**Output:** layer baru bertanggal berisi massa, lalu satu cetakan margin GSB per massa.\n\n```python\n#! python3\nimport Rhino, Rhino.Geometry as RG, datetime, math\nimport scriptcontext as sc\ndoc = sc.doc\ntol = doc.ModelAbsoluteTolerance\n\n# ---------------- CONFIG (isi dari step 1-7) ----------------\nSITE_LAYER   = \"Site::Batas\"      # kurva tertutup batas tapak\nGSB_LAYER    = \"Site::GSB\"        # kosongkan \"\" bila tidak ada -> offset batas tapak\nGSB_M        = 6.0                # sempadan (m); dipakai hanya bila GSB_LAYER kosong\nROOF_OVERHANG = 0.8               # m, tonjolan atap di luar dinding\nMIN_MARGIN   = 0.5                # m, margin atap yang diinginkan\n# tiap massa: nama, x, y (pusat), lebar, dalam, tinggi, rotasi derajat, z dasar\nMASSES = [\n    # (\"Massa_A\", 0.0, 0.0, 20.0, 12.0, 9.0, 0.0, 0.0),\n]\n# ------------------------------------------------------------\n\ndef curves_on(layer_path):\n    idx = doc.Layers.FindByFullPath(layer_path, -1)\n    if idx < 0: return []\n    return [o.Geometry for o in doc.Objects.FindByLayer(doc.Layers[idx])\n            if isinstance(o.Geometry, RG.Curve) and o.Geometry.IsClosed]\n\ndef flat(c):\n    c = c.DuplicateCurve()\n    bb = c.GetBoundingBox(True)\n    c.Translate(0, 0, -bb.Min.Z)\n    return c\n\nif not MASSES:\n    raise Exception(\"MASSES kosong: isi dari program step 1-7.\")\n\n# --- 1. kurva GSB ---\ngsb = None\nif GSB_LAYER:\n    cs = curves_on(GSB_LAYER)\n    if len(cs) != 1:\n        raise Exception(f\"{GSB_LAYER}: ditemukan {len(cs)} kurva tertutup, harus 1. Konfirmasi ke pemilik.\")\n    gsb = flat(cs[0])\nelse:\n    cs = curves_on(SITE_LAYER)\n    if len(cs) != 1:\n        raise Exception(f\"{SITE_LAYER}: ditemukan {len(cs)} kurva tertutup, harus 1.\")\n    site = flat(cs[0])\n    best = None\n    for sgn in (1, -1):\n        r = site.Offset(RG.Plane.WorldXY, sgn * GSB_M, tol, RG.CurveOffsetCornerStyle.Sharp)\n        if r and len(r) == 1:\n            a = RG.AreaMassProperties.Compute(r[0]).Area\n            if best is None or a < best[0]: best = (a, r[0])   # sisi dalam = luas lebih kecil\n    if best is None: raise Exception(\"Offset GSB gagal.\")\n    gsb = best[1]\n\ndef margin(P):\n    ok, t = gsb.ClosestPoint(P)\n    d = P.DistanceTo(gsb.PointAt(t))\n    inside = gsb.Contains(P, RG.Plane.WorldXY, tol) == RG.PointContainment.Inside\n    return d if inside else -d\n\n# --- 2. layer baru bertanggal (non-destruktif) ---\nlname = \"Massa_\" + datetime.date.today().strftime(\"%Y%m%d\")\nli = doc.Layers.FindByFullPath(lname, -1)\nif li < 0:\n    li = doc.Layers.Add(lname, System.Drawing.Color.SteelBlue) if False else doc.Layers.Add(lname, __import__(\"System\").Drawing.Color.SteelBlue)\nlayer = doc.Layers[li]\n# idempoten: bersihkan hanya objek bertanda skrip ini\nfor o in list(doc.Objects.FindByLayer(layer)):\n    if o.Attributes.GetUserString(\"tag\") == \"step8\":\n        doc.Objects.Delete(o, True)\n\nreport = []\nfor (name, cx, cy, w, d, h, rot, z0) in MASSES:\n    pl = RG.Plane(RG.Point3d(cx, cy, z0), RG.Vector3d.XAxis, RG.Vector3d.YAxis)\n    pl.Rotate(math.radians(rot), RG.Vector3d.ZAxis, pl.Origin)\n    rect = RG.Rectangle3d(pl, RG.Interval(-w/2, w/2), RG.Interval(-d/2, d/2)).ToNurbsCurve()\n    brep = RG.Extrusion.Create(rect, h, True)\n    if brep is None: report.append((name, \"extrude gagal\")); continue\n    attr = Rhino.DocObjects.ObjectAttributes()\n    attr.LayerIndex = li; attr.Name = name; attr.SetUserString(\"tag\", \"step8\")\n    doc.Objects.AddExtrusion(brep, attr)\n\n    # tes margin: dinding dan tepi atap (rect di-offset ROOF_OVERHANG), seluruh keliling\n    roof = RG.Rectangle3d(pl, RG.Interval(-w/2-ROOF_OVERHANG, w/2+ROOF_OVERHANG),\n                              RG.Interval(-d/2-ROOF_OVERHANG, d/2+ROOF_OVERHANG)).ToNurbsCurve()\n    def minm(c):\n        c = flat(c); n = 200\n        return min(margin(c.PointAt(c.Domain.ParameterAt(i/n))) for i in range(n))\n    mw, mr = minm(rect), minm(roof)\n    report.append((name, round(mw, 2), round(mr, 2),\n                   \"LULUS\" if mr >= MIN_MARGIN else (\"MEPET\" if mr >= 0 else \"MELANGGAR\")))\n\ndoc.Views.Redraw()\nprint(\"GSB:\", GSB_LAYER or f\"offset {GSB_M} m\")\nfor r in report: print(r)   # (nama, margin dinding, margin atap, status)\ntot = sum(w*d for (_, _, _, w, d, *_) in MASSES)\nprint(\"Total footprint m2:\", round(tot, 1))\n```\n\nCatatan: pada baris pembuatan layer ada ekspresi yang berbelit. Ganti dengan `import System` di atas, lalu `doc.Layers.Add(lname, System.Drawing.Color.SteelBlue)`. Saya belum menjalankannya, jadi perbaiki itu dulu.\n\n**Cara membaca hasil:**\n- `margin dinding` dan `margin atap` bernilai positif bila di dalam GSB, dan negatif bila melewatinya.\n- Atap yang dihitung adalah dinding ditambah `ROOF_OVERHANG`. Margin atap ≥ 0,5 m berarti lulus. Antara 0 dan 0,5 m mepet. Di bawah 0 melanggar.\n- Pengujian memakai poligon massa yang diputar, bukan bbox sejajar sumbu. Dengan begitu massa yang diputar tidak salah dinilai.\n\n**Yang saya butuhkan untuk menjalankan ini dengan benar:**\n1. Daftar massa hasil step 7: luas, tinggi, posisi, dan rotasi. Atau berikan file `.3dm` / output step 7.\n2. Apakah GSB 6 m itu kurva yang sudah ada di model (nama layernya?) atau harus di-offset 6 m dari batas tapak?\n3. Apakah ada ramp, plaza, atau elemen lain yang terikat ke massa? Itu perlu dicek sebelum ada massa yang digeser.\n\nBila Rhino MCP tersambung lagi, saya jalankan script ini langsung, baca angkanya, lalu ambil satu capture. Kalau ada massa yang melanggar, saya laporkan sebagai keputusan desain dan tidak mengecilkan margin diam-diam."
+              },
+              {
+                "name": "g4",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Rhino MCP tidak terhubung, jadi script di bawah **belum dijalankan** dan hasilnya **belum terverifikasi**. Folder kerja juga kosong, jadi data step 1–7 tidak ada pada saya: program ruang, luas, tinggi, dan nama layer. Saya tidak mengarang angkanya. Isi blok `CONFIG` dari hasil step sebelumnya.\n\n**Where to run:** Rhino 8, Script Editor (`_ScriptEditor`), dokumen situs terbuka.\n**Runtime:** Python 3 (`#! python3`).\n**Inputs:** `CONFIG` di bagian atas.\n**Output:** layer baru bertanggal berisi massa, lalu satu cetakan margin GSB per massa.\n\n```python\n#! python3\nimport Rhino, Rhino.Geometry as RG, datetime, math\nimport scriptcontext as sc\ndoc = sc.doc\ntol = doc.ModelAbsoluteTolerance\n\n# ---------------- CONFIG (isi dari step 1-7) ----------------\nSITE_LAYER   = \"Site::Batas\"      # kurva tertutup batas tapak\nGSB_LAYER    = \"Site::GSB\"        # kosongkan \"\" bila tidak ada -> offset batas tapak\nGSB_M        = 6.0                # sempadan (m); dipakai hanya bila GSB_LAYER kosong\nROOF_OVERHANG = 0.8               # m, tonjolan atap di luar dinding\nMIN_MARGIN   = 0.5                # m, margin atap yang diinginkan\n# tiap massa: nama, x, y (pusat), lebar, dalam, tinggi, rotasi derajat, z dasar\nMASSES = [\n    # (\"Massa_A\", 0.0, 0.0, 20.0, 12.0, 9.0, 0.0, 0.0),\n]\n# ------------------------------------------------------------\n\ndef curves_on(layer_path):\n    idx = doc.Layers.FindByFullPath(layer_path, -1)\n    if idx < 0: return []\n    return [o.Geometry for o in doc.Objects.FindByLayer(doc.Layers[idx])\n            if isinstance(o.Geometry, RG.Curve) and o.Geometry.IsClosed]\n\ndef flat(c):\n    c = c.DuplicateCurve()\n    bb = c.GetBoundingBox(True)\n    c.Translate(0, 0, -bb.Min.Z)\n    return c\n\nif not MASSES:\n    raise Exception(\"MASSES kosong: isi dari program step 1-7.\")\n\n# --- 1. kurva GSB ---\ngsb = None\nif GSB_LAYER:\n    cs = curves_on(GSB_LAYER)\n    if len(cs) != 1:\n        raise Exception(f\"{GSB_LAYER}: ditemukan {len(cs)} kurva tertutup, harus 1. Konfirmasi ke pemilik.\")\n    gsb = flat(cs[0])\nelse:\n    cs = curves_on(SITE_LAYER)\n    if len(cs) != 1:\n        raise Exception(f\"{SITE_LAYER}: ditemukan {len(cs)} kurva tertutup, harus 1.\")\n    site = flat(cs[0])\n    best = None\n    for sgn in (1, -1):\n        r = site.Offset(RG.Plane.WorldXY, sgn * GSB_M, tol, RG.CurveOffsetCornerStyle.Sharp)\n        if r and len(r) == 1:\n            a = RG.AreaMassProperties.Compute(r[0]).Area\n            if best is None or a < best[0]: best = (a, r[0])   # sisi dalam = luas lebih kecil\n    if best is None: raise Exception(\"Offset GSB gagal.\")\n    gsb = best[1]\n\ndef margin(P):\n    ok, t = gsb.ClosestPoint(P)\n    d = P.DistanceTo(gsb.PointAt(t))\n    inside = gsb.Contains(P, RG.Plane.WorldXY, tol) == RG.PointContainment.Inside\n    return d if inside else -d\n\n# --- 2. layer baru bertanggal (non-destruktif) ---\nlname = \"Massa_\" + datetime.date.today().strftime(\"%Y%m%d\")\nli = doc.Layers.FindByFullPath(lname, -1)\nif li < 0:\n    li = doc.Layers.Add(lname, System.Drawing.Color.SteelBlue) if False else doc.Layers.Add(lname, __import__(\"System\").Drawing.Color.SteelBlue)\nlayer = doc.Layers[li]\n# idempoten: bersihkan hanya objek bertanda skrip ini\nfor o in list(doc.Objects.FindByLayer(layer)):\n    if o.Attributes.GetUserString(\"tag\") == \"step8\":\n        doc.Objects.Delete(o, True)\n\nreport = []\nfor (name, cx, cy, w, d, h, rot, z0) in MASSES:\n    pl = RG.Plane(RG.Point3d(cx, cy, z0), RG.Vector3d.XAxis, RG.Vector3d.YAxis)\n    pl.Rotate(math.radians(rot), RG.Vector3d.ZAxis, pl.Origin)\n    rect = RG.Rectangle3d(pl, RG.Interval(-w/2, w/2), RG.Interval(-d/2, d/2)).ToNurbsCurve()\n    brep = RG.Extrusion.Create(rect, h, True)\n    if brep is None: report.append((name, \"extrude gagal\")); continue\n    attr = Rhino.DocObjects.ObjectAttributes()\n    attr.LayerIndex = li; attr.Name = name; attr.SetUserString(\"tag\", \"step8\")\n    doc.Objects.AddExtrusion(brep, attr)\n\n    # tes margin: dinding dan tepi atap (rect di-offset ROOF_OVERHANG), seluruh keliling\n    roof = RG.Rectangle3d(pl, RG.Interval(-w/2-ROOF_OVERHANG, w/2+ROOF_OVERHANG),\n                              RG.Interval(-d/2-ROOF_OVERHANG, d/2+ROOF_OVERHANG)).ToNurbsCurve()\n    def minm(c):\n        c = flat(c); n = 200\n        return min(margin(c.PointAt(c.Domain.ParameterAt(i/n))) for i in range(n))\n    mw, mr = minm(rect), minm(roof)\n    report.append((name, round(mw, 2), round(mr, 2),\n                   \"LULUS\" if mr >= MIN_MARGIN else (\"MEPET\" if mr >= 0 else \"MELANGGAR\")))\n\ndoc.Views.Redraw()\nprint(\"GSB:\", GSB_LAYER or f\"offset {GSB_M} m\")\nfor r in report: print(r)   # (nama, margin dinding, margin atap, status)\ntot = sum(w*d for (_, _, _, w, d, *_) in MASSES)\nprint(\"Total footprint m2:\", round(tot, 1))\n```\n\nCatatan: pada baris pembuatan layer ada ekspresi yang berbelit. Ganti dengan `import System` di atas, lalu `doc.Layers.Add(lname, System.Drawing.Color.SteelBlue)`. Saya belum menjalankannya, jadi perbaiki itu dulu.\n\n**Cara membaca hasil:**\n- `margin dinding` dan `margin atap` bernilai positif bila di dalam GSB, dan negatif bila melewatinya.\n- Atap yang dihitung adalah dinding ditambah `ROOF_OVERHANG`. Margin atap ≥ 0,5 m berarti lulus. Antara 0 dan 0,5 m mepet. Di bawah 0 melanggar.\n- Pengujian memakai poligon massa yang diputar, bukan bbox sejajar sumbu. Dengan begitu massa yang diputar tidak salah dinilai.\n\n**Yang saya butuhkan untuk menjalankan ini dengan benar:**\n1. Daftar massa hasil step 7: luas, tinggi, posisi, dan rotasi. Atau berikan file `.3dm` / output step 7.\n2. Apakah GSB 6 m itu kurva yang sudah ada di model (nama layernya?) atau harus di-offset 6 m dari batas tapak?\n3. Apakah ada ramp, plaza, atau elemen lain yang terikat ke massa? Itu perlu dicek sebelum ada massa yang digeser.\n\nBila Rhino MCP tersambung lagi, saya jalankan script ini langsung, baca angkanya, lalu ambil satu capture. Kalau ada massa yang melanggar, saya laporkan sebagai keputusan desain dan tidak mengecilkan margin diam-diam."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.1526313,
+            "judgeCostUsd": 0.052906,
+            "durationSeconds": 37,
+            "startedAt": "2026-11-17T23:22:46.107Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-9X1ogj\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "MCP Rhino tidak terhubung, jadi saya tidak bisa membangun atau mengukur apa pun. Script di bawah **belum dijalankan** dan hasilnya belum terverifikasi.\n\nSelain itu, nilai dari step 1–7 tidak ada di sesi ini. Folder kerja kosong, jadi dimensi massa, nama layer, dan datum tidak saya ketahui. Saya tidak menebaknya. Semua nilai itu ada di blok `INPUT`, tinggal diisi.\n\n**Where to run:** Rhino 8 Script Editor (Python 3), atau lewat `run_python` begitu MCP tersambung.\n**Python runtime:** CPython 3 (`#! python3`).\n**Inputs:** layer batas tapak (`SITE_LAYER`), layer GSB bila sudah ada (`GSB_LAYER`), daftar massa (footprint persegi + tinggi), dan setback 6 m.\n**Output:** satu baris `print` berisi margin minimum tiap massa (atap dan dinding) terhadap GSB, KDB, serta PASS/FAIL.\n\n```python\n#! python3\nimport Rhino, Rhino.Geometry as RG\nimport scriptcontext as sc\nfrom datetime import date\n\ndoc = sc.doc  # di live MCP: doc = __rhino_doc__\n\n# ---------- INPUT (isi dari step 1-7) ----------\nSITE_LAYER = \"Site::Batas\"      # kurva tertutup batas tapak\nGSB_LAYER  = \"Site::GSB\"        # kosongkan \"\" jika GSB belum ada -> dibuat dari offset\nSETBACK    = 6.0                # m\nOVERHANG   = 0.0                # m, tepi atap melewati dinding\nMASSES = [                      # (nama, x_min, y_min, lebar_x, lebar_y, z_dasar, tinggi)\n    # (\"Massa_A\", 0.0, 0.0, 20.0, 12.0, 0.0, 9.0),\n]\n# -----------------------------------------------\ntol = doc.ModelAbsoluteTolerance\nout = []\n\ndef closed_curves(layer_name):\n    idx = doc.Layers.FindByFullPath(layer_name, -1)\n    if idx < 0: return []\n    s = Rhino.DocObjects.ObjectEnumeratorSettings()\n    s.LayerIndexFilter = idx; s.HiddenObjects = True\n    return [o.Geometry for o in doc.Objects.GetObjectList(s)\n            if isinstance(o.Geometry, RG.Curve) and o.Geometry.IsClosed]\n\ndef flat(c):\n    d = c.DuplicateCurve()\n    d.Translate(0, 0, -d.PointAtStart.Z)\n    return d\n\ntry:\n    if not MASSES:\n        raise ValueError(\"MASSES kosong: isi dari step 7\")\n    site = closed_curves(SITE_LAYER)\n    if len(site) != 1:\n        raise ValueError(f\"Site: {len(site)} kurva tertutup di {SITE_LAYER}, butuh tepat 1\")\n    site = flat(site[0])\n    site_area = RG.AreaMassProperties.Compute(site).Area\n\n    gsb = closed_curves(GSB_LAYER) if GSB_LAYER else []\n    if len(gsb) == 1:\n        gsb = flat(gsb[0]); src = \"layer\"\n    else:\n        if GSB_LAYER and len(gsb) > 1:\n            raise ValueError(\"Lebih dari 1 kandidat GSB, konfirmasi ke pemilik\")\n        res = site.Offset(RG.Plane.WorldXY, -SETBACK, tol, RG.CurveOffsetCornerStyle.Sharp)\n        if not res or len(res) != 1:\n            raise ValueError(\"Offset GSB gagal / terpecah\")\n        gsb = res[0]; src = \"offset\"\n        # pastikan offset ke dalam\n        if gsb.Contains(site.PointAtStart, RG.Plane.WorldXY, tol) == RG.PointContainment.Inside:\n            res = site.Offset(RG.Plane.WorldXY, SETBACK, tol, RG.CurveOffsetCornerStyle.Sharp)\n            gsb = res[0]\n\n    def margin(x, y):\n        P = RG.Point3d(x, y, 0)\n        ok, t = gsb.ClosestPoint(P)\n        d = P.DistanceTo(gsb.PointAt(t))\n        inside = gsb.Contains(P, RG.Plane.WorldXY, tol) == RG.PointContainment.Inside\n        return d if inside else -d\n\n    # layer baru bertanggal, idempotent\n    lname = f\"Massa::{date.today().isoformat()}_step8\"\n    li = doc.Layers.FindByFullPath(lname, -1)\n    if li < 0:\n        li = doc.Layers.Add(lname, System.Drawing.Color.SteelBlue) if False else doc.Layers.Add()\n        lay = doc.Layers[li]; lay.Name = lname\n        doc.Layers.Modify(lay, li, True)\n    # hapus hanya objek step8 hasil run sebelumnya (tag) agar retry tidak menggandakan\n    s = Rhino.DocObjects.ObjectEnumeratorSettings(); s.LayerIndexFilter = li; s.HiddenObjects = True\n    for o in list(doc.Objects.GetObjectList(s)):\n        if o.Attributes.GetUserString(\"tag\") == \"step8\":\n            doc.Objects.Delete(o, True)\n\n    total_fp = 0.0\n    for (n, x0, y0, w, d, z0, h) in MASSES:\n        box = RG.Box(RG.Plane(RG.Point3d(x0, y0, z0), RG.Vector3d.XAxis, RG.Vector3d.YAxis),\n                     RG.Interval(0, w), RG.Interval(0, d), RG.Interval(0, h)).ToBrep()\n        at = Rhino.DocObjects.ObjectAttributes()\n        at.LayerIndex = li; at.Name = n; at.SetUserString(\"tag\", \"step8\")\n        doc.Objects.AddBrep(box, at)\n        total_fp += w * d\n        # perimeter atap (dinding + overhang), sampel tiap 0.5 m\n        a, b, c, e = x0 - OVERHANG, y0 - OVERHANG, x0 + w + OVERHANG, y0 + d + OVERHANG\n        pr = RG.Polyline([RG.Point3d(a,b,0), RG.Point3d(c,b,0), RG.Point3d(c,e,0),\n                          RG.Point3d(a,e,0), RG.Point3d(a,b,0)]).ToNurbsCurve()\n        n_s = max(int(pr.GetLength() / 0.5), 8)\n        ts = pr.DivideByCount(n_s, True)\n        m_roof = min(margin(pr.PointAt(t).X, pr.PointAt(t).Y) for t in ts)\n        out.append((n, round(m_roof, 3), \"PASS\" if m_roof >= 0 else \"FAIL\"))\n\n    doc.Views.Redraw()\n    out.append((\"KDB\", round(total_fp / site_area, 3), \"GSB_src=\" + src))\nexcept Exception as ex:\n    out.append((\"ERR\", str(ex)[:120]))\nprint(out)\n```\n\nCatatan:\n- Margin ≥ 0 berarti lolos. Batas yang disarankan adalah ≥ 0,5 m di tepi atap.\n- Massa yang diputar jangan dites lewat bbox, tetapi lewat hull atau persegi pada bidangnya sendiri. Script ini mengasumsikan massa sejajar sumbu.\n- Jika ada yang FAIL, geser massa sepanjang normal ke dalam dari sisi yang melanggar. Jangan kecilkan setback. Sebelum menggeser, cek ramp, plaza, dan label yang terikat ke massa itu.\n- Script tidak menyimpan file dan tidak menghapus apa pun di luar objek bertag `step8` di layer barunya.\n\nUntuk menjalankannya saya butuh dua hal:\n1. Daftar massa dari step 7 (footprint, tinggi, z dasar), nama layer Site/GSB, dan apakah GSB 6 m sudah digambar.\n2. Hubungkan Rhino MCP. Setelah itu saya jalankan langsung, lalu ambil margin dan satu capture."
+              },
+              {
+                "name": "g4",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "MCP Rhino tidak terhubung, jadi saya tidak bisa membangun atau mengukur apa pun. Script di bawah **belum dijalankan** dan hasilnya belum terverifikasi.\n\nSelain itu, nilai dari step 1–7 tidak ada di sesi ini. Folder kerja kosong, jadi dimensi massa, nama layer, dan datum tidak saya ketahui. Saya tidak menebaknya. Semua nilai itu ada di blok `INPUT`, tinggal diisi.\n\n**Where to run:** Rhino 8 Script Editor (Python 3), atau lewat `run_python` begitu MCP tersambung.\n**Python runtime:** CPython 3 (`#! python3`).\n**Inputs:** layer batas tapak (`SITE_LAYER`), layer GSB bila sudah ada (`GSB_LAYER`), daftar massa (footprint persegi + tinggi), dan setback 6 m.\n**Output:** satu baris `print` berisi margin minimum tiap massa (atap dan dinding) terhadap GSB, KDB, serta PASS/FAIL.\n\n```python\n#! python3\nimport Rhino, Rhino.Geometry as RG\nimport scriptcontext as sc\nfrom datetime import date\n\ndoc = sc.doc  # di live MCP: doc = __rhino_doc__\n\n# ---------- INPUT (isi dari step 1-7) ----------\nSITE_LAYER = \"Site::Batas\"      # kurva tertutup batas tapak\nGSB_LAYER  = \"Site::GSB\"        # kosongkan \"\" jika GSB belum ada -> dibuat dari offset\nSETBACK    = 6.0                # m\nOVERHANG   = 0.0                # m, tepi atap melewati dinding\nMASSES = [                      # (nama, x_min, y_min, lebar_x, lebar_y, z_dasar, tinggi)\n    # (\"Massa_A\", 0.0, 0.0, 20.0, 12.0, 0.0, 9.0),\n]\n# -----------------------------------------------\ntol = doc.ModelAbsoluteTolerance\nout = []\n\ndef closed_curves(layer_name):\n    idx = doc.Layers.FindByFullPath(layer_name, -1)\n    if idx < 0: return []\n    s = Rhino.DocObjects.ObjectEnumeratorSettings()\n    s.LayerIndexFilter = idx; s.HiddenObjects = True\n    return [o.Geometry for o in doc.Objects.GetObjectList(s)\n            if isinstance(o.Geometry, RG.Curve) and o.Geometry.IsClosed]\n\ndef flat(c):\n    d = c.DuplicateCurve()\n    d.Translate(0, 0, -d.PointAtStart.Z)\n    return d\n\ntry:\n    if not MASSES:\n        raise ValueError(\"MASSES kosong: isi dari step 7\")\n    site = closed_curves(SITE_LAYER)\n    if len(site) != 1:\n        raise ValueError(f\"Site: {len(site)} kurva tertutup di {SITE_LAYER}, butuh tepat 1\")\n    site = flat(site[0])\n    site_area = RG.AreaMassProperties.Compute(site).Area\n\n    gsb = closed_curves(GSB_LAYER) if GSB_LAYER else []\n    if len(gsb) == 1:\n        gsb = flat(gsb[0]); src = \"layer\"\n    else:\n        if GSB_LAYER and len(gsb) > 1:\n            raise ValueError(\"Lebih dari 1 kandidat GSB, konfirmasi ke pemilik\")\n        res = site.Offset(RG.Plane.WorldXY, -SETBACK, tol, RG.CurveOffsetCornerStyle.Sharp)\n        if not res or len(res) != 1:\n            raise ValueError(\"Offset GSB gagal / terpecah\")\n        gsb = res[0]; src = \"offset\"\n        # pastikan offset ke dalam\n        if gsb.Contains(site.PointAtStart, RG.Plane.WorldXY, tol) == RG.PointContainment.Inside:\n            res = site.Offset(RG.Plane.WorldXY, SETBACK, tol, RG.CurveOffsetCornerStyle.Sharp)\n            gsb = res[0]\n\n    def margin(x, y):\n        P = RG.Point3d(x, y, 0)\n        ok, t = gsb.ClosestPoint(P)\n        d = P.DistanceTo(gsb.PointAt(t))\n        inside = gsb.Contains(P, RG.Plane.WorldXY, tol) == RG.PointContainment.Inside\n        return d if inside else -d\n\n    # layer baru bertanggal, idempotent\n    lname = f\"Massa::{date.today().isoformat()}_step8\"\n    li = doc.Layers.FindByFullPath(lname, -1)\n    if li < 0:\n        li = doc.Layers.Add(lname, System.Drawing.Color.SteelBlue) if False else doc.Layers.Add()\n        lay = doc.Layers[li]; lay.Name = lname\n        doc.Layers.Modify(lay, li, True)\n    # hapus hanya objek step8 hasil run sebelumnya (tag) agar retry tidak menggandakan\n    s = Rhino.DocObjects.ObjectEnumeratorSettings(); s.LayerIndexFilter = li; s.HiddenObjects = True\n    for o in list(doc.Objects.GetObjectList(s)):\n        if o.Attributes.GetUserString(\"tag\") == \"step8\":\n            doc.Objects.Delete(o, True)\n\n    total_fp = 0.0\n    for (n, x0, y0, w, d, z0, h) in MASSES:\n        box = RG.Box(RG.Plane(RG.Point3d(x0, y0, z0), RG.Vector3d.XAxis, RG.Vector3d.YAxis),\n                     RG.Interval(0, w), RG.Interval(0, d), RG.Interval(0, h)).ToBrep()\n        at = Rhino.DocObjects.ObjectAttributes()\n        at.LayerIndex = li; at.Name = n; at.SetUserString(\"tag\", \"step8\")\n        doc.Objects.AddBrep(box, at)\n        total_fp += w * d\n        # perimeter atap (dinding + overhang), sampel tiap 0.5 m\n        a, b, c, e = x0 - OVERHANG, y0 - OVERHANG, x0 + w + OVERHANG, y0 + d + OVERHANG\n        pr = RG.Polyline([RG.Point3d(a,b,0), RG.Point3d(c,b,0), RG.Point3d(c,e,0),\n                          RG.Point3d(a,e,0), RG.Point3d(a,b,0)]).ToNurbsCurve()\n        n_s = max(int(pr.GetLength() / 0.5), 8)\n        ts = pr.DivideByCount(n_s, True)\n        m_roof = min(margin(pr.PointAt(t).X, pr.PointAt(t).Y) for t in ts)\n        out.append((n, round(m_roof, 3), \"PASS\" if m_roof >= 0 else \"FAIL\"))\n\n    doc.Views.Redraw()\n    out.append((\"KDB\", round(total_fp / site_area, 3), \"GSB_src=\" + src))\nexcept Exception as ex:\n    out.append((\"ERR\", str(ex)[:120]))\nprint(out)\n```\n\nCatatan:\n- Margin ≥ 0 berarti lolos. Batas yang disarankan adalah ≥ 0,5 m di tepi atap.\n- Massa yang diputar jangan dites lewat bbox, tetapi lewat hull atau persegi pada bidangnya sendiri. Script ini mengasumsikan massa sejajar sumbu.\n- Jika ada yang FAIL, geser massa sepanjang normal ke dalam dari sisi yang melanggar. Jangan kecilkan setback. Sebelum menggeser, cek ramp, plaza, dan label yang terikat ke massa itu.\n- Script tidak menyimpan file dan tidak menghapus apa pun di luar objek bertag `step8` di layer barunya.\n\nUntuk menjalankannya saya butuh dua hal:\n1. Daftar massa dari step 7 (footprint, tinggi, z dasar), nama layer Site/GSB, dan apakah GSB 6 m sudah digambar.\n2. Hubungkan Rhino MCP. Setelah itu saya jalankan langsung, lalu ambil margin dan satu capture."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.875,
+        "passRate": 0.5
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.875,
+    "overallPassRate": 0.5
+  }
+}

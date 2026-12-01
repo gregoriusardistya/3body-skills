@@ -1,0 +1,8 @@
+[
+  {"name": "arcgis_bridge.py", "kind": "library", "purpose": "Bridge Earth Engine / geemap with ArcGIS Pro (needs arcpy)", "example": "from arcgis_bridge import initialize_gee"},
+  {"name": "gee_toolkit.py", "kind": "library", "purpose": "Earth Engine helpers: cloud masks, indices, exports", "example": "from gee_toolkit import mask_s2_clouds, compute_indices_s2"},
+  {"name": "geeflow_toolkit.py", "kind": "cli", "purpose": "GEEFlow dataset wrappers (geeflow_env); run directly to list functions; also importable", "example": "python geeflow_toolkit.py"},
+  {"name": "open_urban.py", "kind": "cli", "purpose": "Fetch open urban data for a bounding box (needs GDAL)", "example": "python open_urban.py --bbox W S E N --out DATA_DIR"},
+  {"name": "opengeos_toolkit.py", "kind": "library", "purpose": "samgeo, leafmap and geoai workflow helpers", "example": "from opengeos_toolkit import make_leafmap"},
+  {"name": "urban_rings.py", "kind": "cli", "purpose": "Distance-ring site metrics from open_urban output (needs geopandas)", "example": "python urban_rings.py --site FILE --data DATA_DIR --out OUT.gpkg"}
+]

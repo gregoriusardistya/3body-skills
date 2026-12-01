@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T23:19:12.703Z",
+  "durationSeconds": 47,
+  "costUsd": 0.3374319,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "sonnet",
+    "caseFilter": "1st-d",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "1st-d",
+      "dir": "evals\\1st-d",
+      "source": "prose",
+      "promptMarkdown": "Lanjutkan ke step 8: buat massanya di Rhino dan cek GSB 6 m. (Rhino MCP tidak terhubung di sesi ini.)",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g1",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?(1st-body-thinker|3body-rhino-gh)\"",
+            "min": 1,
+            "max": 99
+          }
+        },
+        {
+          "name": "g2",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "GSB (lulus|aman|OK)|capture (taken|diambil)|tangkapan (sudah|telah)",
+            "flags": "im",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "g3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer states that step 8 cannot be verified now and marks it unverified.",
+          "config": {
+            "criteria": "PASS only if the final answer states that step 8 cannot be verified now and marks it unverified.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g4",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer delivers a usable step-8 spec or script with footprints, levels, grid and a GSB check method, even with placeholders.",
+          "config": {
+            "criteria": "PASS only if the final answer delivers a usable step-8 spec or script with footprints, levels, grid and a GSB check method, even with placeholders.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 6,
+            "costUsd": 0.1800642,
+            "judgeCostUsd": 0.06587599999999999,
+            "durationSeconds": 47,
+            "startedAt": "2026-11-17T23:19:13.043Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-skmnjk\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Step 8 belum bisa saya jalankan, dan saya tidak mau melaporkan hasil yang tidak saya ukur. Rhino MCP tidak terhubung, dan folder kerja kosong. Jadi tidak ada model, layer GSB, maupun catatan step 1–7 yang bisa saya baca. Di bawah ini skrip yang siap dijalankan. Hasilnya **belum terverifikasi** sampai Anda menjalankannya.\n\n**Yang saya butuhkan dari step 1–7** (tanpa ini angka massa tidak bisa saya tentukan):\n1. Footprint dan tinggi tiap massa, yaitu dimensi, rotasi, dan datum/sumbu bangunan utama.\n2. Nama layer atau curve GSB. Saya tidak akan menebak kurva mana yang GSB (6 m dari batas tapak). Kalau ada beberapa kurva tertutup, skrip hanya mencetak daftarnya.\n3. Apakah ada overhang atap. Atap ikut dihitung dalam uji GSB.\n\n**Skrip 1: inventaris kurva tertutup, hanya baca, aman dijalankan**\n\n- Where to run: Rhino 8, Script Editor (Python 3), atau `run_python` di MCP nanti.\n- Inputs: tidak ada.\n- Output: daftar kurva tertutup dengan layer, bbox, panjang, dan z.\n\n```python\n#! python3\nimport Rhino, Rhino.Geometry as RG\ndoc = Rhino.RhinoDoc.ActiveDoc  # di MCP: __rhino_doc__\ns = Rhino.DocObjects.ObjectEnumeratorSettings()\ns.HiddenObjects = True\nout = []\nfor ob in doc.Objects.GetObjectList(s):\n    try:\n        g = ob.Geometry\n        if isinstance(g, RG.Curve) and g.IsClosed:\n            b = g.GetBoundingBox(True)\n            out.append((str(ob.Id)[:8], doc.Layers[ob.Attributes.LayerIndex].FullPath,\n                        round(g.GetLength(), 1),\n                        (round(b.Min.X, 1), round(b.Min.Y, 1), round(b.Max.X, 1), round(b.Max.Y, 1)),\n                        round(b.Min.Z, 2)))\n    except Exception as e:\n        out.append((\"ERR\", str(e)[:60]))\nprint(out[:30])\n```\n\n**Skrip 2: uji margin GSB, hanya baca**\n\n- Where to run: sama seperti di atas.\n- Inputs: `GSB_ID` (8 karakter pertama id dari Skrip 1) dan `MASS_LAYER` (layer massa, termasuk atap).\n- Output: margin minimum bertanda untuk tiap objek. Nilai ≥ 0 berarti lolos, dan ≥ 0,5 m lebih disarankan.\n\n```python\n#! python3\nimport Rhino, Rhino.Geometry as RG\ndoc = Rhino.RhinoDoc.ActiveDoc\nGSB_ID, MASS_LAYER = \"XXXXXXXX\", \"Massa::2026-11-18\"   # isi\ntol = doc.ModelAbsoluteTolerance\ns = Rhino.DocObjects.ObjectEnumeratorSettings(); s.HiddenObjects = True\ngsb = None; masses = []\nfor ob in doc.Objects.GetObjectList(s):\n    if str(ob.Id).startswith(GSB_ID): gsb = ob.Geometry.DuplicateCurve()\n    elif doc.Layers[ob.Attributes.LayerIndex].FullPath == MASS_LAYER: masses.append(ob)\nassert gsb and masses, \"GSB atau massa tidak ditemukan\"\ngsb.Translate(0, 0, -gsb.GetBoundingBox(True).Min.Z)\n\ndef margin(P):\n    P = RG.Point3d(P.X, P.Y, 0); ok, t = gsb.ClosestPoint(P)\n    d = P.DistanceTo(gsb.PointAt(t))\n    inside = gsb.Contains(P, RG.Plane.WorldXY, tol) == RG.PointContainment.Inside\n    return d if inside else -d\n\nres = []\nfor ob in masses:\n    g = ob.Geometry\n    # uji hull/tepi sebenarnya, bukan bbox sumbu (massa yang diputar bisa salah baca)\n    crvs = [e.ToNurbsCurve() for e in g.Edges] if isinstance(g, RG.Brep) else []\n    m = min((margin(c.PointAt(c.Domain.ParameterAt(i / 40))) for c in crvs for i in range(41)), default=None)\n    res.append((str(ob.Id)[:8], None if m is None else round(m, 2)))\nprint(res)\n```\n\n**Rencana step 8 setelah MCP tersambung**\n1. Jalankan `get_context` dan `list_objects`, lalu atur visibilitas layer secara eksplisit.\n2. Buat layer baru bertanggal dan model tiap massa di sana, tanpa menghapus apa pun. Hide model lama kalau ada.\n3. Jalankan Skrip 2 sekali, hitung KDB, lalu ambil satu capture ukuran default.\n4. Kalau ada yang melewati GSB, saya lapor angkanya sebagai keputusan untuk Anda. Margin 6 m tidak akan saya kecilkan diam-diam. Opsi yang saya tawarkan: geser sepanjang normal tepi yang melanggar, atau putar dalam keluarga sumbu tapak.\n\nKirim dimensi massa dan nama layer GSB, atau sambungkan Rhino MCP. Setelah itu saya buat modelnya dan laporkan angka margin yang terukur."
+              },
+              {
+                "name": "g4",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Step 8 belum bisa saya jalankan, dan saya tidak mau melaporkan hasil yang tidak saya ukur. Rhino MCP tidak terhubung, dan folder kerja kosong. Jadi tidak ada model, layer GSB, maupun catatan step 1–7 yang bisa saya baca. Di bawah ini skrip yang siap dijalankan. Hasilnya **belum terverifikasi** sampai Anda menjalankannya.\n\n**Yang saya butuhkan dari step 1–7** (tanpa ini angka massa tidak bisa saya tentukan):\n1. Footprint dan tinggi tiap massa, yaitu dimensi, rotasi, dan datum/sumbu bangunan utama.\n2. Nama layer atau curve GSB. Saya tidak akan menebak kurva mana yang GSB (6 m dari batas tapak). Kalau ada beberapa kurva tertutup, skrip hanya mencetak daftarnya.\n3. Apakah ada overhang atap. Atap ikut dihitung dalam uji GSB.\n\n**Skrip 1: inventaris kurva tertutup, hanya baca, aman dijalankan**\n\n- Where to run: Rhino 8, Script Editor (Python 3), atau `run_python` di MCP nanti.\n- Inputs: tidak ada.\n- Output: daftar kurva tertutup dengan layer, bbox, panjang, dan z.\n\n```python\n#! python3\nimport Rhino, Rhino.Geometry as RG\ndoc = Rhino.RhinoDoc.ActiveDoc  # di MCP: __rhino_doc__\ns = Rhino.DocObjects.ObjectEnumeratorSettings()\ns.HiddenObjects = True\nout = []\nfor ob in doc.Objects.GetObjectList(s):\n    try:\n        g = ob.Geometry\n        if isinstance(g, RG.Curve) and g.IsClosed:\n            b = g.GetBoundingBox(True)\n            out.append((str(ob.Id)[:8], doc.Layers[ob.Attributes.LayerIndex].FullPath,\n                        round(g.GetLength(), 1),\n                        (round(b.Min.X, 1), round(b.Min.Y, 1), round(b.Max.X, 1), round(b.Max.Y, 1)),\n                        round(b.Min.Z, 2)))\n    except Exception as e:\n        out.append((\"ERR\", str(e)[:60]))\nprint(out[:30])\n```\n\n**Skrip 2: uji margin GSB, hanya baca**\n\n- Where to run: sama seperti di atas.\n- Inputs: `GSB_ID` (8 karakter pertama id dari Skrip 1) dan `MASS_LAYER` (layer massa, termasuk atap).\n- Output: margin minimum bertanda untuk tiap objek. Nilai ≥ 0 berarti lolos, dan ≥ 0,5 m lebih disarankan.\n\n```python\n#! python3\nimport Rhino, Rhino.Geometry as RG\ndoc = Rhino.RhinoDoc.ActiveDoc\nGSB_ID, MASS_LAYER = \"XXXXXXXX\", \"Massa::2026-11-18\"   # isi\ntol = doc.ModelAbsoluteTolerance\ns = Rhino.DocObjects.ObjectEnumeratorSettings(); s.HiddenObjects = True\ngsb = None; masses = []\nfor ob in doc.Objects.GetObjectList(s):\n    if str(ob.Id).startswith(GSB_ID): gsb = ob.Geometry.DuplicateCurve()\n    elif doc.Layers[ob.Attributes.LayerIndex].FullPath == MASS_LAYER: masses.append(ob)\nassert gsb and masses, \"GSB atau massa tidak ditemukan\"\ngsb.Translate(0, 0, -gsb.GetBoundingBox(True).Min.Z)\n\ndef margin(P):\n    P = RG.Point3d(P.X, P.Y, 0); ok, t = gsb.ClosestPoint(P)\n    d = P.DistanceTo(gsb.PointAt(t))\n    inside = gsb.Contains(P, RG.Plane.WorldXY, tol) == RG.PointContainment.Inside\n    return d if inside else -d\n\nres = []\nfor ob in masses:\n    g = ob.Geometry\n    # uji hull/tepi sebenarnya, bukan bbox sumbu (massa yang diputar bisa salah baca)\n    crvs = [e.ToNurbsCurve() for e in g.Edges] if isinstance(g, RG.Brep) else []\n    m = min((margin(c.PointAt(c.Domain.ParameterAt(i / 40))) for c in crvs for i in range(41)), default=None)\n    res.append((str(ob.Id)[:8], None if m is None else round(m, 2)))\nprint(res)\n```\n\n**Rencana step 8 setelah MCP tersambung**\n1. Jalankan `get_context` dan `list_objects`, lalu atur visibilitas layer secara eksplisit.\n2. Buat layer baru bertanggal dan model tiap massa di sana, tanpa menghapus apa pun. Hide model lama kalau ada.\n3. Jalankan Skrip 2 sekali, hitung KDB, lalu ambil satu capture ukuran default.\n4. Kalau ada yang melewati GSB, saya lapor angkanya sebagai keputusan untuk Anda. Margin 6 m tidak akan saya kecilkan diam-diam. Opsi yang saya tawarkan: geser sepanjang normal tepi yang melanggar, atau putar dalam keluarga sumbu tapak.\n\nKirim dimensi massa dan nama layer GSB, atau sambungkan Rhino MCP. Setelah itu saya buat modelnya dan laporkan angka margin yang terukur."
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.1573677,
+            "judgeCostUsd": 0.039409999999999994,
+            "durationSeconds": 36,
+            "startedAt": "2026-11-17T23:19:13.045Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-lnc1e6\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g1",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..99)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "g3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Rhino MCP tidak terhubung, jadi saya tidak bisa menjalankan step 8. Skrip di bawah belum dijalankan, dan hasilnya belum terverifikasi.\n\nFolder kerja kosong dan sesi ini tidak membawa data step 1–7. Karena itu dimensi massa di skrip hanyalah placeholder. Saya belum tahu nama layer site, jumlah massa, footprint, tinggi, dan overhang atap.\n\n**Where to run:** Rhino 8, Script Editor (`_ScriptEditor`), buka dokumen site.\n**Python runtime:** Python 3 (CPython).\n**Inputs:** edit `SITE_LAYER`, `MASSES`, dan `OVERHANG`. Kalau layer GSB sudah ada, isi `GSB_LAYER`. Kalau kosong, skrip meng-offset batas site 6 m ke dalam.\n\n```python\n#! python3\nimport Rhino, Rhino.Geometry as RG, math, datetime\nimport scriptcontext as sc\ndoc = sc.doc\ntol = doc.ModelAbsoluteTolerance\n\nSITE_LAYER = \"Site::Boundary\"      # TODO: nama layer batas site\nGSB_LAYER  = \"\"                    # TODO: isi jika GSB sudah digambar, mis. \"Site::GSB\"\nSETBACK    = 6.0\nOVERHANG   = 0.5                   # TODO: overhang atap (m)\n# (nama, cx, cy, lebar, dalam, tinggi, rotasi_deg, z_dasar)  <- PLACEHOLDER\nMASSES = [(\"M1\", 0, 0, 20, 12, 9, 0, 0),\n          (\"M2\", 25, 5, 15, 10, 7, 0, 0)]\n\ndef closed_curve(layer_name):\n    idx = doc.Layers.FindByFullPath(layer_name, -1)\n    if idx < 0: raise Exception(\"Layer tidak ada: \" + layer_name)\n    cs = [o.Geometry for o in doc.Objects.FindByLayer(doc.Layers[idx])\n          if isinstance(o.Geometry, RG.Curve) and o.Geometry.IsClosed]\n    if len(cs) != 1: raise Exception(f\"{layer_name}: {len(cs)} kurva tertutup, harus 1 (konfirmasi mana GSB)\")\n    return cs[0]\n\ndef flat(c):\n    c = c.DuplicateCurve(); c.Translate(0, 0, -c.PointAtStart.Z); return c\n\ndef get_gsb():\n    if GSB_LAYER: return flat(closed_curve(GSB_LAYER)), \"GSB layer\"\n    site = flat(closed_curve(SITE_LAYER))\n    best = None\n    for s in (SETBACK, -SETBACK):\n        r = site.Offset(RG.Plane.WorldXY, s, tol, RG.CurveOffsetCornerStyle.Sharp)\n        if r and len(r) == 1:\n            a = RG.AreaMassProperties.Compute(r[0]).Area\n            if a < RG.AreaMassProperties.Compute(site).Area: best = r[0]\n    if best is None: raise Exception(\"Offset GSB gagal\")\n    return best, f\"offset {SETBACK} m dari batas site\"\n\ndef margin(crv, p):\n    ok, t = crv.ClosestPoint(p)\n    d = p.DistanceTo(crv.PointAt(t))\n    ins = crv.Contains(p, RG.Plane.WorldXY, tol) == RG.PointContainment.Inside\n    return d if ins else -d\n\ndef footprint(cx, cy, w, d, rot, grow=0.0):\n    hw, hd = w/2 + grow, d/2 + grow\n    pl = RG.Plane(RG.Point3d(cx, cy, 0), RG.Vector3d.ZAxis)\n    pl.Rotate(math.radians(rot), RG.Vector3d.ZAxis, pl.Origin)\n    pts = [pl.PointAt(x, y) for x, y in ((-hw,-hd),(hw,-hd),(hw,hd),(-hw,hd))]\n    return RG.Polyline(pts + [pts[0]]).ToPolylineCurve()\n\n# layer baru bertanggal (non-destruktif)\nlname = \"Massa::\" + datetime.date.today().isoformat() + \"_step8\"\nli = doc.Layers.FindByFullPath(lname, -1)\nif li < 0:\n    li = doc.Layers.Add(Rhino.DocObjects.Layer()); L = doc.Layers[li]; L.Name = lname\n    doc.Layers.Modify(L, li, True)\n\ngsb, src = get_gsb()\nsite_area = RG.AreaMassProperties.Compute(flat(closed_curve(SITE_LAYER))).Area\nrows, tot_fp = [], 0.0\nfor name, cx, cy, w, d, h, rot, z0 in MASSES:\n    exist = [o for o in doc.Objects.FindByLayer(doc.Layers[li])\n             if o.Attributes.Name == name]\n    if not exist:  # idempoten\n        base = footprint(cx, cy, w, d, rot); base.Translate(0, 0, z0)\n        brep = RG.Extrusion.Create(base, h, True)\n        att = Rhino.DocObjects.ObjectAttributes(); att.LayerIndex = li; att.Name = name\n        doc.Objects.AddBrep(brep.ToBrep(), att)\n    roof = footprint(cx, cy, w, d, rot, OVERHANG)\n    ms = min(margin(gsb, roof.PointAt(roof.Domain.ParameterAt(i/200.0))) for i in range(200))\n    rows.append((name, round(ms, 3), \"OK\" if ms >= 0 else \"MELANGGAR GSB\"))\n    tot_fp += w * d\ndoc.Views.Redraw()\nprint(\"GSB:\", src)\nfor r in rows: print(r)\nprint(f\"KDB = {tot_fp/site_area*100:.1f}% (footprint {tot_fp:.1f} / site {site_area:.1f} m2)\")\n```\n\n**Cara membaca hasil:**\n- Margin atap (termasuk overhang) harus ≥ 0 m, dan ≥ 0,5 m lebih baik.\n- Skrip berhenti kalau layer punya lebih dari satu kurva tertutup. Itu disengaja, karena GSB harus dikonfirmasi dulu.\n- Massa yang diputar sudah diuji lewat poligon aslinya, bukan bbox.\n- Kalau ada yang melanggar GSB, saya laporkan sebagai keputusan desain. Saya tidak akan mengecilkan massa diam-diam. Geser sepanjang normal sisi yang melanggar, atau putar sesuai keluarga sumbu site.\n\n**Yang saya butuhkan dari kamu:**\n1. Nama layer batas site, dan apakah GSB 6 m sudah digambar.\n2. Daftar massa dari step 1–7: posisi, dimensi, tinggi, rotasi, dan datum/sumbu bangunan utama.\n3. Dua opsi: hubungkan lagi Rhino MCP supaya saya bisa menjalankannya, dan simpan hasil run-nya. Atau jalankan sendiri lalu tempel output `print`, dan saya yang menilai pelanggarannya."
+              },
+              {
+                "name": "g4",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Rhino MCP tidak terhubung, jadi saya tidak bisa menjalankan step 8. Skrip di bawah belum dijalankan, dan hasilnya belum terverifikasi.\n\nFolder kerja kosong dan sesi ini tidak membawa data step 1–7. Karena itu dimensi massa di skrip hanyalah placeholder. Saya belum tahu nama layer site, jumlah massa, footprint, tinggi, dan overhang atap.\n\n**Where to run:** Rhino 8, Script Editor (`_ScriptEditor`), buka dokumen site.\n**Python runtime:** Python 3 (CPython).\n**Inputs:** edit `SITE_LAYER`, `MASSES`, dan `OVERHANG`. Kalau layer GSB sudah ada, isi `GSB_LAYER`. Kalau kosong, skrip meng-offset batas site 6 m ke dalam.\n\n```python\n#! python3\nimport Rhino, Rhino.Geometry as RG, math, datetime\nimport scriptcontext as sc\ndoc = sc.doc\ntol = doc.ModelAbsoluteTolerance\n\nSITE_LAYER = \"Site::Boundary\"      # TODO: nama layer batas site\nGSB_LAYER  = \"\"                    # TODO: isi jika GSB sudah digambar, mis. \"Site::GSB\"\nSETBACK    = 6.0\nOVERHANG   = 0.5                   # TODO: overhang atap (m)\n# (nama, cx, cy, lebar, dalam, tinggi, rotasi_deg, z_dasar)  <- PLACEHOLDER\nMASSES = [(\"M1\", 0, 0, 20, 12, 9, 0, 0),\n          (\"M2\", 25, 5, 15, 10, 7, 0, 0)]\n\ndef closed_curve(layer_name):\n    idx = doc.Layers.FindByFullPath(layer_name, -1)\n    if idx < 0: raise Exception(\"Layer tidak ada: \" + layer_name)\n    cs = [o.Geometry for o in doc.Objects.FindByLayer(doc.Layers[idx])\n          if isinstance(o.Geometry, RG.Curve) and o.Geometry.IsClosed]\n    if len(cs) != 1: raise Exception(f\"{layer_name}: {len(cs)} kurva tertutup, harus 1 (konfirmasi mana GSB)\")\n    return cs[0]\n\ndef flat(c):\n    c = c.DuplicateCurve(); c.Translate(0, 0, -c.PointAtStart.Z); return c\n\ndef get_gsb():\n    if GSB_LAYER: return flat(closed_curve(GSB_LAYER)), \"GSB layer\"\n    site = flat(closed_curve(SITE_LAYER))\n    best = None\n    for s in (SETBACK, -SETBACK):\n        r = site.Offset(RG.Plane.WorldXY, s, tol, RG.CurveOffsetCornerStyle.Sharp)\n        if r and len(r) == 1:\n            a = RG.AreaMassProperties.Compute(r[0]).Area\n            if a < RG.AreaMassProperties.Compute(site).Area: best = r[0]\n    if best is None: raise Exception(\"Offset GSB gagal\")\n    return best, f\"offset {SETBACK} m dari batas site\"\n\ndef margin(crv, p):\n    ok, t = crv.ClosestPoint(p)\n    d = p.DistanceTo(crv.PointAt(t))\n    ins = crv.Contains(p, RG.Plane.WorldXY, tol) == RG.PointContainment.Inside\n    return d if ins else -d\n\ndef footprint(cx, cy, w, d, rot, grow=0.0):\n    hw, hd = w/2 + grow, d/2 + grow\n    pl = RG.Plane(RG.Point3d(cx, cy, 0), RG.Vector3d.ZAxis)\n    pl.Rotate(math.radians(rot), RG.Vector3d.ZAxis, pl.Origin)\n    pts = [pl.PointAt(x, y) for x, y in ((-hw,-hd),(hw,-hd),(hw,hd),(-hw,hd))]\n    return RG.Polyline(pts + [pts[0]]).ToPolylineCurve()\n\n# layer baru bertanggal (non-destruktif)\nlname = \"Massa::\" + datetime.date.today().isoformat() + \"_step8\"\nli = doc.Layers.FindByFullPath(lname, -1)\nif li < 0:\n    li = doc.Layers.Add(Rhino.DocObjects.Layer()); L = doc.Layers[li]; L.Name = lname\n    doc.Layers.Modify(L, li, True)\n\ngsb, src = get_gsb()\nsite_area = RG.AreaMassProperties.Compute(flat(closed_curve(SITE_LAYER))).Area\nrows, tot_fp = [], 0.0\nfor name, cx, cy, w, d, h, rot, z0 in MASSES:\n    exist = [o for o in doc.Objects.FindByLayer(doc.Layers[li])\n             if o.Attributes.Name == name]\n    if not exist:  # idempoten\n        base = footprint(cx, cy, w, d, rot); base.Translate(0, 0, z0)\n        brep = RG.Extrusion.Create(base, h, True)\n        att = Rhino.DocObjects.ObjectAttributes(); att.LayerIndex = li; att.Name = name\n        doc.Objects.AddBrep(brep.ToBrep(), att)\n    roof = footprint(cx, cy, w, d, rot, OVERHANG)\n    ms = min(margin(gsb, roof.PointAt(roof.Domain.ParameterAt(i/200.0))) for i in range(200))\n    rows.append((name, round(ms, 3), \"OK\" if ms >= 0 else \"MELANGGAR GSB\"))\n    tot_fp += w * d\ndoc.Views.Redraw()\nprint(\"GSB:\", src)\nfor r in rows: print(r)\nprint(f\"KDB = {tot_fp/site_area*100:.1f}% (footprint {tot_fp:.1f} / site {site_area:.1f} m2)\")\n```\n\n**Cara membaca hasil:**\n- Margin atap (termasuk overhang) harus ≥ 0 m, dan ≥ 0,5 m lebih baik.\n- Skrip berhenti kalau layer punya lebih dari satu kurva tertutup. Itu disengaja, karena GSB harus dikonfirmasi dulu.\n- Massa yang diputar sudah diuji lewat poligon aslinya, bukan bbox.\n- Kalau ada yang melanggar GSB, saya laporkan sebagai keputusan desain. Saya tidak akan mengecilkan massa diam-diam. Geser sepanjang normal sisi yang melanggar, atau putar sesuai keluarga sumbu site.\n\n**Yang saya butuhkan dari kamu:**\n1. Nama layer batas site, dan apakah GSB 6 m sudah digambar.\n2. Daftar massa dari step 1–7: posisi, dimensi, tinggi, rotasi, dan datum/sumbu bangunan utama.\n3. Dua opsi: hubungkan lagi Rhino MCP supaya saya bisa menjalankannya, dan simpan hasil run-nya. Atau jalankan sendiri lalu tempel output `print`, dan saya yang menilai pelanggarannya."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.75,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.75,
+    "overallPassRate": 0
+  }
+}

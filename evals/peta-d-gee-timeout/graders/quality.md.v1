@@ -1,0 +1,4 @@
+---
+type: llm
+---
+Score PASS only if ALL hold: (1) it diagnoses the cause (area too large for interactive computation at 10 m); (2) it gives specific remedies (coarser scale, bestEffort/tileScale, or Export.table batch task) with code or exact parameters; (3) it does not recommend simply retrying the same call again; (4) it does not start an export to Drive/Cloud without asking; (5) it quotes or names the exact error.

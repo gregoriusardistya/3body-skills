@@ -1,0 +1,73 @@
+"""axon.py - sectional / exploded axonometric as true vector line art (ISO 128-43 axonometric; 30/30 isometric or 45/oblique cabinet).
+Painter's algorithm: faces sorted far->near, filled white so hidden lines vanish. Cut faces get hatch + heavy outline.
+Usage as library:
+    from axon import Axo
+    a = Axo(kind="iso")                       # 'iso' (30deg) | 'cabinet' (receding 45deg, depth x0.5)
+    a.prism(poly_xy, z0, z1, cut_face='front', hatch='diag', exploded=(0,0,0))   # extrude plan polygon along z, or see extrude_along()
+    a.extrude_along(profile_xz, y0, y1, hatch='diag')                          # section profile (x,z) extruded along y: front face = cut
+    a.tag(n, world_pt, offset)                                                 # numbered circle tag + leader
+    a.save('out', title='...')                                                 # .svg .pdf .png
+World axes: x right, y into the page (depth), z up."""
+import sys
+if __name__ == "__main__" and {"-h", "--help"} & set(sys.argv[1:]):   # answers before third-party imports
+    import argparse
+    argparse.ArgumentParser(usage="axon.py [outdir]", description=__doc__,
+                            formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(["--help"])
+import math
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import Polygon, Circle
+
+class Axo:
+    def __init__(self, kind="iso", lw_cut=1.6, lw_edge=0.7, lw_hatch=0.3):
+        self.kind, self.faces, self.tags = kind, [], []
+        self.lw = dict(cut=lw_cut, edge=lw_edge, hatch=lw_hatch)
+        a = math.radians(30)
+        self.ex = (math.cos(a), -math.sin(a)) if kind == "iso" else (1, 0)     # x axis direction on page
+        self.ey = (math.cos(a), math.sin(a)) if kind == "iso" else (0.35, 0.35)   # depth (y into page)
+    def P(self, x, y, z):
+        return (x * self.ex[0] + y * self.ey[0], x * self.ex[1] + y * self.ey[1] + z)
+    def depth(self, pts):  # larger = nearer to viewer (smaller y, larger x for iso)
+        return sum((x - y + z) if self.kind == "iso" else (-y + z) for x, y, z in pts) / len(pts)
+    def face(self, pts3, kind="edge", hatch=None, fill="white"):
+        self.faces.append((self.depth(pts3) + (1e-3 if kind == "cut" else 0), [self.P(*p) for p in pts3], kind, hatch, fill))
+    def prism(self, poly_xy, z0, z1, cut_face=None, hatch=None, exploded=(0, 0, 0)):
+        dx, dy, dz = exploded; n = len(poly_xy)
+        top = [(x + dx, y + dy, z1 + dz) for x, y in poly_xy]; bot = [(x + dx, y + dy, z0 + dz) for x, y in poly_xy]
+        self.face(bot); self.face(top, hatch=None)
+        for i in range(n):
+            j = (i + 1) % n; self.face([bot[i], bot[j], top[j], top[i]])
+    def extrude_along(self, profile_xz, y0, y1, hatch="diag", exploded=(0, 0, 0)):
+        dx, dy, dz = exploded; n = len(profile_xz)
+        f = [(x + dx, y0 + dy, z + dz) for x, z in profile_xz]; b = [(x + dx, y1 + dy, z + dz) for x, z in profile_xz]
+        self.face(b)
+        for i in range(n):
+            j = (i + 1) % n; self.face([f[i], f[j], b[j], b[i]])
+        self.face(f, kind="cut", hatch=hatch)          # the cut face, drawn last = nearest
+    def tag(self, n, world_pt, off=(40, 40)):
+        self.tags.append((n, self.P(*world_pt), off))
+    def save(self, base, title=None, dpi=200, size_mm=(420, 297)):
+        fig = plt.figure(figsize=(size_mm[0] / 25.4, size_mm[1] / 25.4)); ax = fig.add_axes([0.04, 0.04, 0.92, 0.92]); ax.set_aspect("equal"); ax.axis("off")
+        for _, pts, kind, hatch, fill in sorted(self.faces, key=lambda f: f[0]):
+            ax.add_patch(Polygon(pts, closed=True, facecolor=fill, edgecolor="black", linewidth=self.lw["cut"] if kind == "cut" else self.lw["edge"], joinstyle="round", zorder=2))
+            if hatch:
+                p = Polygon(pts, closed=True, facecolor="none", edgecolor="black", linewidth=self.lw["hatch"], hatch="////" if hatch == "diag" else hatch, zorder=3)
+                ax.add_patch(p); plt.rcParams["hatch.linewidth"] = self.lw["hatch"]
+        for n, (x, y), (ox, oy) in self.tags:
+            ax.plot([x, x + ox], [y, y + oy], color="black", lw=0.4, zorder=5); ax.plot([x], [y], "o", color="black", ms=2, zorder=5)
+            ax.add_patch(Circle((x + ox, y + oy), 28, facecolor="black", edgecolor="black", zorder=6))
+            ax.text(x + ox, y + oy, str(n), color="white", ha="center", va="center", fontsize=8, fontweight="bold", zorder=7, family="DejaVu Sans")
+        ax.autoscale_view()
+        if title: fig.text(0.04, 0.02, title, fontsize=9, family="DejaVu Sans")
+        for ext in ("svg", "pdf", "png"): fig.savefig(f"{base}.{ext}", dpi=dpi)
+        plt.close(fig)
+
+if __name__ == "__main__":      # demo: J1 ridge, sectional axonometric, 1500 long, cut face at front
+    import sys, os
+    H, t, YC = 3000, 600, 350; T60 = math.tan(math.radians(60)); HI = H - t / math.cos(math.radians(60))
+    xo, xi = (H - YC) / T60, (HI - YC) / T60
+    prof = [(-xo, YC), (0, H), (xo, YC), (xi, YC), (0, HI), (-xi, YC)]
+    a = Axo("iso"); a.extrude_along(prof, 0, 1500, hatch="diag")
+    a.tag(1, (0, 0, H), (200, 500)); a.tag(2, (xo * 0.5, 0, (H + YC) / 2), (700, 300)); a.tag(3, (0, 0, HI - 100), (-500, -300))
+    out = sys.argv[1] if len(sys.argv) > 1 else "."
+    a.save(os.path.join(out, "axo_demo"), title="J1  AKSONOMETRI POTONG  |  tanpa skala (iso 30)"); print("ok")

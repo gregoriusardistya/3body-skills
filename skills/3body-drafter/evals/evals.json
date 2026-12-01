@@ -1,0 +1,73 @@
+[
+ {
+  "name": "lineweight-hierarchy",
+  "prompt": "Gambar isometri rangka atap kayu limasan 9x6 m, A1, monokrom",
+  "assertions": [
+   "export_check.py PASS",
+   "PDF has >=4 distinct stroke widths, none above 0.5 mm in the figure",
+   "silhouette heavier than member outlines heavier than grain",
+   "far members thinner than near members"
+  ]
+ },
+ {
+  "name": "same-paper-set",
+  "prompt": "Buat set gambar 4 lembar denah + 3 detail, A1",
+  "assertions": [
+   "all PDF pages same size",
+   "sheet n/N in every title block"
+  ]
+ },
+ {
+  "name": "no-collisions",
+  "prompt": "Detail joinery dengan 8 notes",
+  "assertions": [
+   "qa_text.py PASS (text/text, line/text, leader/leader, leader/text)",
+   "no text under 2.0 mm paper",
+   "no unplaced notes"
+  ]
+ },
+ {
+  "name": "embedded-text",
+  "prompt": "Export PDF editable untuk Affinity/Canva",
+  "assertions": [
+   "fonts embedded (FontFile2)",
+   "text extractable",
+   "text uses render mode 0"
+  ]
+ },
+ {
+  "name": "asks-hatch-library",
+  "prompt": "Gambar potongan dinding bata + slab beton 1:10",
+  "assertions": [
+   "intake asks which hatch library (own/core/none)",
+   "asset_lib resolves or asks, never invents",
+   "legend names every hatch"
+  ]
+ },
+ {
+  "name": "valid-pat",
+  "prompt": "Export hatch pattern file",
+  "assertions": [
+   "pat_check.py PASS",
+   "CRLF ASCII, no ';' in descriptions"
+  ]
+ },
+ {
+  "name": "break-line",
+  "prompt": "Gambar kolom kayu 250x250 terpotong (break)",
+  "assertions": [
+   "Detail.member_break used",
+   "hatch clipped at break"
+  ]
+ },
+ {
+  "name": "plan-1-50",
+  "prompt": "Denah 1:50 dengan grid dan dimensi",
+  "assertions": [
+   "grid bubbles 9 mm at line end",
+   "dimension ticks oblique",
+   "north arrow",
+   "scale bar labels do not overlap"
+  ]
+ }
+]

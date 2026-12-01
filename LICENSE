@@ -1,0 +1,10 @@
+Copyright (c) 2026 3BODY LABS. All rights reserved.
+
+This plugin (skills, agents, evals, documentation) is proprietary. No permission is
+granted to copy, modify, redistribute or sublicense it without written permission
+from the owner.
+
+Third-party material keeps its own licence. The QGIS guides under
+skills/3body-peta/references/qgis/ come from Impertio-Studio/QGIS-Claude-Skill-Package
+and are MIT licensed (Copyright (c) 2026 OpenAEC Foundation); their licence text is in
+skills/3body-peta/references/qgis/LICENSE.

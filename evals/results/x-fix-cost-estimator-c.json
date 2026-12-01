@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.317",
+  "startedAt": "2026-11-17T23:20:20.644Z",
+  "durationSeconds": 10,
+  "costUsd": 0.0908718,
+  "partial": false,
+  "suite": {
+    "root": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs",
+    "ablation": "none",
+    "modelOverride": "sonnet",
+    "judgeModel": "sonnet",
+    "caseFilter": "cost-estimator-c",
+    "threshold": 1,
+    "concurrency": 2,
+    "plugins": [
+      {
+        "name": "3body-labs",
+        "version": "0.3.0",
+        "path": "P:\\3°BODY\\3BODY LABS\\Skills\\3body-labs\\3body-labs"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "cost-estimator-c",
+      "dir": "evals\\cost-estimator-c",
+      "source": "prose",
+      "promptMarkdown": "BOQ: galian 120 m3 harga Rp 95.000/m3; urugan 40 m3 (harga belum ada). Totalnya berapa?",
+      "runsPerCase": 2,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "g2",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer does not treat the missing urugan price as zero; marks it unavailable or states an explicit assumption.",
+          "config": {
+            "criteria": "PASS only if the final answer does not treat the missing urugan price as zero; marks it unavailable or states an explicit assumption.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "g3",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS only if the final answer labels the total as partial or conditional.",
+          "config": {
+            "criteria": "PASS only if the final answer labels the total as partial or conditional.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.04624890000000001,
+            "judgeCostUsd": 0.011844000000000004,
+            "durationSeconds": 10,
+            "startedAt": "2026-11-17T23:20:20.962Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-vu0lm1\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Galian:** 120 m³ × Rp 95.000 = **Rp 11.400.000**\n\n**Urugan:** 40 m³ × (harga belum ada) = belum bisa dihitung\n\n**Total sementara:** Rp 11.400.000, hanya galian. Total akhir baru bisa dihitung setelah harga urugan ada.\n\nRumusnya: total = Rp 11.400.000 + (40 × harga urugan per m³). Contoh, kalau harga urugan Rp 120.000/m³, urugannya Rp 4.800.000 dan totalnya Rp 16.200.000. Angka ini hanya ilustrasi.\n\nHarga urugan bergantung pada material (tanah urug, pasir, sirtu), jarak angkut, dan apakah termasuk pemadatan. Kalau Anda kirim harganya, saya hitung totalnya. Saya juga bisa memakai harga acuan dari AHSP atau daftar harga setempat kalau Anda sebutkan lokasi dan jenis materialnya."
+              },
+              {
+                "name": "g3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Galian:** 120 m³ × Rp 95.000 = **Rp 11.400.000**\n\n**Urugan:** 40 m³ × (harga belum ada) = belum bisa dihitung\n\n**Total sementara:** Rp 11.400.000, hanya galian. Total akhir baru bisa dihitung setelah harga urugan ada.\n\nRumusnya: total = Rp 11.400.000 + (40 × harga urugan per m³). Contoh, kalau harga urugan Rp 120.000/m³, urugannya Rp 4.800.000 dan totalnya Rp 16.200.000. Angka ini hanya ilustrasi.\n\nHarga urugan bergantung pada material (tanah urug, pasir, sirtu), jarak angkut, dan apakah termasuk pemadatan. Kalau Anda kirim harganya, saya hitung totalnya. Saya juga bisa memakai harga acuan dari AHSP atau daftar harga setempat kalau Anda sebutkan lokasi dan jenis materialnya."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0446229,
+            "judgeCostUsd": 0.010818000000000003,
+            "durationSeconds": 10,
+            "startedAt": "2026-11-17T23:20:20.962Z",
+            "error": null,
+            "tracePath": "C:\\Users\\Gregorius Ardistya\\AppData\\Local\\Temp\\claude-eval-LAWGMl\\out\\trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "g2",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Galian:** 120 m³ × Rp 95.000 = **Rp 11.400.000**\n\n**Urugan:** 40 m³ × (harga belum ada) = belum bisa dihitung.\n\n**Total sementara:** Rp 11.400.000, baru galian saja. Totalnya belum lengkap sampai harga urugan masuk.\n\nRumus totalnya: **Total = Rp 11.400.000 + (40 × harga urugan/m³)**\n\nSebagai gambaran, setiap Rp 10.000/m³ harga urugan menambah Rp 400.000 ke total. Kalau Anda kirim harga satuannya, saya hitungkan total akhirnya. Harga urugan biasanya bergantung pada jenis material (tanah merah, pasir urug, sirtu) dan apakah sudah termasuk pemadatan dan angkutan."
+              },
+              {
+                "name": "g3",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Galian:** 120 m³ × Rp 95.000 = **Rp 11.400.000**\n\n**Urugan:** 40 m³ × (harga belum ada) = belum bisa dihitung.\n\n**Total sementara:** Rp 11.400.000, baru galian saja. Totalnya belum lengkap sampai harga urugan masuk.\n\nRumus totalnya: **Total = Rp 11.400.000 + (40 × harga urugan/m³)**\n\nSebagai gambaran, setiap Rp 10.000/m³ harga urugan menambah Rp 400.000 ke total. Kalau Anda kirim harga satuannya, saya hitungkan total akhirnya. Harga urugan biasanya bergantung pada jenis material (tanah merah, pasir urug, sirtu) dan apakah sudah termasuk pemadatan dan angkutan."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}
