@@ -241,10 +241,13 @@ class RhinoDraw(docstd.RhinoPort):
         att = rh.DocObjects.ObjectAttributes()
         att.LayerIndex = self._layer(docstd.ROOT + "::ANNO").Index
         att.Space, att.ViewportId = rh.DocObjects.ActiveSpace.PageSpace, page.MainViewport.Id
-        text = g.TextEntity()
-        text.Plane = g.Plane(g.Point3d(x0, y0 - 8 * mm, 0), g.Vector3d.ZAxis)
-        text.PlainText, text.TextHeight, text.DimensionScale = sheet["label"], 3.5 * mm, 1.0
-        self.doc.Objects.AddText(text, att)
+        if "items" in sheet:                                     # notate.py draws the title and notation
+            __import__("notate").draw(self, page, sheet, mm)
+        else:
+            text = g.TextEntity()
+            text.Plane = g.Plane(g.Point3d(x0, y0 - 8 * mm, 0), g.Vector3d.ZAxis)
+            text.PlainText, text.TextHeight, text.DimensionScale = sheet["label"], 3.5 * mm, 1.0
+            self.doc.Objects.AddText(text, att)
         if sheet["frame"]:
             a, b, c, d = [v * mm for v in sheet["frame"]]
             att.PlotWeightSource = rh.DocObjects.ObjectPlotWeightSource.PlotWeightFromObject
@@ -415,7 +418,7 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
     return {**{k: len(v) for k, v in found.items()}, "unstyled": sorted(unstyled)}
 
 
-def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None):
+def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None, compose=None):
     """Layout with one detail of 2D::<view> at an ISO 5455 scale, written as a vector PDF."""
     if frame not in ("iso5457", "office", "none"):
         raise ValueError(ASK_FRAME)
@@ -438,6 +441,8 @@ def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None):
              "detail": (left, bottom, left + size[0] / n, bottom + size[1] / n),
              "dashed": f"{docstd.VIEWS}::{view}::hidden",
              "frame_line": sheet_rules["frame_line_mm"], "label": f"{view.upper()}   1:{n}", "out": str(out)}
+    if compose:
+        compose(sheet)                          # notate.py: moves the detail and adds sheet["items"]
     port.layout(sheet)
     spec["sheet"] = {**spec.get("sheet", {}), "frame": frame}
     docstd.store_spec(port, spec)

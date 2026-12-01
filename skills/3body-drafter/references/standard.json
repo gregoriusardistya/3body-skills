@@ -203,6 +203,10 @@
   "grid_bubble_mm": 9,
   "detail_callout_mm": 11
  },
+ "notation": {
+  "level_mm": 18, "title_block_mm": 22,
+  "basis": "text heights from text_mm; levels in m to the datum; spacing office_recommended"
+ },
  "assets": {
   "manifest": "assets/library/library.json",
   "user_root": "spec field assets.root (scripts/assets_intake.py); template, textures, entourage, .pat, fonts stay in the user's folder",

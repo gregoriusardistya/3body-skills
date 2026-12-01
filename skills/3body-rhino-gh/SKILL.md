@@ -21,7 +21,7 @@ Precedence: the user's explicit instruction > project AGENTS.md > live-mcp-pract
 - Arguments are explicit and typed; no guessed object IDs. When writing tool-call schemas, use strict JSON schemas (`additionalProperties: false`, every field required unless it has a default); canonical formats: references/mcp-tool-schemas.md.
 - `doc` is `sc.doc` in GHPython/Script Editor and `__rhino_doc__` in live MCP (where `sc` is undefined).
 - Drawing models keep everything in one .3dm: run `doc_setup(doc, spec)`, then `doc_check(doc)`, from [docstd](scripts/docstd.py) (usage in its docstring; it adds layers and locks the base).
-- Section drawings come from Rhino: [drawkit](scripts/drawkit.py) (linework only; usage in its docstring), one call per step, then [pdf_dash](scripts/pdf_dash.py). Hatch patterns and the frame are the user's choice; ask when `assets.root` or `sheet.frame` is missing.
+- Section drawings come from Rhino: [drawkit](scripts/drawkit.py) (linework only; usage in its docstring), one call per step, then [pdf_dash](scripts/pdf_dash.py); [notate](scripts/notate.py) titles. Hatch patterns and the frame are the user's choice; ask when `assets.root` or `sheet.frame` is missing.
 
 ## Task routing (priority when several match: debug > teach > design > codegen > mcp-tool)
 Detect the user's level silently from vocabulary; never patronise. Ask only when the answer changes the result (Rhino version: read it from get_context when live; otherwise default to Rhino 8 / CPython 3 and state it).
