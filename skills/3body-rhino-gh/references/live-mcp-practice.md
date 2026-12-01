@@ -99,6 +99,7 @@ run_safe(lambda: {
 })
 ```
 Use `tblib` functions (`run_safe`, `guard`, `inv`, `vis`, `cap`, `supersede`, `uv`, `hull`, `margin`, `place`, `terrain`, `earth`, `areas`, `kdb`, `verify`) instead of hand-rolling boilerplate per agent run.
+- **Child-layer lock (1 Dec 2026):** `layer.IsLocked = True` alone is lost on save; also call `layer.SetPersistentLocking(True)`, then verify by reopening the file (`RhinoDoc.OpenHeadless`).
 
 ## 9. Grasshopper + Karamba3D through the live MCP (SPA5 structure sheet, 2026-11-17)
 Lessons #21-#32 in `P:/3°BODY/LESSONS.md`. Recipes that worked (all via `run_python` in a spawned slot, never the owner's Rhino):

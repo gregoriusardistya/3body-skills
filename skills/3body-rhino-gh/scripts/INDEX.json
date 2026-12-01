@@ -1,0 +1,3 @@
+[
+  {"name": "docstd.py", "kind": "library", "purpose": "One-.3dm document standard: layers with ISO print widths, locked base, named views, spec and assets as Document User Text", "example": "import docstd; docstd.doc_setup(__rhino_doc__, {\"paper\": \"A2\", \"views\": [\"plan\"]}); docstd.doc_check(__rhino_doc__)"}
+]
