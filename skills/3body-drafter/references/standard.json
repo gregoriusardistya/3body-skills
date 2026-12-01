@@ -166,6 +166,24 @@
   "depth_tiers": 3,
   "source": "scripts/lineweights.py; Ching Design Drawing ch.6; ISO 128-20 series"
  },
+ "section_lines": {
+  "classes": "cut = section outline; visible = projected; beyond = deeper than spec cut.beyond; hidden = occluded (spec cut.hidden), dashed; hatch = cut material",
+  "pens_mm_by_scale": {
+   "20": {"cut": 0.7, "visible": 0.5, "beyond": 0.35, "hidden": 0.25, "hatch": 0.18},
+   "50": {"cut": 0.5, "visible": 0.35, "beyond": 0.25, "hidden": 0.18, "hatch": 0.13},
+   "100": {"cut": 0.35, "visible": 0.25, "beyond": 0.18, "hidden": 0.13, "hatch": 0.13}
+  },
+  "hidden_dash_mm": [2.0, 1.0],
+  "basis": "ISO 128-2 pen series; class-to-pen choice office_recommended"
+ },
+ "section_hatches": {
+  "concrete": {"pat": "+900 Hatch CAD/CONCRETE.PAT", "pattern": "concrete", "paper_unit_mm": 5.0},
+  "timber": {"pat": "+900 Hatch CAD/ENDGRAIN.PAT", "pattern": "endgrain", "paper_unit_mm": 8.0},
+  "masonry": {"pat": "+900 Hatch CAD/BRICK1.PAT", "pattern": "BRICK1", "paper_unit_mm": 4.0},
+  "insulation": {"pat": "+900 Hatch CAD/Aecinsul.pat", "pattern": "AECINSUL", "paper_unit_mm": 2.0},
+  "glass": {"pat": "+900 Hatch CAD/GLASS.PAT", "pattern": "glass", "paper_unit_mm": 2.0},
+  "steel": {"pat": "+900 Hatch CAD/Steel.PAT", "pattern": "STEEL", "paper_unit_mm": 0.4}
+ },
  "sheet_set": {
   "same_paper_size": true,
   "layout": "ISO 9431 drawing space left + text space right",

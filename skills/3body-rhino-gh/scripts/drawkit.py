@@ -3,10 +3,15 @@
 In Rhino (mcp run_python, after docstd.doc_setup; one call per step):
     dk.cut_setup(doc, "detail-a", {"origin": [0, 5, 3], "normal": [0, -1, 0], "size": [8, 6], "depth": 2})
     dk.section_styles(doc, {"Walls": {"pattern": "CONC", "pat": "beton.pat", "scale": 0.2}})
-    dk.cut_to_2d(doc, "detail-a", ["Walls"])
+    dk.cut_to_2d(doc, "detail-a", ["Walls"], scale=50)
     dk.layout_pdf(doc, "detail-a", "iso5457", r"<out>.pdf")
+then, outside Rhino: uv run --with pikepdf python pdf_dash.py <out>.pdf   (hidden lines get their dash style)
 normal points to the viewer; size and depth are model units. Patterns come from the .pat files under
 spec assets.root; the root "builtin" is the user's choice of Rhino's own patterns.
+Line classes (standard.json section_lines, pens by scale): cut, visible, beyond (deeper than cut["beyond"],
+model units), hidden (cut["hidden"] true; dashed), hatch. Materials: spec["materials"] maps a Rhino material
+name, object name or layer to a class of standard.json section_hatches (.pat under assets.root) or to its own
+{"pat", "pattern", "paper_unit_mm"}; unmapped solids keep their layer's section style.
 2D lines: HiddenLineDrawing (RhinoCommon Make2D) plus plane intersections, no commands or dialogs.
 """
 import json
@@ -20,6 +25,7 @@ PLUGIN = Path(__file__).resolve().parents[3]
 PAPERS = {"A0": (1189, 841), "A1": (841, 594), "A2": (594, 420), "A3": (420, 297), "A4": (297, 210)}  # ISO 216
 SCALES = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000)     # ISO 5455 reductions
 GEN = "3body.gen"
+CLASSES = ("cut", "visible", "beyond", "hidden", "hatch")
 ASK_FRAME = "sheet.frame must be set by the user. Which frame: iso5457, office or none?"
 
 
@@ -91,7 +97,7 @@ class RhinoDraw(docstd.RhinoPort):
         return self.rh.RhinoMath.UnitScale(self.doc.ModelUnitSystem, self.rh.UnitSystem.Millimeters)
 
     def _solids(self, objects, layers, xform, inside=False):
-        """(geometry in world coordinates, id, layer path); walks into blocks."""
+        """(geometry in world coordinates, id, layer path, [material name, object name]); walks into blocks."""
         g = self.rh.Geometry
         for obj in objects:
             if obj is None or obj.IsHidden:
@@ -104,7 +110,8 @@ class RhinoDraw(docstd.RhinoPort):
             elif wanted and isinstance(obj.Geometry, (g.Brep, g.Extrusion, g.Mesh)):
                 shape = obj.Geometry.Duplicate()
                 shape.Transform(xform)
-                yield shape, obj.Id, path
+                material = obj.GetMaterial(True)
+                yield shape, obj.Id, path, [material.Name if material else None, obj.Attributes.Name]
 
     def section(self, layers, cut):
         g, tol = self.rh.Geometry, self.doc.ModelAbsoluteTolerance
@@ -121,7 +128,8 @@ class RhinoDraw(docstd.RhinoPort):
         view.TargetPoint = o
         view.SetFrustum(-w / 2, w / 2, -h / 2, h / 2, far / 2, far * 2)
         hidden = g.HiddenLineDrawingParameters()
-        hidden.AbsoluteTolerance, hidden.Flatten, hidden.IncludeHiddenCurves = tol, True, False
+        hidden.AbsoluteTolerance, hidden.Flatten = tol, False     # keeps each segment's view depth
+        hidden.IncludeHiddenCurves = bool(cut.get("hidden"))
         hidden.SetViewport(view)
         hidden.AddClippingPlane(g.Plane(o, n))                  # removes the viewer's side
         hidden.AddClippingPlane(g.Plane(o - n * depth, -n))     # and everything past the depth
@@ -129,7 +137,7 @@ class RhinoDraw(docstd.RhinoPort):
         out, layer_of, cut_plane = [], {}, g.Plane(o, n)
         every = self.rh.DocObjects.ObjectEnumeratorSettings()   # the named layers may be switched off
         every.HiddenObjects = every.LockedObjects = every.NormalObjects = True
-        for shape, oid, path in self._solids(self.doc.Objects.GetObjectList(every), layers, g.Transform.Identity):
+        for shape, oid, path, names in self._solids(self.doc.Objects.GetObjectList(every), layers, g.Transform.Identity):
             b = shape.GetBoundingBox(True)
             if not g.BoundingBox.Intersection(box, b).IsValid or not hidden.AddGeometry(shape, str(len(layer_of))):
                 continue
@@ -142,24 +150,27 @@ class RhinoDraw(docstd.RhinoPort):
                 lines = list(g.Intersect.Intersection.BrepPlane(brep, cut_plane, tol)[1] or [])
             for curve in g.Curve.JoinCurves(lines, tol * 10) if lines else []:
                 curve.Transform(flat)
-                out.append({"kind": "cut", "curve": curve, "source": key, "layer": path})
+                out.append({"kind": "cut", "curve": curve, "source": key, "layer": path, "names": names})
         if not layer_of:
             raise ValueError(f"nothing to cut: no solids on {layers} inside the cut box")
         drawing = g.HiddenLineDrawing.Compute(hidden, True)
         centre = g.Point3d(o)
         centre.Transform(drawing.WorldToHiddenLine)
-        shift = (g.Transform.PlanarProjection(g.Plane.WorldXY)       # segments keep a view depth
+        shift = (g.Transform.PlanarProjection(g.Plane.WorldXY)
                  * g.Transform.Translation(-centre.X, -centre.Y, 0))
         for seg in drawing.Segments:
             source = seg.ParentCurve
-            if str(seg.SegmentVisibility) != "Visible":
+            seen = str(seg.SegmentVisibility)
+            if seen not in ("Visible", "Hidden"):
                 continue
             if str(source.SilhouetteType) == "SectionCut" and source.ClippingPlaneIndex == 0:
                 continue                                        # drawn from the intersection above
             curve = seg.CurveGeometry.DuplicateCurve()
+            depth = abs(centre.Z - curve.PointAt(curve.Domain.Mid).Z)
             curve.Transform(shift)
             key = str(source.SourceObject.Tag)
-            out.append({"kind": "edge", "curve": curve, "source": key, "layer": layer_of[key][0]})
+            out.append({"kind": "edge", "curve": curve, "source": key, "layer": layer_of[key][0],
+                        "depth": depth, "hidden": seen == "Hidden"})
         return out
 
     def hatches(self, curves, style):
@@ -169,6 +180,20 @@ class RhinoDraw(docstd.RhinoPort):
             return []
         return list(self.rh.Geometry.Hatch.Create(
             closed, style["hatch"], math.radians(style["rotation"]), style["scale"], tol) or [])
+
+    def join(self, curves):
+        return list(self.rh.Geometry.Curve.JoinCurves(curves, self.doc.ModelAbsoluteTolerance * 10))
+
+    def set_dashed(self, path, dash_mm):
+        table, name = self.doc.Linetypes, "3B Hidden " + "-".join(f"{v:g}" for v in dash_mm)
+        index = table.Find(name)
+        if index < 0:
+            linetype = self.rh.DocObjects.Linetype()
+            linetype.Name = name
+            for i, length in enumerate(dash_mm):
+                linetype.AppendSegment(length, i % 2 == 0)
+            index = table.Add(linetype)
+        self._layer(path).LinetypeIndex = index
 
     def replace(self, path, items):
         self._model_view()
@@ -186,6 +211,7 @@ class RhinoDraw(docstd.RhinoPort):
         rh, g, view = self.rh, self.rh.Geometry, sheet["view"]
         mm = rh.RhinoMath.UnitScale(rh.UnitSystem.Millimeters, self.doc.PageUnitSystem)
         name = f"3BODY {view}"
+        self.doc.ModelSpaceHatchScalingEnabled = False          # else details rescale every hatch again
         for old in list(self.doc.Views.GetPageViews()):
             if old.PageName == name:
                 old.Close()
@@ -224,12 +250,17 @@ class RhinoDraw(docstd.RhinoPort):
         self.doc.Views.ActiveView = page
         page.SetPageAsActive()
         self.doc.Views.Redraw()
+        solid = {x: x.LinetypeIndex for x in self.doc.Layers if not x.IsDeleted and x.FullPath == sheet["dashed"]}
+        for layer in solid:
+            layer.LinetypeIndex = -1        # Rhino would write loose dash pieces; pdf_dash.py dashes whole paths
         capture = rh.Display.ViewCaptureSettings(page, 600)
         capture.RasterMode = False
         capture.OutputColor = rh.Display.ViewCaptureSettings.ColorMode.BlackAndWhite
         pdf = rh.FileIO.FilePdf.Create()
         pdf.AddPage(capture)
         pdf.Write(sheet["out"])
+        for layer, index in solid.items():
+            layer.LinetypeIndex = index
         self.doc.Views.ActiveView = before
         self._model_view()
 
@@ -294,32 +325,78 @@ def section_styles(doc, mapping):
     docstd.store_spec(port, spec)
 
 
-def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",)):
-    """Draw the cut named `view` onto 2D::<view>::cut/edge/hatch. Returns counts and unhatched layers."""
+def _material_styles(port, spec, solids, rules, scale):
+    """{solid key: hatch style} for the solids spec["materials"] names; every .pat is checked before use."""
+    wanted = spec.get("materials", {})
+    picked = {}
+    for key, items in solids.items():
+        layer = key[0]
+        names = [*items[0].get("names", []), layer, layer.split("::")[-1]]
+        entry = next((wanted[n] for n in names if n and n in wanted), None)
+        if entry is not None:
+            picked[key] = entry
+    if not picked:
+        return {}
+    sys.path.append(str(PLUGIN / "skills" / "3body-drafter" / "scripts"))
+    from assets_intake import resolve_root
+    root, styles = resolve_root(spec), {}
+    for key, entry in picked.items():
+        rule = entry if isinstance(entry, dict) else rules.get(entry)
+        if rule is None:
+            raise ValueError(f"unknown material class {entry!r}; known: {sorted(rules)}")
+        path = (Path(root) / rule["pat"]).resolve()
+        if not path.is_file():
+            raise ValueError(f"hatch pattern file {rule['pat']!r} for material {entry!r} is missing under {root}")
+        styles[key] = (rule, str(path))
+    unit = port.unit_mm()       # paper_unit_mm: paper length of one pattern unit, the same at any scale
+    return {key: {"hatch": port.hatch_index(rule["pattern"], path), "rotation": rule.get("rotation", 0.0),
+                  "scale": rule["paper_unit_mm"] * scale / unit} for key, (rule, path) in styles.items()}
+
+
+def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
+    """Draw the cut named `view` onto 2D::<view>::<line class> with the pens of 1:`scale`.
+    Returns the count per class and the layers of cut solids left without a hatch."""
     port = _port(doc)
     spec = _spec(port)
-    lines = port.section(list(layers), _cut(spec, view))
-    found = {"cut": [i["curve"] for i in lines if i["kind"] == "cut"],
-             "edge": [i["curve"] for i in lines if i["kind"] == "edge"], "hatch": []}
-    solids, unstyled = {}, set()
-    for item in lines:
+    cut = _cut(spec, view)
+    standard = json.loads(docstd.STANDARD.read_text(encoding="utf-8"))
+    pens = standard["section_lines"]["pens_mm_by_scale"].get(str(scale))
+    if pens is None:
+        raise ValueError(f"no pens for 1:{scale} in {docstd.STANDARD.name} section_lines")
+    found, solids, occluded = {k: [] for k in CLASSES}, {}, {}
+    beyond = cut.get("beyond")
+    for item in port.section(list(layers), cut):
+        key = (item["layer"], item["source"])
         if item["kind"] == "cut":
-            solids.setdefault((item["layer"], item["source"]), []).append(item["curve"])
-    for (layer, _), curves in solids.items():              # per solid, so touching solids do not cancel
-        style = port.section_style(layer)
-        if style is None:
-            unstyled.add(layer)
+            found["cut"].append(item["curve"])
+            solids.setdefault(key, []).append(item)
+        elif item.get("hidden"):
+            occluded.setdefault(key, []).append(item["curve"])
         else:
-            found["hatch"] += port.hatches(curves, style)
-    widths = docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))
+            far = beyond is not None and item["depth"] > beyond
+            found["beyond" if far else "visible"].append(item["curve"])
+    for curves in occluded.values():                        # one dashed path per line, not loose pieces
+        found["hidden"] += port.join(curves)
+    mapped = _material_styles(port, spec, solids, standard["section_hatches"], scale)
+    unstyled = set()
+    for key, items in solids.items():                       # per solid, so touching solids do not cancel
+        style = mapped.get(key) or port.section_style(key[0])
+        if style is None:
+            unstyled.add(key[0])
+        else:
+            found["hatch"] += port.hatches([i["curve"] for i in items], style)
     base = f"{docstd.VIEWS}::{view}"
-    port.ensure_layer(base, widths[docstd.TIERS[docstd.VIEWS]])
-    for kind, tier in (("cut", 2), ("edge", 1), ("hatch", 0)):
-        port.ensure_layer(f"{base}::{kind}", widths[tier])
+    port.ensure_layer(base, docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[docstd.TIERS[docstd.VIEWS]])
+    if base + "::edge" in port.layer_names():               # the single line class of earlier versions
+        port.replace(base + "::edge", [])
+    for kind in CLASSES:
+        port.ensure_layer(f"{base}::{kind}", pens[kind])
         port.replace(f"{base}::{kind}", found[kind])
+    port.set_dashed(base + "::hidden", standard["section_lines"]["hidden_dash_mm"])
     if view not in port.named_views():
         port.add_named_view(view)
     spec["views"] = list(dict.fromkeys([*spec.get("views", []), view]))
+    spec.setdefault("line_scales", {})[view] = scale
     docstd.store_spec(port, spec)
     return {**{k: len(v) for k, v in found.items()}, "unstyled": sorted(unstyled)}
 
@@ -331,6 +408,7 @@ def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None):
     port = _port(doc)
     spec = _spec(port)
     cut = _cut(spec, view)
+    scale = scale or spec.get("line_scales", {}).get(view)      # the scale the pens were chosen for
     sheet_rules = json.loads(docstd.STANDARD.read_text(encoding="utf-8"))["sheet"]
     width, height = PAPERS[spec.get("paper", docstd.DEFAULT_PAPER)]
     m = sheet_rules["margins_mm"][sheet_rules["frame_margins"][frame]]
@@ -344,6 +422,7 @@ def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None):
     left, bottom = (box[0] + box[2] - size[0] / n) / 2, (box[1] + box[3] - size[1] / n) / 2
     sheet = {"view": view, "page": (width, height), "scale": n, "frame": None if frame == "none" else box,
              "detail": (left, bottom, left + size[0] / n, bottom + size[1] / n),
+             "dashed": f"{docstd.VIEWS}::{view}::hidden",
              "frame_line": sheet_rules["frame_line_mm"], "label": f"{view.upper()}   1:{n}", "out": str(out)}
     port.layout(sheet)
     spec["sheet"] = {**spec.get("sheet", {}), "frame": frame}
