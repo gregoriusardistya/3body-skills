@@ -1,0 +1,10 @@
+# 3body-drafter runtime. Installed into the uv cache, never into the plugin folder.
+# Run any script with: uv run --with-requirements requirements.txt python scripts/<name>.py
+ezdxf>=1.3
+reportlab>=4.0
+shapely>=2.0
+numpy>=1.26
+matplotlib>=3.8
+pypdf>=4.0
+pikepdf>=8.0
+fonttools>=4.47
