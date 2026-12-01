@@ -212,21 +212,15 @@ class RhinoDraw(docstd.RhinoPort):
         for item in items:
             self.doc.Objects.Add(item, att)
 
-    def layout(self, sheet):
-        rh, g, view = self.rh, self.rh.Geometry, sheet["view"]
-        mm = rh.RhinoMath.UnitScale(rh.UnitSystem.Millimeters, self.doc.PageUnitSystem)
-        name = f"3BODY {view}"
-        self.doc.ModelSpaceHatchScalingEnabled = False          # else details rescale every hatch again
-        for old in list(self.doc.Views.GetPageViews()):
-            if old.PageName == name:
-                old.Close()
-        page = self.doc.Views.AddPageView(name, sheet["page"][0] * mm, sheet["page"][1] * mm)
-        x0, y0, x1, y1 = [v * mm for v in sheet["detail"]]
+    def add_detail(self, page, view, box, scale, mm):
+        """A locked top detail at 1:scale showing only 2D::<view>; box in paper mm."""
+        rh, g = self.rh, self.rh.Geometry
+        x0, y0, x1, y1 = [v * mm for v in box]
         detail = page.AddDetailView(view, g.Point2d(x0, y0), g.Point2d(x1, y1),
                                     rh.Display.DefinedViewportProjection.Top)
         detail.Viewport.SetCameraTarget(g.Point3d.Origin, True)  # the 2D drawing is centred there
         detail.CommitViewportChanges()
-        detail.DetailGeometry.SetScale(sheet["scale"], rh.UnitSystem.Millimeters, 1, rh.UnitSystem.Millimeters)
+        detail.DetailGeometry.SetScale(scale, rh.UnitSystem.Millimeters, 1, rh.UnitSystem.Millimeters)
         detail.DetailGeometry.IsProjectionLocked = True
         detail.Attributes.PlotWeightSource = rh.DocObjects.ObjectPlotWeightSource.PlotWeightFromObject
         detail.Attributes.PlotWeight = -1                        # the detail border does not print
@@ -238,6 +232,18 @@ class RhinoDraw(docstd.RhinoPort):
                 show = path == mine or path.startswith(mine + "::") or mine.startswith(path + "::")
                 layer.SetPerViewportVisible(detail.Viewport.Id, show)
                 layer.SetPerViewportPersistentVisibility(detail.Viewport.Id, show)
+
+    def layout(self, sheet):
+        rh, g, view = self.rh, self.rh.Geometry, sheet["view"]
+        mm = rh.RhinoMath.UnitScale(rh.UnitSystem.Millimeters, self.doc.PageUnitSystem)
+        name = f"3BODY {view}"
+        self.doc.ModelSpaceHatchScalingEnabled = False          # else details rescale every hatch again
+        for old in list(self.doc.Views.GetPageViews()):
+            if old.PageName == name:
+                old.Close()
+        page = self.doc.Views.AddPageView(name, sheet["page"][0] * mm, sheet["page"][1] * mm)
+        x0, y0 = [v * mm for v in sheet["detail"][:2]]
+        self.add_detail(page, view, sheet["detail"], sheet["scale"], mm)
         att = rh.DocObjects.ObjectAttributes()
         att.LayerIndex = self._layer(docstd.ROOT + "::ANNO").Index
         att.Space, att.ViewportId = rh.DocObjects.ActiveSpace.PageSpace, page.MainViewport.Id
@@ -258,7 +264,8 @@ class RhinoDraw(docstd.RhinoPort):
         self.doc.Views.ActiveView = page
         page.SetPageAsActive()
         self.doc.Views.Redraw()
-        solid = {x: x.LinetypeIndex for x in self.doc.Layers if not x.IsDeleted and x.FullPath == sheet["dashed"]}
+        dashed = (sheet["dashed"], *sheet.get("dashed_panels", []))
+        solid = {x: x.LinetypeIndex for x in self.doc.Layers if not x.IsDeleted and x.FullPath in dashed}
         for layer in solid:
             layer.LinetypeIndex = -1        # Rhino would write loose dash pieces; pdf_dash.py dashes whole paths
         capture = rh.Display.ViewCaptureSettings(page, 600)

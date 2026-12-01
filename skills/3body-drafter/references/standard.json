@@ -169,6 +169,8 @@
  "section_lines": {
   "classes": "cut = section outline; visible = projected; beyond = deeper than spec cut.beyond; hidden = occluded (spec cut.hidden), dashed; hatch = cut material",
   "pens_mm_by_scale": {
+   "5": {"cut": 0.7, "visible": 0.5, "beyond": 0.35, "hidden": 0.25, "hatch": 0.18},
+   "10": {"cut": 0.7, "visible": 0.5, "beyond": 0.35, "hidden": 0.25, "hatch": 0.18},
    "20": {"cut": 0.7, "visible": 0.5, "beyond": 0.35, "hidden": 0.25, "hatch": 0.18},
    "50": {"cut": 0.5, "visible": 0.35, "beyond": 0.25, "hidden": 0.18, "hatch": 0.13},
    "100": {"cut": 0.35, "visible": 0.25, "beyond": 0.18, "hidden": 0.13, "hatch": 0.13}
@@ -205,6 +207,7 @@
  },
  "notation": {
   "level_mm": 18, "title_block_mm": 22, "dim_row_mm": 8,
+  "panel_pad_mm": 3, "panel_title_mm": 9, "panel_gap_mm": 14,
   "dimstyle_mm": {"TextHeight": 2.5, "ArrowLength": 1.8, "ExtensionLineExtension": 1.5, "ExtensionLineOffset": 1.5, "TextGap": 0.7, "LengthResolution": 0},
   "basis": "text heights from text_mm; ISO 129-1 oblique strokes, model mm; levels in m to the datum; spacing office_recommended"
  },

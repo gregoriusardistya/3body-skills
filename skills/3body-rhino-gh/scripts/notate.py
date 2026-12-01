@@ -1,4 +1,4 @@
-"""Title with scale, scale bar, levels, dimensions and detail tags on a drawkit layout. Every item names its source.
+"""Notation, detail panels and callout anchors on a drawkit layout. Every item names its Rhino source.
 
 In Rhino, after dk.cut_to_2d(doc, view, layers, scale=50):
     nt.annotated_pdf(doc, view, "iso5457", r"<out>.pdf", layers)
@@ -6,11 +6,14 @@ spec["style"]["font"]: installed font family. spec["notation"][view], all keys o
     title   drawing title (default: the view name); datum: model z shown as ±0.00 (default 0)
     levels  [{"object": n, "side": "max"|"min"} or {"z": z}]    n: object id, object name, material or layer
     dimensions [{"axis": "v"|"h", "from": [n, "min"|"mid"|"max"], "to": [n, side]}]
-    details    [{"id", "size": [w, h] model units, "between": [n, n] or "center": [x, y, z]}]
+    details    [{"id", "size": [w, h] model units, "between": [n, n] or "center": [x, y, z],
+                 "scale", "title"}]      with a scale: its own cut at 1:scale, shown in a panel beside the drawing
+    callouts   [{"object": n, "text": ...}]      anchor points on the drawn object, in <out>.anchors.json
 Positions follow from the objects and fixed rules; the spec holds no paper coordinates.
 """
 import json
 import math
+from pathlib import Path
 
 import docstd
 import drawkit
@@ -38,6 +41,28 @@ class RhinoNote(drawkit.RhinoDraw):
             out.append({"id": str(oid), "name": name, "layer": path, "material": material,
                         "box": [b.Min.X, b.Min.Y, b.Max.X, b.Max.Y]})
         return out
+
+    def drawn_anchor(self, view, ids, cut):
+        """(id, (u, v)) on the drawn geometry of one of `ids`: a cut face first, else its longest line."""
+        g, tol = self.rh.Geometry, self.doc.ModelAbsoluteTolerance
+        for kind in ("cut", "visible", "beyond"):
+            found = []
+            for obj in self.doc.Objects.FindByLayer(self._layer(f"{docstd.VIEWS}::{view}::{kind}")) or []:
+                curve, oid = obj.Geometry, obj.Geometry.GetUserString(drawkit.SOURCE)    # tag() writes on geometry
+                if oid not in ids:
+                    continue
+                points = [curve.PointAtNormalizedLength(t) for t in (0.5, 0.25, 0.75, 0.1, 0.9)]
+                if kind == "cut" and curve.IsClosed:
+                    c = g.AreaMassProperties.Compute(curve).Centroid
+                    if curve.Contains(c, g.Plane.WorldXY, tol) == g.PointContainment.Inside:
+                        points.insert(0, c)
+                inside = next((p for p in points if abs(p.X) <= cut["size"][0] / 2
+                               and abs(p.Y) <= cut["size"][1] / 2), None)
+                if inside is not None:
+                    found.append((curve.GetLength(), oid, (inside.X, inside.Y)))
+            if found:
+                return max(found)[1:]
+        return None
 
 
 def draw(port, page, sheet, mm):
@@ -78,6 +103,9 @@ def draw(port, page, sheet, mm):
             text.TextHeight, text.Justification = item["h"] * mm, justify[item["align"]]
             doc.Objects.AddText(text, att)
             continue
+        if item["kind"] == "detail":
+            port.add_detail(page, item["view"], item["box"], item["scale"], mm)
+            continue
         if item["kind"] == "circle":
             doc.Objects.AddCircle(g.Circle(point(item["centre"]), item["radius"] * mm), att)
             continue
@@ -108,14 +136,18 @@ def _unit(v):
     return [c / math.hypot(*v) for c in v]
 
 
+def _axes(cut):
+    """World directions of u (right) and v (up) on the cut plane, as drawkit frames it."""
+    n = _unit(cut["normal"])
+    up = (0, 1, 0) if abs(n[2]) > 0.999 else (0, 0, 1)
+    x = _unit([up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]])
+    return x, [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]]
+
+
 def _region(cut, objects, detail):
     """(u, v) on the cut plane and source ids of a detail: its centre, or where two named objects meet."""
     if "center" in detail:
-        n = _unit(cut["normal"])
-        up = (0, 1, 0) if abs(n[2]) > 0.999 else (0, 0, 1)
-        x = _unit([up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]])
-        y = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]]
-        u, v = (sum((p - o) * a for p, o, a in zip(detail["center"], cut["origin"], axis)) for axis in (x, y))
+        u, v = (sum((p - o) * a for p, o, a in zip(detail["center"], cut["origin"], axis)) for axis in _axes(cut))
         return (u, v), [f"cut:{detail['id']}"]
     (a, p), (b, q) = (_pick(objects, name) for name in detail["between"])
     return tuple((max(p[i], q[i]) + min(p[i + 2], q[i + 2])) / 2 for i in (0, 1)), a[:1] + b[:1]   # overlap or gap
@@ -158,6 +190,18 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
         dims.append((d["axis"], ends, ids))
     details = [(d, *_region(cut, objects, d)) for d in notes.get("details", [])]
 
+    callouts = [(c, _pick(objects, c["object"])[0]) for c in notes.get("callouts", [])]
+    panels = {}
+    for d, (u, v), _ in details:
+        if "scale" in d:
+            name, (x, y) = f"{view}-{d['id']}", _axes(cut)
+            origin = [o + a * u + b * v for o, a, b in zip(cut["origin"], x, y)]
+            drawkit.cut_setup(port, name, {**cut, "origin": origin, "size": d["size"]})
+            drawkit.cut_to_2d(port, name, layers, scale=d["scale"])
+            panels[d["id"]] = (name, [value * unit / d["scale"] for value in d["size"]])
+    spec = drawkit._spec(port)
+    anchors = []
+
     def compose(sheet):
         n, here, items = sheet["scale"], [f"cut:{view}"], []
         note, title = rules["text_mm"]["note"], rules["text_mm"]["view_title"][1]
@@ -168,9 +212,14 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
         levelled, row = look["level_mm"] if levels else 0, look["dim_row_mm"]
         nv, nh = (sum(d[0] == a for d in dims) for a in "vh")
         pad, below = levelled + row * nv, look["title_block_mm"] + row * nh
-        if wide + pad > right - left or high + below > top - bottom:
-            raise ValueError("drawing and notation do not fit the sheet; use a larger paper or scale number")
-        x0, y0 = (left + right - wide + pad) / 2, (bottom + top - high + below) / 2
+        inset, foot, gap = look["panel_pad_mm"], look["panel_title_mm"], look["panel_gap_mm"] if panels else 0
+        column = max((size[0] + 2 * inset for _, size in panels.values()), default=0)
+        tall = sum(size[1] + inset + foot + gap / 2 for _, size in panels.values())
+        spare = right - left - wide - pad - gap - column
+        if spare < 0 or high + below > top - bottom or tall > top - bottom - 10:
+            raise ValueError("drawing, notation and panels do not fit the sheet; use a larger paper or scale number")
+        x0, y0 = left + spare / 2 + pad, (bottom + top - high + below) / 2
+        px, cursor = right - spare / 2 - column, top - 5
         sheet["detail"] = (x0, y0, x0 + wide, y0 + high)
 
         def line(source, points, kind="line"):
@@ -202,13 +251,29 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
             items.append({"kind": "dim", "source": ids, "layer": TEXT, "axis": axis, "p1": p1, "p2": p2,
                           "line": where})
         radius = rules["annotation"]["detail_callout_mm"] / 2
-        for d, (u, v), ids in details:
+        order = sorted(details, key=lambda d: -d[1][1] if "scale" in d[0] else 0)     # panels: highest region first
+        for d, (u, v), ids in order:
             (cx, cy), (rw, rh) = on_sheet(u, v), (value * unit / n / 2 for value in d["size"])
             line(ids, [[cx - rw, cy - rh], [cx + rw, cy - rh], [cx + rw, cy + rh], [cx - rw, cy + rh],
                        [cx - rw, cy - rh]])
             items[-1]["role"] = "region"
-            tag = [cx + rw + 3 * radius, cy + rh + radius]
-            line(ids, [[cx + rw, cy + rh], [tag[0] - radius, tag[1]]])
+            if d["id"] in panels:
+                name, (w, h) = panels[d["id"]]
+                low, own = cursor - h - inset - foot, [f"cut:{name}"]
+                box = [px + inset, cursor - inset - h, px + inset + w, cursor - inset]
+                items.append({"kind": "detail", "source": own, "layer": ANNO, "view": name, "box": box,
+                              "scale": d["scale"]})
+                line(own, [[px, low], [px + column, low], [px + column, cursor], [px, cursor], [px, low]])
+                heading = d.get("title", "detail " + str(d["id"])).upper()
+                text(own, f"{d['id']}   {heading}   1:{d['scale']}",
+                     [px + inset, low + 3], rules["text_mm"]["label"])
+                tag, cursor = [px - gap / 2, (box[1] + box[3]) / 2], low - gap / 2
+                line(ids, [[cx + rw, cy], [tag[0] - radius, tag[1]]])
+                items[-1]["role"] = "leader"
+                line(ids, [[tag[0] + radius, tag[1]], [px, tag[1]]])
+            else:
+                tag = [cx + rw + 3 * radius, cy + rh + radius]
+                line(ids, [[cx + rw, cy + rh], [tag[0] - radius, tag[1]]])
             items.append({"kind": "circle", "source": ids, "layer": ANNO, "centre": tag, "radius": radius})
             text(ids, str(d["id"]), [tag[0], tag[1] - title / 2], title, "center")
         base = y0 - row * nh - title - 3
@@ -220,6 +285,21 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
             line(here, [[a, bar], [b, bar], [b, bar + 1.5], [a, bar + 1.5], [a, bar]], "line" if i % 2 else "fill")
         for i, words in ((0, "0"), (2, f"{2 * step:g}"), (4, f"{4 * step:g} m")):
             text(here, words, [x0 + i * long, bar - 3.5], align="center")
-        sheet.update(items=items, font=font, dimstyle=look["dimstyle_mm"], pen=docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[0])
+        for c, ids in callouts:
+            hit = port.drawn_anchor(view, ids, cut)
+            if hit is None:
+                raise ValueError(f"callout object {c['object']!r} is not drawn in {view}")
+            o = next(o for o in objects if o["id"] == hit[0])
+            anchors.append({"id": hit[0], "layer": o["layer"], "material": o["material"],
+                            "point_mm": [round(value, 3) for value in on_sheet(*hit[1])], "text": c["text"]})
+        sheet["dashed_panels"] = [f"{docstd.VIEWS}::{name}::hidden" for name, _ in panels.values()]
+        sheet.update(items=items, font=font, dimstyle=look["dimstyle_mm"],
+                     pen=docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[0])
 
-    return drawkit.layout_pdf(port, view, frame, out, scale, unit_mm, compose)
+    sheet = drawkit.layout_pdf(port, view, frame, out, scale, unit_mm, compose)
+    if callouts:
+        path = Path(out).with_suffix(".anchors.json")
+        path.write_text(json.dumps({"view": view, "scale": sheet["scale"], "sheet_mm": list(sheet["page"]),
+                                    "anchors": anchors}, ensure_ascii=False, indent=1), encoding="utf-8")
+        sheet["anchors"] = str(path)
+    return sheet

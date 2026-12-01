@@ -1,5 +1,6 @@
-"""R2a: title with scale, scale bar and level marks (rhino-gh/scripts/notate.py), on the fake doc."""
+"""R2: notation, detail panels and callout anchors (rhino-gh/scripts/notate.py), on the fake doc."""
 import importlib
+import json
 
 import pytest
 
@@ -8,7 +9,7 @@ from test_drawkit import CUT, WALL, _setup
 NOTES = {"title": "Potongan A", "datum": 0.0, "levels": [{"object": "wall", "side": "min"}, {"z": 3.0}]}
 
 
-def _run(notes=NOTES, style={"font": "Arial"}):
+def _run(notes=NOTES, style={"font": "Arial"}, out="a.pdf"):
     ds, dk, doc = _setup({"root": "builtin"})
     nt = importlib.import_module("notate")
     # cut frame: v = world z - 3 (the cut origin). Both layers end in "wall"; the object name must win.
@@ -16,9 +17,10 @@ def _run(notes=NOTES, style={"font": "Arial"}):
         {"id": i, "name": n, "layer": WALL, "material": None, "box": box}
         for i, n, box in (("f", "floor", [-4, -3.2, 4, -3.0]), ("w", "wall", [0.1, -3.0, 0.3, -1.0]),
                           ("s", "slat", [-3.0, -1.0, 0.0, 2.0]), ("b", "beam", [-9, 0, 9, 1]))]
+    doc.drawn_anchor = lambda view, ids, cut: ("w", (0.2, -2.0)) if "w" in ids else None
     dk.cut_setup(doc, "detail-a", CUT)
     ds.store_spec(doc, {**ds.load_spec(doc), "notation": {"detail-a": notes}, "style": style})
-    return nt, doc, lambda: nt.annotated_pdf(doc, "detail-a", "iso5457", "a.pdf", [WALL], scale=50, unit_mm=1000)
+    return nt, doc, lambda: nt.annotated_pdf(doc, "detail-a", "iso5457", out, [WALL], scale=50, unit_mm=1000)
 
 
 def test_title_scale_bar_and_levels_come_from_the_model_on_one_text_layer():
@@ -78,3 +80,41 @@ def test_a_dimension_to_an_object_outside_the_cut_window_is_refused():
     with pytest.raises(ValueError, match="outside the cut window"):
         run()
     assert doc.pages == []
+
+
+def test_a_scaled_detail_is_its_own_cut_in_a_panel_with_a_leader():
+    panels = [{**DETAIL, "id": "2", "between": ["floor", "wall"], "scale": 10}, {**DETAIL, "scale": 10}]
+    nt, doc, run = _run({"details": panels})
+    sheet = run()
+    spec = importlib.import_module("docstd").load_spec(doc)
+    assert spec["cuts"]["detail-a-1"]["origin"] == pytest.approx([0.05, 5, 2.0])        # slat meets wall
+    assert spec["cuts"]["detail-a-1"]["size"] == [0.8, 0.6] and spec["line_scales"]["detail-a-1"] == 10
+    assert "3BODY::2D::detail-a-1::cut" in doc.drawn
+    top, low = [i for i in sheet["items"] if i["kind"] == "detail"]
+    assert top["view"] == "detail-a-1" and top["box"][1] > low["box"][3]                # highest region first
+    assert top["scale"] == 10 and top["box"][2] - top["box"][0] == pytest.approx(80)
+    assert sheet["detail"][2] < low["box"][0] and top["box"][2] <= 410 and low["box"][1] >= 10
+    assert sorted(sheet["dashed_panels"]) == [f"3BODY::2D::detail-a-{i}::hidden" for i in (1, 2)]
+    leaders = [i for i in sheet["items"] if i.get("role") == "leader"]
+    assert len(leaders) == 2 and all(i["points"][-1][0] < top["box"][0] for i in leaders)
+    assert "1   DETAIL 1   1:10" in [i.get("text") for i in sheet["items"]]
+
+
+def test_callout_anchors_are_written_in_sheet_mm_next_to_the_pdf(tmp_path):
+    nt, doc, run = _run({"callouts": [{"object": "wall", "text": "Dinding"}]}, out=tmp_path / "a.pdf")
+    sheet = run()
+    data = json.loads((tmp_path / "a.anchors.json").read_text(encoding="utf-8"))
+    x0, y0, x1, y1 = sheet["detail"]
+    (anchor,) = data["anchors"]
+    assert anchor["point_mm"] == pytest.approx([(x0 + x1) / 2 + 4, (y0 + y1) / 2 - 40])
+    assert (anchor["id"], anchor["layer"], anchor["material"], anchor["text"]) == ("w", WALL, None, "Dinding")
+    assert data["sheet_mm"] == [420, 297] and sheet["anchors"] == str(tmp_path / "a.anchors.json")
+
+
+def test_an_undrawn_callout_or_a_panel_too_big_writes_nothing(tmp_path):
+    for notes, match in (({"callouts": [{"object": "floor", "text": "x"}]}, "not drawn"),
+                         ({"details": [{**DETAIL, "size": [8, 6], "scale": 10}]}, "fit")):
+        nt, doc, run = _run(notes, out=tmp_path / "a.pdf")
+        with pytest.raises(ValueError, match=match):
+            run()
+        assert doc.pages == [] and not list(tmp_path.iterdir())
