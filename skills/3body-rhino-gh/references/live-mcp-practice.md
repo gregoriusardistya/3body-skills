@@ -130,3 +130,8 @@ v.Redraw(); v.CaptureToBitmap(System.Drawing.Size(1600, 900), True, True, True).
 - GH by code: after changing a component input's PersistentData call `param.ExpireSolution(False)` (expiring the component alone left Karamba results unchanged), then `doc.NewSolution(False)`. Dispatch/Sift with a flat pattern needs a flattened list (a branched list silently sends everything one way). Text Tag/results gated by view must be checked with that view selected.
 
 - GH layer view: Value List `CheckList` + per gate `Member Index(Set=view numbers, Member=list) -> Mass Addition -> Larger Than 0` lets many views show at once. Heavy branches are switched off by Sift Pattern right before Pipe/Contour (native comps skip nulls; Expression errors on them). Pick `Pipe` by Surface/Freeform GUID adeadd58-4e28-46ed-853a-b590507d892e. Karamba Beam Forces paths are {0;modelElementIndex} including shells; Shell Forces paths are {0;elem;face}.
+
+## Layouts and section drawings (seen live, Rhino 8.37)
+- While a layout is active, new objects go to its page space whatever their attributes say, and closing the page deletes them. Activate a model view before adding.
+- `ObjectTable` iteration skips objects on switched-off layers; enumerate with `ObjectEnumeratorSettings`.
+- `_-Open` through run_command reports `rhino_closed` although the file opens; list_slots re-adopts the process. `open_doc` only imports.
