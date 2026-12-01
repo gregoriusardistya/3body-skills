@@ -14,7 +14,8 @@ def _run(notes=NOTES, style={"font": "Arial"}):
     # cut frame: v = world z - 3 (the cut origin). Both layers end in "wall"; the object name must win.
     doc.objects = lambda layers, cut: [
         {"id": i, "name": n, "layer": WALL, "material": None, "box": box}
-        for i, n, box in (("f", "floor", [-4, -3.2, 4, -3.0]), ("w", "wall", [0.1, -3.0, 0.3, -1.0]))]
+        for i, n, box in (("f", "floor", [-4, -3.2, 4, -3.0]), ("w", "wall", [0.1, -3.0, 0.3, -1.0]),
+                          ("s", "slat", [-3.0, -1.0, 0.0, 2.0]), ("b", "beam", [-9, 0, 9, 1]))]
     dk.cut_setup(doc, "detail-a", CUT)
     ds.store_spec(doc, {**ds.load_spec(doc), "notation": {"detail-a": notes}, "style": style})
     return nt, doc, lambda: nt.annotated_pdf(doc, "detail-a", "iso5457", "a.pdf", [WALL], scale=50, unit_mm=1000)
@@ -40,3 +41,40 @@ def test_missing_font_or_object_or_room_is_refused_before_drawing():
         with pytest.raises(ValueError, match=match):
             run()
         assert doc.pages == []
+
+
+DIMS = [{"axis": "v", "from": ["floor", "max"], "to": ["wall", "max"]},
+        {"axis": "h", "from": ["slat", "min"], "to": ["wall", "max"]}]
+DETAIL = {"id": "1", "size": [0.8, 0.6], "between": ["slat", "wall"]}
+
+
+def test_dimensions_join_named_object_sides_outside_the_drawing():
+    nt, doc, run = _run({**NOTES, "dimensions": DIMS})
+    sheet = run()
+    x0, y0 = sheet["detail"][:2]
+    vertical, across = [i for i in sheet["items"] if i["kind"] == "dim"]
+    assert vertical["p2"][1] - vertical["p1"][1] == pytest.approx(40)               # 2 m at 1:50
+    assert across["p2"][0] - across["p1"][0] == pytest.approx(66)                   # 3.3 m
+    assert vertical["line"][0] < x0 - 18 and across["line"][1] < y0                 # beyond the level marks
+    assert vertical["source"] == ["f", "w"] and vertical["layer"] == nt.TEXT and sheet["scale"] == 50
+    title = next(i for i in sheet["items"] if i["kind"] == "text" and "SKALA" in i["text"])
+    assert title["at"][1] + title["h"] < across["line"][1] and sheet["dimstyle"]["LengthResolution"] == 0
+
+
+def test_detail_tag_frames_where_the_named_objects_meet():
+    nt, doc, run = _run({"details": [DETAIL, {"id": "2", "size": [1, 1], "center": [2, 0, 3]}]})
+    sheet = run()
+    x0, y0, x1, y1 = sheet["detail"]
+    boxes = [i["points"] for i in sheet["items"] if i.get("role") == "region"]
+    assert boxes[0][0] == pytest.approx([(x0 + x1) / 2 + 1 - 8, (y0 + y1) / 2 - 20 - 6])   # u .05, v -1
+    assert boxes[1][0] == pytest.approx([(x0 + x1) / 2 + 40 - 10, (y0 + y1) / 2 - 10])     # world x 2, z 3
+    tags = [i for i in sheet["items"] if i["kind"] == "circle"]
+    assert [t["radius"] for t in tags] == [5.5, 5.5] and tags[0]["source"] == ["s", "w"]
+    assert {"1", "2"} <= {i["text"] for i in sheet["items"] if i["kind"] == "text"}
+
+
+def test_a_dimension_to_an_object_outside_the_cut_window_is_refused():
+    nt, doc, run = _run({"dimensions": [{"axis": "h", "from": ["beam", "min"], "to": ["wall", "max"]}]})
+    with pytest.raises(ValueError, match="outside the cut window"):
+        run()
+    assert doc.pages == []

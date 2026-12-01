@@ -204,8 +204,9 @@
   "detail_callout_mm": 11
  },
  "notation": {
-  "level_mm": 18, "title_block_mm": 22,
-  "basis": "text heights from text_mm; levels in m to the datum; spacing office_recommended"
+  "level_mm": 18, "title_block_mm": 22, "dim_row_mm": 8,
+  "dimstyle_mm": {"TextHeight": 2.5, "ArrowLength": 1.8, "ExtensionLineExtension": 1.5, "ExtensionLineOffset": 1.5, "TextGap": 0.7, "LengthResolution": 0},
+  "basis": "text heights from text_mm; ISO 129-1 oblique strokes, model mm; levels in m to the datum; spacing office_recommended"
  },
  "assets": {
   "manifest": "assets/library/library.json",
