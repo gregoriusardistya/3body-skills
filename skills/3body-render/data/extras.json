@@ -1,0 +1,4 @@
+{
+  "_doc": "Words a spec may list in extras. Anything not in the model and not listed here is never added.",
+  "allowed": ["people", "trees", "vegetation", "cars", "furniture", "context-buildings", "ground-texture", "sky-clouds"]
+}

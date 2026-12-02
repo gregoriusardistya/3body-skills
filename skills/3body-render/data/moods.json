@@ -1,0 +1,9 @@
+{
+  "_doc": "Mood presets. sun elevation/azimuth (deg, azimuth from north clockwise) are defaults when the spec has no sun override (lat/lon/datetime). Strengths are relative; each backend maps them to its own units.",
+  "clear-noon":   {"sky": "sun", "sun": {"elevation_deg": 70, "azimuth_deg": 160, "strength": 1.0, "kelvin": 5600}, "sky_strength": 1.0, "exposure_ev": 0.0, "haze": 0.05},
+  "overcast":     {"sky": "uniform", "sun": null, "sky_strength": 1.0, "kelvin": 6500, "exposure_ev": 0.3, "haze": 0.15},
+  "golden-hour":  {"sky": "sun", "sun": {"elevation_deg": 8, "azimuth_deg": 255, "strength": 0.8, "kelvin": 3200}, "sky_strength": 0.6, "exposure_ev": 0.5, "haze": 0.2},
+  "blue-hour":    {"sky": "sun", "sun": {"elevation_deg": -4, "azimuth_deg": 260, "strength": 0.0, "kelvin": 9000}, "sky_strength": 0.3, "exposure_ev": 1.5, "haze": 0.1, "interior_lights": true},
+  "night":        {"sky": "uniform", "sun": null, "sky_strength": 0.02, "kelvin": 8000, "exposure_ev": 2.5, "haze": 0.05, "interior_lights": true},
+  "white-studio": {"sky": "uniform", "sun": null, "sky_strength": 1.2, "kelvin": 6000, "exposure_ev": 0.0, "haze": 0.0, "override_materials": "clay"}
+}

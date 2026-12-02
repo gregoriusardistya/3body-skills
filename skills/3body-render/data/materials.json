@@ -1,0 +1,15 @@
+{
+  "_doc": "PBR presets for the layer->material map. base_color sRGB hex; roughness, metallic, transmission 0..1; ior for glass/water.",
+  "clay":             {"base_color": "#d9d6d0", "roughness": 0.85, "metallic": 0.0},
+  "plaster-white":    {"base_color": "#ecebe6", "roughness": 0.8,  "metallic": 0.0},
+  "concrete-exposed": {"base_color": "#9a9893", "roughness": 0.75, "metallic": 0.0},
+  "brick-red":        {"base_color": "#8e4a35", "roughness": 0.85, "metallic": 0.0},
+  "timber-teak":      {"base_color": "#8a5a32", "roughness": 0.55, "metallic": 0.0},
+  "steel-dark":       {"base_color": "#3a3b3d", "roughness": 0.35, "metallic": 1.0},
+  "aluminium":        {"base_color": "#c4c6c8", "roughness": 0.3,  "metallic": 1.0},
+  "glass-clear":      {"base_color": "#f2f6f7", "roughness": 0.02, "metallic": 0.0, "transmission": 1.0, "ior": 1.5},
+  "terrazzo":         {"base_color": "#c9c3b8", "roughness": 0.3,  "metallic": 0.0},
+  "roof-tile-clay":   {"base_color": "#9c5338", "roughness": 0.7,  "metallic": 0.0},
+  "grass":            {"base_color": "#5a7a3a", "roughness": 0.9,  "metallic": 0.0},
+  "water":            {"base_color": "#3d5a63", "roughness": 0.05, "metallic": 0.0, "transmission": 0.9, "ior": 1.33}
+}

@@ -1,0 +1,9 @@
+{
+  "_doc": "Full-frame equivalent focal lengths for architectural photography. use = when a photographer picks it.",
+  "wide-18":    {"mm": 18,  "use": "tight interiors; strong perspective, keep verticals corrected"},
+  "wide-24":    {"mm": 24,  "use": "standard architectural lens: interiors and full facades (tilt-shift 24 TS-E)"},
+  "natural-35": {"mm": 35,  "use": "street-level exterior, human-eye feel, little distortion"},
+  "normal-50":  {"mm": 50,  "use": "details at a distance, calm compression"},
+  "tele-85":    {"mm": 85,  "use": "material and joint details, facade fragments"},
+  "tele-135":   {"mm": 135, "use": "compressed facade studies from far away, skyline"}
+}
