@@ -1,6 +1,6 @@
 # Faraday: commands and how to read the output
 
-Repo: `P:/3°BODY/3BODY LABS/Faraday`. Tests: `npm test` (real-slice tests: `FARADAY_LIVE_SLICE=1 npm test`, with Bambu Studio closed).
+Repo: profile key `faraday_root`. Tests: `npm test` (real-slice tests: `FARADAY_LIVE_SLICE=1 npm test`, with Bambu Studio closed).
 
 | Command | Function |
 |---|---|

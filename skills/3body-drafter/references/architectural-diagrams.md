@@ -1,5 +1,5 @@
 # ARCHITECTURAL DOMAIN — presentation drawings and diagrams (drafter, domain 1)
-The drafter has two domains: **A. Architectural** (this file: communicating to people who do not know the subject) and **T. Technical** (ISO construction details, SKILL.md + detail-recipes.md). Choose the domain at intake. Owner preferences: `P:\3°BODY\1ST BODY\memori\preferensi\PREFERENSI.md`.
+The drafter has two domains: **A. Architectural** (this file: communicating to people who do not know the subject) and **T. Technical** (ISO construction details, SKILL.md + detail-recipes.md). Choose the domain at intake. Owner preferences: the profile file (scripts/profile.py).
 
 ## Scope of architectural drawings (all must be producible)
 Site plan / block plan, floor plans (per floor, support/frame plan, roof plan), elevations, sections (cross/longitudinal, sectional perspective), axonometric/isometric, **layered exploded axonometric**, anatomical axo (one system per panel), diagrams (circulation, program, structure, load, ventilation, sun), brief details, inventory tables, hierarchies, hatch legends, perspective/render as a complement.
@@ -30,7 +30,7 @@ Site plan / block plan, floor plans (per floor, support/frame plan, roof plan), 
 ## Size and orientation (by context)
 - Default **A2**; A3/A1 allowed. Orientation per sheet: **landscape** for long plans/sections + tables; **portrait** for tall exploded axo. Choose from the content ratio, not habit.
 - Write all geometry in paper mm from parameters (width, height, margin); compute the layout from those parameters, not fixed numbers, so portrait/landscape and A1-A3 only need a parameter change.
-- **Title block**: UNPAR/SPA 5 standard (bottom strip). Landscape = full title block. **Portrait = drop the LEGALISASI (endorsement) and SHEET NUMBER columns.** Take the vector title block from the owner's reference PDF (do not import DWG through the Rhino MCP, it hangs).
+- **Title block**: Standard from the profile key `kop` (bottom strip). Landscape = full title block. **Portrait = drop the LEGALISASI (endorsement) and SHEET NUMBER columns.** Take the vector title block from the owner's reference PDF (do not import DWG through the Rhino MCP, it hangs).
 
 ## Checklist before sending
 Scale present and correct; dashes whole; text does not overlap / leave the frame; raster < 15%; legend complete; one palette; PDF text = text; PPTX shapes native; the sheet answers one question and a lay person can read it without a verbal explanation.

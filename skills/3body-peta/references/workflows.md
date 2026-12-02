@@ -20,7 +20,7 @@ ee.Initialize(project='YOUR-PROJECT-ID')
 CITY_OR_COUNTRY = 'Nairobi, Kenya'   # or use coordinates below
 START_DATE = '2023-06-01'
 END_DATE   = '2023-08-31'
-EXPORT_PATH = r'C:\Users\YourName\Downloads\ndvi_result.tif'
+EXPORT_PATH = 'output/ndvi_result.tif'
 # ============================================================
 
 # Get area from place name (easy for non-coders)
@@ -78,7 +78,7 @@ ee.Initialize(project='YOUR-PROJECT-ID')
 # ============================================================
 LOCATION = 'Jakarta, Indonesia'
 YEAR = 2023
-EXPORT_PATH = r'C:\Users\YourName\Downloads\landcover.tif'
+EXPORT_PATH = 'output/landcover.tif'
 # ============================================================
 
 aoi = geemap.geocode(LOCATION).geometry().buffer(20000)
@@ -141,7 +141,7 @@ FLOOD_DATE_START = '2024-07-01'  # Date flood occurred
 FLOOD_DATE_END   = '2024-07-30'
 PRE_FLOOD_START  = '2024-05-01'  # Baseline before flood
 PRE_FLOOD_END    = '2024-05-31'
-EXPORT_PATH = r'C:\Users\YourName\Downloads\flood_extent.tif'
+EXPORT_PATH = 'output/flood_extent.tif'
 # ============================================================
 
 aoi = geemap.geocode(LOCATION).geometry().buffer(25000)
@@ -194,7 +194,7 @@ ee.Initialize(project='YOUR-PROJECT-ID')
 LOCATION = 'Ho Chi Minh City, Vietnam'
 YEAR_1 = 2013   # Earlier year
 YEAR_2 = 2023   # Recent year
-EXPORT_PATH = r'C:\Users\YourName\Downloads\urban_growth.tif'
+EXPORT_PATH = 'output/urban_growth.tif'
 # ============================================================
 
 aoi = geemap.geocode(LOCATION).geometry().buffer(20000)
@@ -253,7 +253,7 @@ ee.Initialize(project='YOUR-PROJECT-ID')
 LOCATION = 'Sahel Region, Niger'
 START_YEAR = 2015
 END_YEAR   = 2024
-EXPORT_CSV = r'C:\Users\YourName\Downloads\rainfall_trend.csv'
+EXPORT_CSV = 'output/rainfall_trend.csv'
 # ============================================================
 
 aoi = geemap.geocode(LOCATION).geometry().buffer(50000)
@@ -314,7 +314,7 @@ ee.Initialize(project='YOUR-PROJECT-ID')
 LOCATION = 'Amazon, Brazil'
 LOSS_YEAR_FROM = 2015   # Show forest lost since this year
 LOSS_YEAR_TO   = 2023
-EXPORT_PATH = r'C:\Users\YourName\Downloads\forest_loss.tif'
+EXPORT_PATH = 'output/forest_loss.tif'
 # ============================================================
 
 aoi = geemap.geocode(LOCATION).geometry().buffer(100000)
@@ -371,7 +371,7 @@ ee.Initialize(project='YOUR-PROJECT-ID')
 LOCATION   = 'Dubai, UAE'
 START_YEAR = 2010
 END_YEAR   = 2023
-OUTPUT_GIF = r'C:\Users\YourName\Downloads\dubai_growth.gif'
+OUTPUT_GIF = 'output/dubai_growth.gif'
 # ============================================================
 
 aoi = geemap.geocode(LOCATION).geometry().buffer(15000)
@@ -448,7 +448,7 @@ PRE_FIRE_START   = '2023-05-01'
 PRE_FIRE_END     = '2023-06-30'
 POST_FIRE_START  = '2023-08-15'
 POST_FIRE_END    = '2023-10-15'
-EXPORT_PATH      = r'C:\Users\YourName\Downloads\fire_severity.tif'
+EXPORT_PATH      = 'output/fire_severity.tif'
 # ============================================================
 
 aoi = geemap.geocode(LOCATION).geometry().buffer(30000)

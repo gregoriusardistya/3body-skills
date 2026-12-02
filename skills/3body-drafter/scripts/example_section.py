@@ -103,7 +103,7 @@ text(msp, "ARSIRAN", (4450, 1450), h=TXT["h"] * S, bold=True); hatch_legend(msp,
 detail_title(msp, sh, (OX - 1850, 3400), "J1", "Detail puncak lipatan atap", f"1:{SC}", "A-501")
 scale_bar(msp, sh, OX - 1850, 700, 100, n=5)
 north = None
-title_block(msp, sh, dict(owner="SPA 5 UNPAR - Gereja Santo Gregorius", doctype="DETAIL", title="J1 PUNCAK LIPATAN ATAP", subtitle="Potongan tegak lurus punggung",
+title_block(msp, sh, dict(owner="EXAMPLE STUDIO - Example Building", doctype="DETAIL", title="J1 PUNCAK LIPATAN ATAP", subtitle="Potongan tegak lurus punggung",
     dwgno="J1-R0", scale=f"1:{SC} (A2)", status="DRAFT", rev="R0", date="10.11.26", sheet="1/3", by="GA"))
 base = os.path.join(OUT, f"J1_{MODE}")
 doc.saveas(base + ".dxf"); render(doc, sh.w, sh.h, base + ".png", base + ".pdf", dpi=80); print("ok", base)

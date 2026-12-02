@@ -5,7 +5,7 @@ description: "Optimise Bambu Lab 3D printing (A2L and 14 other Bambu printers) t
 
 # Faraday: Bambu print optimisation
 
-Run `node cli.mjs ...` from the Faraday folder (`P:/3°BODY/3BODY LABS/Faraday`). Precedence: the owner > AGENTS.md > this file.
+Run `node cli.mjs ...` from the Faraday folder (profile key `faraday_root`). Precedence: the owner > AGENTS.md > this file.
 
 ## Workflow
 0. Printing a 3D part: ask what has already been printed, then run calibration with `cetak --filamen` (references/commands.md); do not write a layout script.

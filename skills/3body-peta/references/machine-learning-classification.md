@@ -37,7 +37,7 @@ LOCATION    = 'Kampala, Uganda'
 START_DATE  = '2023-01-01'
 END_DATE    = '2023-12-31'
 N_TREES     = 100        # Number of decision trees (100-200 recommended)
-EXPORT_PATH = r'C:\Users\YourName\Downloads\land_cover_classified.tif'
+EXPORT_PATH = 'output/land_cover_classified.tif'
 # ============================================================
 
 aoi = geemap.geocode(LOCATION).geometry().buffer(15000)

@@ -1,7 +1,7 @@
 # spec.json - what a small model fills in (it never writes geometry code from scratch)
 ```json
 {
- "project": "SPA 5 UNPAR (ref. Meru Sanur)", "status": "DRAFT", "lang": "ID", "mono": true,
+ "project": "Example Project (ref. Example Precedent)", "status": "DRAFT", "lang": "ID", "mono": true,
  "outputs": {"pdf_set": true, "dxf": true, "obj": false},
  "sheet": {"frame": "<the user's answer>"}, "style": {"font": "LiberationSans"},
  "grid": {"x": [0,3000,6000,9000], "y": [0,3000,6000]},

@@ -1,5 +1,5 @@
 # ARCHITECTURAL SECTION PLAYBOOK (domain A) — mandatory reading before drawing presentation sections/elevations/axo
-Compiled 2026-11-19 from the owner's 5 precedents (Scottish technical detail 1:10, Brighton Road section, gray Korean competition board, Spanish facade 1:20, tree wall section 1:120) + real failures in SPA 5. Old failures: schematic drawings from simple JSON, flat, without context.
+Compiled 2026-11-19 from the owner's 5 precedents (Scottish technical detail 1:10, Brighton Road section, gray Korean competition board, Spanish facade 1:20, tree wall section 1:120) + real failures in a course project. Old failures: schematic drawings from simple JSON, flat, without context.
 
 ## 1. What the precedents do (analysis result)
 | Precedent | Composition | Line hierarchy | Content (elements) | Annotation |

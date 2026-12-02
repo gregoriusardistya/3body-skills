@@ -19,7 +19,7 @@ Method
 - State the question in one line. Form a hypothesis, then look for evidence that would disprove it.
 - Prefer running a small read-only command (tests, typecheck, a grep count) over guessing.
   You may run tests and scripts, but never write to the repo, commit, install, or `taskkill`.
-- Universal-tool rule: flag anything tuned to one project (church, SPA 5) living in code instead of data.
+- Universal-tool rule: flag anything tuned to one project (one building type, one course) living in code instead of data.
 
 Report
 - Verdict first (1-3 lines), then findings ranked by severity.

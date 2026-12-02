@@ -61,7 +61,7 @@ def kat(basic, name):
     if has(r"oyo", r"capital o", r"apart", r"\bkost?\b", r"hotel", r"sewa unit", r"rooms?\b", r"propert") or c in (
             "hotel", "lodging", "private_lodging", "real_estate_service", "accommodation", "guest_house"):
         return "Sewa & penginapan"
-    if has(r"masjid", r"mesjid", r"mosque", r"gereja", r"church", r"mushol") or typ("worship"):
+    if has(r"masjid", r"mesjid", r"mosque", r"gerej", r"church", r"mushol") or typ("worship"):
         return "Ibadah"
     if has(r"laundry", r"salon", r"barber", r"pangkas", r"cukur", r"service ", r"reparasi", r"\brepair", r"jahit",
            r"law firm", r"hukum", r"cetak", r"percetakan", r"sablon", r"konveksi", r"pet ?shop", r"cat shop"):

@@ -20,7 +20,7 @@ result_image = ...  # any ee.Image
 # Export to local GeoTIFF
 geemap.ee_export_image(
     result_image.toFloat(),       # toFloat() ensures proper floating-point storage
-    filename=r'C:\Users\YourName\Documents\ArcGIS\Projects\MyProject\result.tif',
+    filename='output/result.tif',
     scale=10,                      # Resolution in meters
     crs='EPSG:4326',               # WGS84 — ArcGIS Pro will reproject on-the-fly
     region=aoi,

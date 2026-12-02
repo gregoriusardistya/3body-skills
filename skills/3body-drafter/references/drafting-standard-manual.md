@@ -18,7 +18,7 @@ Rule: never write "per ISO xxx clause n" in a drawing note unless the clause was
 Sheet numbers S-01..S-0n, "n/N" in the title block, one status (DRAFT), revision + date, drawn-by, owner. One PDF per set. Code: dxfkit.title_block, sheetset. Rule: every sheet of a set has the SAME paper size (export_check.py fails otherwise).
 
 ## 2. Sheet layout system (ISO 9431)
-Drawing space on the left, text space (legend, notes, north arrow, key plan) in a column on the right, title block bottom-right (width 170 mm, min 100). Margins profile OFFICE 20/40/10/10 or ISO 20/10/10/10; user kop wins. Main figure top-left; further figures in rows/columns. Scale from the ISO 5455 series (1:1 1:2 1:5 1:10 1:20 1:50 1:100 1:200); examples/meru_frame.fit_scale picks the largest that fits. Details that need notes on both sides get ONE detail per sheet at the largest fitting scale.
+Drawing space on the left, text space (legend, notes, north arrow, key plan) in a column on the right, title block bottom-right (width 170 mm, min 100). Margins profile OFFICE 20/40/10/10 or ISO 20/10/10/10; user kop wins. Main figure top-left; further figures in rows/columns. Scale from the ISO 5455 series (1:1 1:2 1:5 1:10 1:20 1:50 1:100 1:200); a fit-scale helper picks the largest that fits. Details that need notes on both sides get ONE detail per sheet at the largest fitting scale.
 
 ## 3. Graphic hierarchy (line weights)  - code: scripts/lineweights.py
 Source: Ching, Design Drawing ch.6 (user's library) + ISO 128-20 series 0.13 0.18 0.25 0.35 0.5 0.7 1.0 1.4 2.0.
@@ -37,7 +37,7 @@ Hatch lines are narrow (0.13), 45 degree family, adjacent materials alternate di
 ISO 129-1 oblique ticks, narrow lines, text above the line. Notes: leader = anchor -> 60 degree dogleg -> horizontal run -> shelf with text on it; dot on a surface, arrow on an edge. Level marker: line from the object edge into clear space, filled triangle, text above. Grid bubble d=9 mm at the end of the grid line. Detail callout: split circle (number over sheet). Section mark: heavy ends, chain line, arrows toward the view. Leaders never cross each other, never cross text, never run along grid/dimension lines (annotate.Annotator proves it; qa_text.py re-checks).
 
 ## 7. CAD and BIM library  - code: asset_lib.py
-Two roots with one manifest schema: bundled core (assets/library) and the user's shared library (env 3BODY_ASSETS, e.g. P:\3°BODY\3BODY LABS\Assets). Slots: hatch, pattern_file, tree, shrub, figure, texture, haze, shadow, lineart, symbol, kop. Vector assets 1:1 mm on A-* layers; raster only for texture/haze/shadow. ISO 22014:2024 is the reference for object/symbol libraries. Never invent an asset; if none resolves, ask (asset_lib.ask_user_text).
+Two roots with one manifest schema: bundled core (assets/library) and the user's shared library (profile key assets_root or env 3BODY_ASSETS). Slots: hatch, pattern_file, tree, shrub, figure, texture, haze, shadow, lineart, symbol, kop. Vector assets 1:1 mm on A-* layers; raster only for texture/haze/shadow. ISO 22014:2024 is the reference for object/symbol libraries. Never invent an asset; if none resolves, ask (asset_lib.ask_user_text).
 
 ## 8. Detail documentation
 Required elements per detail: cut profile heavy, beyond-cut thin, fixings, break lines via member_break, axis, dimensions outside the figure, notes by grammar, key plan, legend, GUESS flags. See detail-recipes.md.
