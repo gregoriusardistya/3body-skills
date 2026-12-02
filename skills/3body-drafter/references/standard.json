@@ -181,7 +181,14 @@
  "view_types": {
   "section": {"cut": true},
   "plan": {"cut": true, "cut_height_mm": 1200, "normal": [0, 0, 1], "basis": "plan cut 1.2 m above the finished floor level; office_recommended"},
-  "elevation": {"cut": false, "basis": "no cut: only visible and beyond lines"}
+  "elevation": {"cut": false, "basis": "no cut: only visible and beyond lines"},
+  "axonometric": {"cut": false, "camera": true, "silhouette": true, "basis": "parallel projection; silhouette lines take the cut pen; optional cutaway by clip plane (normal points to the removed side)"},
+  "exploded": {"cut": false, "camera": true, "silhouette": true, "explode": true, "basis": "axonometric of temporary moved copies; thin dashed link lines join each part to its original position"}
+ },
+ "axo_presets": {
+  "iso-30-30": {"azimuth": 30, "elevation": 30},
+  "iso-45-45": {"azimuth": 45, "elevation": 45},
+  "basis": "azimuth = degrees from the -Y view direction towards +X; elevation = degrees above the horizon; office_recommended"
  },
  "section_hatches": {
   "concrete": {"pat": "+900 Hatch CAD/CONCRETE.PAT", "pattern": "concrete", "paper_unit_mm": 5.0},

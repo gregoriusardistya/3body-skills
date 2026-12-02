@@ -6,6 +6,10 @@ In Rhino (mcp run_python, after docstd.doc_setup; one call per step):
     dk.cut_to_2d(doc, "detail-a", ["Walls"], scale=50)
     dk.layout_pdf(doc, "detail-a", "iso5457", r"<out>.pdf")
 then, outside Rhino: uv run --with pikepdf python pdf_dash.py <out>.pdf   (hidden lines get their dash style)
+Axonometric: type "axonometric" with "preset" (standard.json axo_presets) or "azimuth" + "elevation", origin = target
+point, size = window, depth, optional "clip" {origin, normal} (cutaway; the normal points to the removed side).
+Exploded: type "exploded" plus "explode": {"axis": "z", "groups": [{"layers": [...], "offset": 3.0}]}; the offsets move
+temporary copies only; dashed link lines join each part to its original place. Run pdf_dash.py twice (--layer hidden, --layer link).
 Cut field "type" (standard.json view_types): section (default), plan (give "level"; the plane sits at level + cut
 height and looks down) or elevation (no cut: only visible and beyond lines). Same classes, hatches and notation.
 normal points to the viewer; size and depth are model units. Patterns come from the .pat files under
@@ -17,6 +21,7 @@ name, object name or layer to a class of standard.json section_hatches (.pat und
 2D lines: HiddenLineDrawing (RhinoCommon Make2D) plus plane intersections, no commands or dialogs.
 """
 import json
+import math
 
 import docstd
 from drawkit_rhino import GEN, SOURCE, RhinoDraw, _cut, _port, _spec          # noqa: F401  (re-exported)
@@ -37,6 +42,38 @@ def _view_rules(cut):
     return types[kind]
 
 
+def _camera(plane, standard):
+    """Viewer direction of an axonometric from a preset (standard.json axo_presets) or azimuth and elevation."""
+    presets = {k: v for k, v in standard["axo_presets"].items() if k != "basis"}
+    if "preset" in plane:
+        if plane["preset"] not in presets:
+            raise ValueError(f"unknown camera preset {plane['preset']!r}; known: {', '.join(presets)}")
+        angles = presets[plane["preset"]]
+    elif "azimuth" in plane and "elevation" in plane:
+        angles = plane
+    else:
+        raise ValueError("an axonometric needs a preset or azimuth and elevation")
+    a, e = math.radians(angles["azimuth"]), math.radians(angles["elevation"])
+    return [math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)]
+
+
+def _check_view(plane, rules):
+    """Spec checks of the view-type fields: explode (axis, groups) and clip (a plane with a normal)."""
+    if rules.get("explode"):
+        ex = plane.get("explode", {})
+        if ex.get("axis") not in ("x", "y", "z"):
+            raise ValueError('explode needs "axis": x, y or z')
+        if not ex.get("groups"):
+            raise ValueError('explode needs "groups": a list of {layers, offset}')
+        for g in ex["groups"]:
+            if not g.get("layers"):
+                raise ValueError("each explode group needs layers")
+            if not isinstance(g.get("offset"), (int, float)):
+                raise ValueError("each explode group needs an offset in model units (0 keeps the group in place)")
+    if "clip" in plane and not any(plane["clip"].get("normal", [])):
+        raise ValueError("clip needs an origin and a non-zero normal")
+
+
 def cut_setup(doc, name, plane):
     """Add (or move) the named clipping plane on 3BODY::CUT and record it in spec["cuts"]."""
     port = _port(doc)
@@ -49,6 +86,10 @@ def cut_setup(doc, name, plane):
             raise ValueError('a plan needs "level": the floor level in model units')
         plane = {**plane, "normal": rules["normal"],
                  "origin": [*plane["origin"][:2], plane["level"] + rules["cut_height_mm"] / port.unit_mm()]}
+    if rules.get("camera"):                                     # axonometric and exploded: the camera replaces the normal
+        standard = json.loads(docstd.STANDARD.read_text(encoding="utf-8"))
+        plane = {**plane, "normal": _camera(plane, standard)}
+    _check_view(plane, rules)
     if not any(plane["normal"]) or min(*plane["size"], plane["depth"]) <= 0:
         raise ValueError("a cut needs a non-zero normal and a positive size and depth")
     port.put_clipping_plane(name, plane, docstd.ROOT + "::CUT")
@@ -67,26 +108,39 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
     pens = standard["section_lines"]["pens_mm_by_scale"].get(str(scale))
     if pens is None:
         raise ValueError(f"no pens for 1:{scale} in {docstd.STANDARD.name} section_lines")
-    found, solids, occluded = {k: [] for k in CLASSES}, {}, {}
+    kinds = [*CLASSES, *(["silhouette"] if rules.get("silhouette") else []), *(["link"] if rules.get("explode") else [])]
+    found, solids, occluded = {k: [] for k in kinds}, {}, {}
     beyond = cut.get("beyond")
     origin = {}
-    for item in port.section(list(layers), cut):
+    temp = port.explode(cut["explode"]["groups"], cut["explode"]["axis"]) if rules.get("explode") else None
+    try:                                                    # exploded: only temporary copies move, never the model
+        items = port.section(temp or list(layers), cut)
+    finally:
+        if temp:
+            port.discard_temp()
+    for item in items:
         key = (item["layer"], item["source"])
         if "object" in item:
             origin[key] = item["object"]
             port.tag(item["curve"], item["object"])
-        if item["kind"] == "cut":
-            if not rules["cut"]:
-                continue                                    # elevation: nothing is cut, so no outline and no hatch
+        if item["kind"] == "link":
+            found["link"].append(item["curve"])
+        elif item["kind"] == "cut":
+            if not rules["cut"] and not cut.get("clip"):
+                continue                                    # no cut: no outline and no hatch (a clip draws its outline)
             found["cut"].append(item["curve"])
-            solids.setdefault(key, []).append(item)
+            if rules["cut"]:
+                solids.setdefault(key, []).append(item)
         elif item.get("hidden"):
             if not cut.get("hidden"):
                 continue                                    # Rhino reports hidden edges even when none were asked for
             occluded.setdefault(key, []).append(item["curve"])
         else:
             far = beyond is not None and item["depth"] > beyond
-            found["beyond" if far else "visible"].append(item["curve"])
+            if item.get("silhouette") and "silhouette" in found and not far:
+                found["silhouette"].append(item["curve"])
+            else:
+                found["beyond" if far else "visible"].append(item["curve"])
     def traced(key, shapes):                                # joins and hatches are new geometry: tag again
         for shape in shapes if key in origin else []:
             port.tag(shape, origin[key])
@@ -106,10 +160,12 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
     port.ensure_layer(base, docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[docstd.TIERS[docstd.VIEWS]])
     if base + "::edge" in port.layer_names():               # the single line class of earlier versions
         port.replace(base + "::edge", [])
-    for kind in CLASSES:
-        port.ensure_layer(f"{base}::{kind}", pens[kind])
+    pen_of = {"silhouette": "cut", "link": "hatch"}         # heavy outline; thinnest pen for the links
+    for kind in kinds:
+        port.ensure_layer(f"{base}::{kind}", pens[pen_of.get(kind, kind)])
         port.replace(f"{base}::{kind}", found[kind])
-    port.set_dashed(base + "::hidden", standard["section_lines"]["hidden_dash_mm"])
+    for kind in ("hidden", *(["link"] if "link" in found else [])):
+        port.set_dashed(f"{base}::{kind}", standard["section_lines"]["hidden_dash_mm"])
     if view not in port.named_views():
         port.add_named_view(view)
     spec["views"] = list(dict.fromkeys([*spec.get("views", []), view]))
@@ -141,6 +197,8 @@ def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None, compose=None):
              "detail": (left, bottom, left + size[0] / n, bottom + size[1] / n),
              "dashed": f"{docstd.VIEWS}::{view}::hidden",
              "frame_line": sheet_rules["frame_line_mm"], "label": f"{view.upper()}   1:{n}", "out": str(out)}
+    if _view_rules(cut).get("explode"):
+        sheet["dashed_panels"] = [f"{docstd.VIEWS}::{view}::link"]     # the link layer is dashed in the PDF too
     if compose:
         compose(sheet)                          # notate.py: moves the detail and adds sheet["items"]
     port.layout(sheet)

@@ -35,7 +35,7 @@ class RhinoNote(drawkit.RhinoDraw):
         for shape, oid, path, (material, name) in self._solids(
                 self.doc.Objects.GetObjectList(every), layers, g.Transform.Identity):
             b = shape.GetBoundingBox(flat)
-            if b.Min.Z > 0 or b.Max.Z < -cut["depth"] or min(abs(b.Min.X), abs(b.Max.X)) > cut["size"][0] / 2 \
+            if b.Min.Z > (cut["depth"] if cut.get("type") in ("axonometric", "exploded") else 0) or b.Max.Z < -cut["depth"] or min(abs(b.Min.X), abs(b.Max.X)) > cut["size"][0] / 2 \
                     and b.Min.X * b.Max.X > 0:
                 continue                                        # not in the cut box: must not stretch a name
             out.append({"id": str(oid), "name": name, "layer": path, "material": material,
@@ -60,7 +60,7 @@ class RhinoNote(drawkit.RhinoDraw):
     def drawn_anchor(self, view, ids, cut):
         """(id, (u, v)) on the drawn geometry of one of `ids`: a cut face first, else its longest line."""
         g, tol = self.rh.Geometry, self.doc.ModelAbsoluteTolerance
-        for kind in ("cut", "visible", "beyond"):
+        for kind in ("cut", "silhouette", "visible", "beyond"):
             found = []
             for obj in self.doc.Objects.FindByLayer(self._layer(f"{docstd.VIEWS}::{view}::{kind}")) or []:
                 curve, oid = obj.Geometry, obj.Geometry.GetUserString(drawkit.SOURCE)    # tag() writes on geometry
@@ -323,7 +323,8 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
             ids, box = _pick(objects, notes["ground"])
             ground.update(id=ids[0], points_mm=[inside(on_sheet(box[0], box[3])), inside(on_sheet(box[2], box[3]))])
         sheet["bbox_mm"] = list(sheet["detail"])
-        sheet["dashed_panels"] = [f"{docstd.VIEWS}::{name}::hidden" for name, _ in panels.values()]
+        sheet["dashed_panels"] = [*sheet.get("dashed_panels", []),
+                                 *(f"{docstd.VIEWS}::{name}::hidden" for name, _ in panels.values())]
         sheet.update(items=items, font=font, dimstyle=look["dimstyle_mm"],
                      pen=docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[0])
 

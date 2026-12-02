@@ -5,6 +5,7 @@ from pathlib import Path
 import docstd
 
 GEN = "3body.gen"
+SILHOUETTE = ("Projecting", "TangentProjects", "Crease", "Boundary")
 SOURCE = "3body.source"             # on each drawn geometry: the id of the model object it comes from
 
 
@@ -92,12 +93,53 @@ class RhinoDraw(docstd.RhinoPort):
                 material = obj.GetMaterial(True)
                 yield shape, obj.Id, path, [material.Name if material else None, obj.Attributes.Name]
 
+    def explode(self, groups, axis):
+        """Temporary copies of each group's solids, moved by its offset along `axis`, on 3BODY::TEMP::<i>.
+        The model objects never move. Returns the temp layers; section() then draws links to the originals."""
+        g, rh = self.rh.Geometry, self.rh
+        every = rh.DocObjects.ObjectEnumeratorSettings()
+        every.HiddenObjects = every.LockedObjects = every.NormalObjects = True
+        unit = {"x": g.Vector3d.XAxis, "y": g.Vector3d.YAxis, "z": g.Vector3d.ZAxis}[axis]
+        self.temp_ids, self.origin_of, self.links, paths = [], {}, [], []
+        for i, group in enumerate(groups):
+            path = f"{docstd.ROOT}::TEMP::{i}"
+            self.ensure_layer(path, 0.0)
+            paths.append(path)
+            move = unit * group["offset"]
+            att = rh.DocObjects.ObjectAttributes()
+            att.LayerIndex = self._layer(path).Index
+            box, biggest = g.BoundingBox.Empty, (-1.0, None)
+            for shape, oid, _, _ in list(self._solids(self.doc.Objects.GetObjectList(every), group["layers"],
+                                                      g.Transform.Identity)):
+                size = shape.GetBoundingBox(True)
+                box.Union(size)
+                biggest = max(biggest, (size.Diagonal.Length, str(oid)))
+                shape.Transform(g.Transform.Translation(move))
+                new = self.doc.Objects.Add(shape, att)
+                self.temp_ids.append(new)
+                self.origin_of[str(new)] = str(oid)
+            if group["offset"] and box.IsValid:             # four links per group: its corners on the side it leaves
+                index = "xyz".index(axis)
+                edge = box.Min[index] if group["offset"] > 0 else box.Max[index]
+                self.links += [(biggest[1], c, c + move) for c in box.GetCorners() if abs(c[index] - edge) < 1e-6]
+        return paths
+
+    def discard_temp(self):
+        """Delete the temporary copies and their layers; the model stays as it was."""
+        for oid in getattr(self, "temp_ids", []):
+            self.doc.Objects.Delete(oid, True)
+        for layer in [x for x in self.doc.Layers if not x.IsDeleted and x.FullPath.startswith(docstd.ROOT + "::TEMP")]:
+            self.doc.Layers.Delete(layer.Index, True)
+        self.temp_ids, self.links = [], []
+
     def section(self, layers, cut):
         g, tol = self.rh.Geometry, self.doc.ModelAbsoluteTolerance
         o, x, y, n = self._frame(cut)
         w, h, depth = *cut["size"], cut["depth"]
+        axo = cut.get("type") in ("axonometric", "exploded")      # the camera looks at the target from both sides
+        clip = cut.get("clip")
         box = g.BoundingBox([o + x * (i * w / 2) + y * (j * h / 2) - n * k
-                             for i in (-1, 1) for j in (-1, 1) for k in (0, depth)])
+                             for i in (-1, 1) for j in (-1, 1) for k in (-depth if axo else 0, depth)])
         view = self.rh.DocObjects.ViewportInfo()
         view.ChangeToParallelProjection(True)
         far = 10 * (box.Diagonal.Length + depth)
@@ -110,10 +152,16 @@ class RhinoDraw(docstd.RhinoPort):
         hidden.AbsoluteTolerance, hidden.Flatten = tol, False     # keeps each segment's view depth
         hidden.IncludeHiddenCurves = bool(cut.get("hidden"))
         hidden.SetViewport(view)
-        hidden.AddClippingPlane(g.Plane(o, n))                  # removes the viewer's side
-        hidden.AddClippingPlane(g.Plane(o - n * depth, -n))     # and everything past the depth
+        if axo:                                                 # optional cutaway: the clip normal points to the removed side
+            cut_plane = g.Plane(g.Point3d(*clip["origin"]), g.Vector3d(*clip["normal"])) if clip else None
+            if clip:
+                hidden.AddClippingPlane(cut_plane)
+        else:
+            cut_plane = g.Plane(o, n)
+            hidden.AddClippingPlane(cut_plane)                  # removes the viewer's side
+            hidden.AddClippingPlane(g.Plane(o - n * depth, -n))     # and everything past the depth
         flat = g.Transform.PlaneToPlane(g.Plane(o, x, y), g.Plane.WorldXY)
-        out, layer_of, cut_plane = [], {}, g.Plane(o, n)
+        out, layer_of = [], {}
         every = self.rh.DocObjects.ObjectEnumeratorSettings()   # the named layers may be switched off
         every.HiddenObjects = every.LockedObjects = every.NormalObjects = True
         for shape, oid, path, names in self._solids(self.doc.Objects.GetObjectList(every), layers, g.Transform.Identity):
@@ -121,16 +169,19 @@ class RhinoDraw(docstd.RhinoPort):
             if not g.BoundingBox.Intersection(box, b).IsValid or not hidden.AddGeometry(shape, str(len(layer_of))):
                 continue
             key = str(len(layer_of))
-            layer_of[key] = (path, str(oid))
+            layer_of[key] = (path, getattr(self, "origin_of", {}).get(str(oid), str(oid)))   # exploded: the original id
+            if cut_plane is None:
+                continue
             if isinstance(shape, g.Mesh):
                 lines = [p.ToNurbsCurve() for p in g.Intersect.Intersection.MeshPlane(shape, cut_plane) or []]
             else:
                 brep = shape if isinstance(shape, g.Brep) else shape.ToBrep()
                 lines = list(g.Intersect.Intersection.BrepPlane(brep, cut_plane, tol)[1] or [])
             for curve in g.Curve.JoinCurves(lines, tol * 10) if lines else []:
-                curve.Transform(flat)
+                if not axo:
+                    curve.Transform(flat)                       # an axonometric clip outline is projected below
                 out.append({"kind": "cut", "curve": curve, "source": key, "layer": path, "names": names,
-                            "object": str(oid)})
+                            "object": layer_of[key][1], "raw": axo})
         if not layer_of:
             raise ValueError(f"nothing to cut: no solids on {layers} inside the cut box")
         drawing = g.HiddenLineDrawing.Compute(hidden, True)
@@ -138,6 +189,17 @@ class RhinoDraw(docstd.RhinoPort):
         centre.Transform(drawing.WorldToHiddenLine)
         shift = (g.Transform.PlanarProjection(g.Plane.WorldXY)
                  * g.Transform.Translation(-centre.X, -centre.Y, 0))
+        for item in out:
+            if item.pop("raw", False):
+                item["curve"].Transform(drawing.WorldToHiddenLine)
+                item["curve"].Transform(shift)
+        for oid, p0, p1 in getattr(self, "links", []):
+            a, b = g.Point3d(p0), g.Point3d(p1)
+            a.Transform(drawing.WorldToHiddenLine)
+            b.Transform(drawing.WorldToHiddenLine)
+            link = g.LineCurve(a, b)
+            link.Transform(shift)
+            out.append({"kind": "link", "curve": link, "source": "link:" + oid, "layer": layers[0], "object": oid})
         for seg in drawing.Segments:
             source = seg.ParentCurve
             seen = str(seg.SegmentVisibility)
@@ -150,7 +212,8 @@ class RhinoDraw(docstd.RhinoPort):
             curve.Transform(shift)
             key = str(source.SourceObject.Tag)
             out.append({"kind": "edge", "curve": curve, "source": key, "layer": layer_of[key][0],
-                        "depth": depth, "hidden": seen == "Hidden", "object": layer_of[key][1]})
+                        "depth": depth, "hidden": seen == "Hidden", "object": layer_of[key][1],
+                        "silhouette": str(source.SilhouetteType) in SILHOUETTE})   # Rhino: one face turns to the view, the other away
         return out
 
     def hatches(self, curves, style):
