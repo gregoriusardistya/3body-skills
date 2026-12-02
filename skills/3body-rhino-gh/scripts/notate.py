@@ -220,7 +220,7 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
             drawkit.cut_to_2d(port, name, layers, scale=d["scale"])
             panels[d["id"]] = (name, [value * unit / d["scale"] for value in d["size"]])
     spec = drawkit._spec(port)
-    anchors, panels_out, zones, ground = [], [], [], {}
+    anchors, panels_out, zones, ground, markers = [], [], [], {}, {}
 
     def compose(sheet):
         n, here, items = sheet["scale"], [f"cut:{view}"], []
@@ -233,6 +233,7 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
         nv, nh = (sum(d[0] == a for d in dims) for a in "vh")
         pad, below = levelled + row * nv, look["title_block_mm"] + row * nh
         inset, foot, gap = look["panel_pad_mm"], look["panel_title_mm"], look["panel_gap_mm"] if panels else 0
+        gap = max(gap, 1.2 * (len(callouts) + 1) + 8) if panels else 0      # room between drawing and panel for the callout jogs
         column = max((size[0] + 2 * inset for _, size in panels.values()), default=0)
         tall = sum(size[1] + inset + foot + gap / 2 for _, size in panels.values())
         spare = right - left - wide - pad - gap - column
@@ -287,15 +288,14 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
                 heading = d.get("title", "detail " + str(d["id"])).upper()
                 text(own, f"{d['id']}   {heading}   1:{d['scale']}",
                      [px + inset, low + 3], rules["text_mm"]["label"])
-                tag, cursor = [px - gap / 2, (box[1] + box[3]) / 2], low - gap / 2
-                line(ids, [[cx + rw, cy], [tag[0] - radius, tag[1]]])
-                items[-1]["role"] = "leader"
-                line(ids, [[tag[0] + radius, tag[1]], [px, tag[1]]])
+                cursor = low - gap / 2
+                markers[str(d["id"])] = [round(cx + rw, 3), round(cy, 3)]      # the marker is an anchor: Affinity routes its leader
             else:
                 tag = [cx + rw + 3 * radius, cy + rh + radius]
                 line(ids, [[cx + rw, cy + rh], [tag[0] - radius, tag[1]]])
-            items.append({"kind": "circle", "source": ids, "layer": ANNO, "centre": tag, "radius": radius})
-            text(ids, str(d["id"]), [tag[0], tag[1] - title / 2], title, "center")
+            if d["id"] not in panels:
+                items.append({"kind": "circle", "source": ids, "layer": ANNO, "centre": tag, "radius": radius})
+                text(ids, str(d["id"]), [tag[0], tag[1] - title / 2], title, "center")
         base = y0 - row * nh - title - 3
         if sheet.get("perspective"):                     # no scale, so no scale bar and no SKALA text: title only
             text(here, notes.get("title", view).upper(), [x0, base], title)
@@ -318,7 +318,8 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
         for item in items:
             if item["kind"] == "detail":
                 panels_out.append({"id": item["source"][0], "box": [round(v, 3) for v in item["box"]],
-                                   "scale": item["scale"], "tag": item["view"].rsplit("-", 1)[-1]})
+                                   "scale": item["scale"], "tag": item["view"].rsplit("-", 1)[-1],
+                                   "anchor_mm": markers.get(item["view"].rsplit("-", 1)[-1])})
         by_id = {o["id"]: o["material"] for o in objects}
         wx0, wy0, wx1, wy1 = sheet["detail"]
 
@@ -337,7 +338,7 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
                      pen=docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[0])
 
     sheet = drawkit.layout_pdf(port, view, frame, out, scale, unit_mm, compose)
-    if callouts or sheet.get("perspective"):
+    if callouts or panels or sheet.get("perspective"):
         path = Path(out).with_suffix(".anchors.json")
         path.write_text(json.dumps({"view": view, "scale": None if sheet.get("perspective") else sheet["scale"],
                                     "view_type": "perspective" if sheet.get("perspective") else "section", "sheet_mm": list(sheet["page"]),

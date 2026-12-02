@@ -132,6 +132,7 @@
   },
   "pages": [
    {
+    "anchors": "a.anchors.json",
     "bbox_mm": [
      114.0,
      99.5,
@@ -366,67 +367,6 @@
       "text": "1   DETAIL 1   1:20"
      },
      {
-      "kind": "line",
-      "layer": "3BODY::ANNO",
-      "points": [
-       [
-        242.0,
-        159.5
-       ],
-       [
-        275.5,
-        264.0
-       ]
-      ],
-      "role": "leader",
-      "source": [
-       "cut:1"
-      ]
-     },
-     {
-      "kind": "line",
-      "layer": "3BODY::ANNO",
-      "points": [
-       [
-        286.5,
-        264.0
-       ],
-       [
-        288.0,
-        264.0
-       ]
-      ],
-      "source": [
-       "cut:1"
-      ]
-     },
-     {
-      "centre": [
-       281.0,
-       264.0
-      ],
-      "kind": "circle",
-      "layer": "3BODY::ANNO",
-      "radius": 5.5,
-      "source": [
-       "cut:1"
-      ]
-     },
-     {
-      "align": "center",
-      "at": [
-       281.0,
-       261.5
-      ],
-      "h": 5.0,
-      "kind": "text",
-      "layer": "3BODY::ANNO::TEXT",
-      "source": [
-       "cut:1"
-      ],
-      "text": "1"
-     },
-     {
       "align": "left",
       "at": [
        114.0,
@@ -617,6 +557,7 @@
   "styles": {}
  },
  "r2_sheet": {
+  "anchors": "a.anchors.json",
   "bbox_mm": [
    114.0,
    99.5,
@@ -849,67 +790,6 @@
      "cut:detail-a-1"
     ],
     "text": "1   DETAIL 1   1:20"
-   },
-   {
-    "kind": "line",
-    "layer": "3BODY::ANNO",
-    "points": [
-     [
-      242.0,
-      159.5
-     ],
-     [
-      275.5,
-      264.0
-     ]
-    ],
-    "role": "leader",
-    "source": [
-     "cut:1"
-    ]
-   },
-   {
-    "kind": "line",
-    "layer": "3BODY::ANNO",
-    "points": [
-     [
-      286.5,
-      264.0
-     ],
-     [
-      288.0,
-      264.0
-     ]
-    ],
-    "source": [
-     "cut:1"
-    ]
-   },
-   {
-    "centre": [
-     281.0,
-     264.0
-    ],
-    "kind": "circle",
-    "layer": "3BODY::ANNO",
-    "radius": 5.5,
-    "source": [
-     "cut:1"
-    ]
-   },
-   {
-    "align": "center",
-    "at": [
-     281.0,
-     261.5
-    ],
-    "h": 5.0,
-    "kind": "text",
-    "layer": "3BODY::ANNO::TEXT",
-    "source": [
-     "cut:1"
-    ],
-    "text": "1"
    },
    {
     "align": "left",

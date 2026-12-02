@@ -21,7 +21,8 @@ def build(anchors, pdf, spec, materials=None, raster=None):
     out = {"version": 1, "view": anchors["view"], "sheet_mm": anchors["sheet_mm"], "scale": anchors["scale"],
             "view_type": anchors.get("view_type", "section"), "pdf": str(pdf), "drawing_bbox_mm": anchors["bbox_mm"], "materials": known,
             "panels": [{"source": "rhino", "rhino_id": p["id"], "bbox_mm": p["box"], "scale": p["scale"],
-                        "tag": p["tag"]} for p in anchors.get("panels", [])],
+                        "tag": p["tag"], **({"anchor_mm": p["anchor_mm"]} if p.get("anchor_mm") else {})}
+                       for p in anchors.get("panels", [])],
             "callouts": [{"source": "rhino", "rhino_id": a["id"], "layer": a["layer"], "material": a["material"],
                           "anchor_mm": a["point_mm"], "text": a["text"]} for a in anchors["anchors"]],
             "zones": [{"source": "rhino", "rhino_id": z["id"], "material": z["material"],

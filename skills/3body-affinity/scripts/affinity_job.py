@@ -25,7 +25,7 @@ PANEL_TITLE_MM = 8                    # panel title strip under the box
 FONT = {"head": "Bahnschrift-SemiBold", "body": "Garamond-Italic"}      # PostScript names, owner's fonts
 
 
-def plan(h, stage, requested=()):
+def plan(h, stage, requested=(), title_bar=False):
     """(JOB dict, [(source, staged path)]); ValueError carries the faults. Handoff y is up; the job is y down."""
     faults = handoff.check(h, requested)
     if faults:
@@ -35,15 +35,23 @@ def plan(h, stage, requested=()):
     box = flip(*h["drawing_bbox_mm"])
     panels = [flip(*p["bbox_mm"]) for p in h["panels"]]
     anchors = [(c["text"], (c["anchor_mm"][0], height - c["anchor_mm"][1])) for c in h["callouts"]]
+    # A panel's marker is one more anchor (its letter): the same short orthogonal leader, no diagonal across the drawing.
+    marks = [(p["tag"], (p["anchor_mm"][0], height - p["anchor_mm"][1])) for p in h["panels"] if p.get("anchor_mm")]
     # A panel's frame and title strip lie outside its drawing box: keep notes and leaders clear of them.
-    placed = layout.layout(anchors, box, [[p[0] - PANEL_PAD_MM, p[1] - PANEL_PAD_MM, p[2] + PANEL_PAD_MM,
+    placed = layout.layout(anchors + marks, box, [[p[0] - PANEL_PAD_MM, p[1] - PANEL_PAD_MM, p[2] + PANEL_PAD_MM,
                                            p[3] + PANEL_PAD_MM + PANEL_TITLE_MM] for p in panels])
+    letters = {t for t, _ in marks}
+    for number, note in enumerate((n for n in placed["notes"] if n["head"] not in letters), 1):
+        note["label"] = f"{number:02d}  {note['head']}"
+    for note in placed["notes"]:
+        note.setdefault("label", note["head"])
     pdf, name = Path(h["pdf"]), h["view"]
     windows = [box] + panels                              # the view window and every detail panel stay visible
     job = {"folder": name, "document": name + ".af", "drawing": pdf.name, "column_mm": placed["column_mm"],
            "clip_mm": [[w[0], w[1], w[2] - w[0], w[3] - w[1]] for w in windows], "font": FONT,
            "head_mm": placed["head_mm"], "notes": placed["notes"], "shift_mm": [0, 0],
-           "keep_layers": [h["assets"]["frame"]]}
+           "keep_layers": [h["assets"]["frame"]], "title_bar": bool(title_bar),
+           "report": placed["report"]}
     return job, [(Path(h["assets"]["template"]), stage / name / job["document"]), (pdf, stage / name / pdf.name)]
 
 
@@ -63,7 +71,8 @@ def main(argv=None):
         h["pdf"] = str(Path(args.handoff).resolve().parent / h["pdf"])      # the PDF sits next to the handoff
         h["assets"]["template"] = args.template or h["assets"]["template"]
         h["view"] = args.name or h["view"]
-        job, copies = plan(h, args.stage, load(args.spec).get("extras", []) if args.spec else ())
+        spec = load(args.spec) if args.spec else {}
+        job, copies = plan(h, args.stage, spec.get("extras", []), spec.get("title_bar", False))
         if copies[0][1].exists() and not args.force:
             raise ValueError(f"{copies[0][1]} exists and may hold your edits. Replace it (--force)?")
     except OSError as e:
@@ -79,7 +88,8 @@ def main(argv=None):
         script.write_text(f"const JOB = {json.dumps(job)};\n" + SCRIPT.read_text(encoding="utf-8"),
                           encoding="utf-8")
     print(json.dumps({"ok": True, "dry_run": args.dry_run, "script": str(script),
-                      "files": [str(t) for _, t in copies]}))
+                      "files": [str(t) for _, t in copies],
+                      "long_leaders": job["report"]}, ensure_ascii=False))
     return 0
 
 

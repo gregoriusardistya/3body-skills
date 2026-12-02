@@ -33,6 +33,21 @@ const dropped = [...spread.children].filter(c => c.constructor.name === 'Contain
   ? !JOB.keep_layers.includes(c.userDescription) : c.constructor.name !== 'GroupNode');
 if (dropped.length) doc.deleteSelection(select(dropped));
 
+// No title bar unless the spec asks: the frame layer's strip along the top edge (and its text) is removed. The
+// frame outline and the kop at the foot stay as the template draws them.
+if (!JOB.title_bar) {
+  const band = [];
+  for (const frame of spread.children) {
+    const top = frame.spreadBaseBox.y;
+    for (const c of all(frame)) {
+      const b = c.spreadBaseBox;
+      if (b.y - top < 0.5 * PX && b.y + b.height - top < 14 * PX && c.parent.isSameNode(frame)
+          && (c.constructor.name === 'ArtTextNode' || b.width > 0.9 * frame.spreadBaseBox.width)) band.push(c);
+    }
+  }
+  if (band.length) doc.deleteSelection(select(band));
+}
+
 const add = (defs, parent) => {
   const builder = AddChildNodesCommandBuilder.create();
   if (parent) builder.setInsertionTarget(parent);
@@ -118,7 +133,7 @@ JOB.notes.forEach((note, i) => {
   });
   strokes.push(line(Curve.createEllipse({ x: (x - 0.7) * PX, y: (y - 0.7) * PX, width: 1.4 * PX, height: 1.4 * PX }),
     0.13, ink));
-  labels.push(text(String(i + 1).padStart(2, '0') + '  ' + note.head, note.text_at[0], note.text_at[1] + 0.35 * JOB.head_mm,
+  labels.push(text(note.label, note.text_at[0], note.text_at[1] + 0.35 * JOB.head_mm,
     JOB.font.head, JOB.head_mm));
 });
 add(strokes, leaders);

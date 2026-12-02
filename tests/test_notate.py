@@ -95,9 +95,21 @@ def test_a_scaled_detail_is_its_own_cut_in_a_panel_with_a_leader():
     assert top["scale"] == 10 and top["box"][2] - top["box"][0] == pytest.approx(80)
     assert sheet["detail"][2] < low["box"][0] and top["box"][2] <= 410 and low["box"][1] >= 10
     assert sorted(sheet["dashed_panels"]) == [f"3BODY::2D::detail-a-{i}::hidden" for i in (1, 2)]
-    leaders = [i for i in sheet["items"] if i.get("role") == "leader"]
-    assert len(leaders) == 2 and all(i["points"][-1][0] < top["box"][0] for i in leaders)
+    assert not [i for i in sheet["items"] if i.get("role") == "leader" or i["kind"] == "circle"]   # no long diagonal leader
     assert "1   DETAIL 1   1:10" in [i.get("text") for i in sheet["items"]]
+
+
+def test_panel_marker_is_an_anchor_and_the_panel_clears_the_drawing(tmp_path):
+    nt, doc, run = _run({"details": [{**DETAIL, "scale": 10}], "callouts": [{"object": "wall", "text": "Dinding"}]},
+                        out=tmp_path / "a.pdf")
+    sheet = run()
+    data = json.loads((tmp_path / "a.anchors.json").read_text(encoding="utf-8"))
+    (panel,), (region,) = data["panels"], [i for i in sheet["items"] if i.get("role") == "region"]
+    assert panel["anchor_mm"] == pytest.approx(region["points"][1][0:1] + [(region["points"][1][1] + region["points"][2][1]) / 2])
+    x0, y0, x1, y1 = data["bbox_mm"]
+    bx0, by0, bx1, by1 = panel["box"]
+    assert bx0 - x1 >= 8 + 1.2 * 2                      # room for the callout jogs between drawing and panel
+    assert not (bx0 < x1 and x0 < bx1 and by0 < y1 and y0 < by1)
 
 
 def test_callout_anchors_are_written_in_sheet_mm_next_to_the_pdf(tmp_path):

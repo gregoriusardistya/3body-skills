@@ -10,6 +10,8 @@ ROW_MM = 7.0                  # least distance between two note rows
 JOG_MM = 1.2                  # spacing of the vertical jogs in the gap
 CHAR_MM = 0.62 * HEAD_MM      # text width per character (estimate for the clash check)
 DOT_GAP_MM = 2.0              # leader stops this far before its text
+LEADER_MAX_MM = 40.0          # longest leader without a stated reason
+CLEAR_MM = 2.0                # leaders keep this far from a panel frame
 
 
 def _orient(p, q, r):
@@ -64,7 +66,7 @@ def layout(anchors, box, panels):
     ValueError (a question for the owner) when the notes do not fit beside the drawing."""
     order = sorted(anchors, key=lambda a: (a[1][1], a[1][0]))
     n, x1 = len(order), box[2]
-    column = x1 + JOG_MM * (n + 6) + DOT_GAP_MM
+    column = x1 + JOG_MM * (n + 1) + DOT_GAP_MM       # one jog slot per note: the column hugs the drawing
     width = max((len(h) + 4) * CHAR_MM for h, _ in order) if order else 0
     top, bottom = box[1], box[3] - 2.0
     for p in panels:                                   # a panel beside the column pushes the notes below it
@@ -78,17 +80,23 @@ def layout(anchors, box, panels):
         slots.append(prev)
     for i in range(n - 1, -1, -1):                     # push back up when the last rows pass the bottom
         slots[i] = min(slots[i], bottom - ROW_MM * (n - 1 - i))
-    notes, routes = [], []
+    clear = [[p[0] - CLEAR_MM, p[1] - CLEAR_MM, p[2] + CLEAR_MM, p[3] + CLEAR_MM] for p in panels]
+    notes, routes, report = [], [], []
     for (head, (ax, ay)), sy in zip(order, slots):
         # A note pushed down takes the outer jog, so notes below it can drop inside its jog without crossing.
-        for k in (range(n + 5, 0, -1) if sy > ay else range(1, n + 6)):
+        for k in (range(n + 1, 0, -1) if sy > ay else range(1, n + 2)):
             jx = x1 + JOG_MM * k
             pts = [(ax, ay), (x1, ay), (jx, ay), (jx, sy), (column - DOT_GAP_MM, sy)]
             pts = [p for i, p in enumerate(pts) if i == 0 or p != pts[i - 1]]
-            if not leader_faults(routes + [pts], box, panels):
+            if not leader_faults(routes + [pts], box, clear):
                 break
         else:
             raise ValueError(f"no free route for '{head}'. Move its anchor.")
         routes.append(pts)
-        notes.append({"head": head, "at": [ax, ay], "route": [list(p) for p in pts], "text_at": [column, sy], "text": []})
-    return {"head_mm": HEAD_MM, "column_mm": column, "notes": notes}
+        length = sum(abs(q[0] - p[0]) + abs(q[1] - p[1]) for p, q in zip(pts, pts[1:]))
+        notes.append({"head": head, "at": [ax, ay], "route": [list(p) for p in pts], "text_at": [column, sy], "text": [],
+                      "length_mm": round(length, 2)})
+        if length > LEADER_MAX_MM:
+            report.append({"head": head, "length_mm": round(length, 1), "why": f"its anchor lies {x1 - ax:.0f} mm inside the "
+                           "drawing window and leaders run horizontally; move the anchor nearer the edge or accept"})
+    return {"head_mm": HEAD_MM, "column_mm": column, "notes": notes, "report": report}

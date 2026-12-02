@@ -80,6 +80,18 @@ class Layout(unittest.TestCase):
         self.assertTrue(any("cross" in f for f in lay.leader_faults([a, b], BOX, [])))
         self.assertEqual(lay.leader_faults(self.routes, BOX, [PANEL]), [])
 
+    def test_jogs_keep_clear_of_a_panel_and_long_leaders_are_reported_with_a_reason(self):
+        padded = [PANEL[0] - 3.5, PANEL[1] - 3.5, PANEL[2] + 3.5, PANEL[3] + 3.5 + 8]
+        wide = [padded[0] - 2, padded[1] - 2, padded[2] + 2, padded[3] + 2]
+        self.assertEqual(lay.leader_faults(self.routes, BOX, [wide]), [])           # 2 mm clear of the panel frame
+        for n in self.out["notes"]:
+            self.assertAlmostEqual(n["length_mm"], sum(abs(q[0] - p[0]) + abs(q[1] - p[1]) for p, q in zip(n["route"], n["route"][1:])), 2)
+        why = {r["head"]: r["why"] for r in self.out["report"]}
+        for n in self.out["notes"]:
+            self.assertTrue(n["length_mm"] <= lay.LEADER_MAX_MM or why.get(n["head"]), f"{n['head']} is long without a reason")
+        self.assertIn("Kaca", why)                      # anchor 320 mm inside the window: reported, not hidden
+        self.assertLess(self.out["column_mm"] - BOX[2], 25)     # the column sits next to the drawing
+
     def test_crowded_notes_are_pushed_apart_and_none_is_lost(self):
         crowd = [(f"N{i}", (100.0 + i, 200.0 + i * 0.5)) for i in range(6)]
         notes = lay.layout(crowd, BOX, [])["notes"]

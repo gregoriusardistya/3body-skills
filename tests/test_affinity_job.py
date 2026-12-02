@@ -80,6 +80,23 @@ class AffinityJob(unittest.TestCase):
         rows = [n["text_at"][1] for n in job["notes"]]
         self.assertGreaterEqual(rows[1] - rows[0], 7)
 
+    def test_panel_marker_is_a_short_orthogonal_leader_and_no_title_bar_unless_asked(self):
+        self.h["panels"] = [{"source": "rhino", "rhino_id": "cut:d-A", "bbox_mm": [480, 250, 560, 330], "scale": 10,
+                             "tag": "A", "anchor_mm": [380, 300]}]
+        code, out = self.run_job()
+        self.assertEqual(code, 0, out)
+        read = lambda: json.loads((self.dir / "desk/Detail/job.js").read_text(encoding="utf-8").split(chr(10), 1)[0]
+                                  .removeprefix("const JOB = ").removesuffix(";"))
+        job = read()
+        (mark,) = [n for n in job["notes"] if n["label"] == "A"]
+        self.assertEqual(mark["at"], [380, 120])
+        self.assertTrue(all(p[0] == q[0] or p[1] == q[1] for p, q in zip(mark["route"], mark["route"][1:])))
+        self.assertEqual(sorted(n["label"] for n in job["notes"]), ["01  Slats", "02  Slats", "A"])
+        self.assertIs(job["title_bar"], False)
+        (self.dir / "spec.json").write_text(json.dumps({"title_bar": True}), encoding="utf-8")
+        self.assertEqual(self.run_job("--spec", str(self.dir / "spec.json"), "--force")[0], 0)
+        self.assertIs(read()["title_bar"], True)
+
 
 if __name__ == "__main__":
     unittest.main()
