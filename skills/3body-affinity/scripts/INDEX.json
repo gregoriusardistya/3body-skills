@@ -1,0 +1,4 @@
+[
+  {"name": "affinity_job.py", "kind": "cli", "purpose": "handoff.json to Affinity job: stage template and Rhino PDF on the Desktop and write job.js; run job.js through the Affinity MCP", "example": "py -3 affinity_job.py --handoff sheet.handoff.json"},
+  {"name": "affinity_place.js", "kind": "library", "purpose": "Affinity script: Rhino vectors into the template frame, view crop, margin callouts, PNG and PDF", "example": "execute_script(contents of job.js)"}
+]

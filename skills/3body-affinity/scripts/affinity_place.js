@@ -1,4 +1,4 @@
-// affinity_place.js - run through the Affinity MCP execute_script, prefixed by `const JOB = {...};`
+// affinity_place.js - arranges a drafter handoff; draws no new linework. Run through the Affinity MCP execute_script, prefixed by `const JOB = {...};`
 // (affinity_job.py writes both). Template copy + Rhino PDF -> one editable sheet, then PNG + PDF.
 const { app } = require('/application.js');
 const { Document, FileExportOptions, FileExportArea } = require('/document.js');
@@ -10,7 +10,6 @@ const { LineStyleDescriptor } = require('/linestyle.js');
 const { FillDescriptor } = require('/fills.js');
 const { StoryBuilder } = require('/storybuilder.js');
 const { Font } = require('/fonts.js');
-const { GaussianBlurLayerEffect } = require('/layereffects.js');
 
 const folder = app.userDesktopPath + '/3body-affinity/' + JOB.folder + '/';
 const doc = Document.load(folder + JOB.document);
@@ -65,22 +64,6 @@ for (const p of paths) {
     FillDescriptor.createNone()));
 }
 
-// 3. Soft shades under the drawing: black, blurred, almost transparent. No flat fills.
-const shadeLayer = layer('A-SHADE');
-for (const [x, y, w, h] of JOB.shades) {
-  const rect = { x: x * PX + shift[0], y: y * PX + shift[1], width: w * PX, height: h * PX };
-  const poly = PolyCurve.create();
-  poly.addCurve(Curve.createEllipse(rect));
-  const [node] = add([PolyCurveNodeDefinition.create(poly, ink, FillDescriptor.createNone(),
-    LineStyleDescriptor.createDefault(0), FillDescriptor.createNone())], shadeLayer);
-  const blur = GaussianBlurLayerEffect.create();
-  blur.enabled = true;
-  blur.radius = Math.min(h * PX, 100);
-  blur.preserveAlpha = false;
-  doc.executeCommand(DocumentCommand.createSetGaussianBlurLayerEffect(node.selfSelection, blur));
-  doc.setOpacity(0.13, node.selfSelection);
-}
-
 const drawing = layer('A-DRAWING-1-50');
 for (const [mm, defs] of [...widths].sort()) add(defs, add([ContainerNodeDefinition.create(mm + ' mm')], drawing)[0]);
 // The PDF's view crop is not carried by the paths: clip the drawing inside an invisible rectangle.
@@ -93,7 +76,7 @@ clipDef.userDescription = 'A-CLIP';
 const [clip] = add([clipDef]);
 doc.executeCommand(DocumentCommand.createMoveNodes(select([drawing]), clip, NodeMoveType.Inside, NodeChildType.Main));
 
-// 4. Margin callout column: dot, horizontal leader, number + head, serif lines.
+// 3. Margin callout column: dot, horizontal leader, number + head, serif lines.
 const leaders = layer('A-ANNO-LEADER');
 const textLayer = layer('A-ANNO-TEXT');
 const line = (curve, mm, fill) => {

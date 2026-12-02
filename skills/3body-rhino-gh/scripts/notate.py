@@ -42,6 +42,17 @@ class RhinoNote(drawkit.RhinoDraw):
                         "box": [b.Min.X, b.Min.Y, b.Max.X, b.Max.Y]})
         return out
 
+    def drawn_zones(self, view):
+        """[(source id, outline [(u, v)])] of the hatches drawn in `view`, from Rhino's own hatch objects."""
+        out = []
+        for obj in self.doc.Objects.FindByLayer(self._layer(f"{docstd.VIEWS}::{view}::hatch")) or []:
+            hatch, oid = obj.Geometry, obj.Geometry.GetUserString(drawkit.SOURCE)
+            for loop in hatch.Get3dCurves(True) or []:
+                ok, poly = loop.TryGetPolyline()
+                pts = list(poly) if ok else [loop.PointAtNormalizedLength(i / 24) for i in range(24)]
+                out.append((oid, [(p.X, p.Y) for p in pts]))
+        return out
+
     def drawn_anchor(self, view, ids, cut):
         """(id, (u, v)) on the drawn geometry of one of `ids`: a cut face first, else its longest line."""
         g, tol = self.rh.Geometry, self.doc.ModelAbsoluteTolerance
@@ -200,7 +211,7 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
             drawkit.cut_to_2d(port, name, layers, scale=d["scale"])
             panels[d["id"]] = (name, [value * unit / d["scale"] for value in d["size"]])
     spec = drawkit._spec(port)
-    anchors = []
+    anchors, panels_out, zones, ground = [], [], [], {}
 
     def compose(sheet):
         n, here, items = sheet["scale"], [f"cut:{view}"], []
@@ -292,6 +303,17 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
             o = next(o for o in objects if o["id"] == hit[0])
             anchors.append({"id": hit[0], "layer": o["layer"], "material": o["material"],
                             "point_mm": [round(value, 3) for value in on_sheet(*hit[1])], "text": c["text"]})
+        for item in items:
+            if item["kind"] == "detail":
+                panels_out.append({"id": item["source"][0], "box": [round(v, 3) for v in item["box"]],
+                                   "scale": item["scale"], "tag": item["view"].rsplit("-", 1)[-1]})
+        by_id = {o["id"]: o["material"] for o in objects}
+        zones.extend({"id": oid, "material": by_id.get(oid), "outline_mm": [[round(c, 3) for c in on_sheet(*pt)] for pt in ring]}
+                     for oid, ring in getattr(port, "drawn_zones", lambda *_: [])(view))
+        if notes.get("ground"):
+            ids, box = _pick(objects, notes["ground"])
+            ground.update(id=ids[0], points_mm=[on_sheet(box[0], box[3]), on_sheet(box[2], box[3])])
+        sheet["bbox_mm"] = list(sheet["detail"])
         sheet["dashed_panels"] = [f"{docstd.VIEWS}::{name}::hidden" for name, _ in panels.values()]
         sheet.update(items=items, font=font, dimstyle=look["dimstyle_mm"],
                      pen=docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[0])
@@ -300,6 +322,7 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
     if callouts:
         path = Path(out).with_suffix(".anchors.json")
         path.write_text(json.dumps({"view": view, "scale": sheet["scale"], "sheet_mm": list(sheet["page"]),
-                                    "anchors": anchors}, ensure_ascii=False, indent=1), encoding="utf-8")
+                                    "bbox_mm": sheet["bbox_mm"], "anchors": anchors,
+                                    "panels": panels_out, "zones": zones, "ground": ground or None}, ensure_ascii=False, indent=1), encoding="utf-8")
         sheet["anchors"] = str(path)
     return sheet

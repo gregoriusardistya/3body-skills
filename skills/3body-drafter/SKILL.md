@@ -21,7 +21,7 @@ Both: one paper size and orientation per set, scale written + scale bar, dashed 
 4. BUILD: copy the nearest script in examples/, edit parameters, run with `--spec spec.json` (meru_details.py details; meru_frame.py model + iso; full example examples/build_meru.sh OUT SPEC). Kit: scripts/dxfkit.py, lineweights.py, annotate.py, detailkit.py, hatches.py, solid3d.py, asset_lib.py.
 5. CHECK, all PASS, in order: verify_dxf.py f.dxf → qa_text.py f.dxf → pat_check.py (only if a .pat ships) → detail-recipes list (details) → mesh_check.py f.obj (only if OBJ requested).
 6. EXPORT: export_sheet.py set.pdf s1.dxf s2.dxf … (ONE PDF; real embedded text in the chosen font; one OCG layer per DXF layer grouped SHEET/TITLE/DRAWING/HATCH/ANNOTATION/DIMENSION/SYMBOL; true A-size; lineweights in mm). `--svg` when the user edits in Affinity/Illustrator/Canva. export_check.py set.pdf [s.svg] must PASS. render() output is for the PNG preview only, never the PDF.
-   PRESENTATION: affinity_job.py.
+   PRESENTATION: skill 3body-affinity (reads the handoff file written by the drafter; the drafter draws every line, Affinity only arranges).
 7. LOOK at the PNG against qa-checklist.md "Visual pass". Max 3 fix cycles; each fixes only the failing check named.
 8. DELIVER: PDF set + DXF per sheet (+ SVG/OBJ only if asked). State what is GUESS and what is unchecked.
 

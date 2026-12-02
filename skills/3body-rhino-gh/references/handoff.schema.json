@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "3body drafter -> Affinity handoff",
+  "type": "object",
+  "required": ["version", "view", "sheet_mm", "scale", "pdf", "drawing_bbox_mm", "materials", "panels", "callouts", "zones", "assets", "extras"],
+  "properties": {
+    "version": {"const": 1},
+    "view": {"type": "string"},
+    "sheet_mm": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "scale": {"type": "number"},
+    "pdf": {"type": "string", "description": "Rhino vector PDF next to this file"},
+    "drawing_bbox_mm": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+    "materials": {"type": "array", "items": {"type": "string"}, "description": "materials of the Rhino spec; zones and callouts may only use these"},
+    "panels": {"type": "array", "items": {"$ref": "#/$defs/el", "required": ["bbox_mm", "scale", "tag"]}},
+    "callouts": {"type": "array", "items": {"$ref": "#/$defs/el", "required": ["layer", "material", "anchor_mm", "text"]}},
+    "zones": {"type": "array", "items": {"$ref": "#/$defs/el", "required": ["material", "outline_mm"]}},
+    "ground_line": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/el", "required": ["points_mm"]}]},
+    "assets": {"type": "object", "required": ["root", "template", "frame"]},
+    "extras": {"type": "array", "items": {"type": "string"}, "description": "only what the spec's extras list names; default []"}
+  },
+  "$defs": {"el": {"type": "object", "required": ["source", "rhino_id"],
+                   "properties": {"source": {"const": "rhino"}, "rhino_id": {"type": "string", "minLength": 1}}}}
+}

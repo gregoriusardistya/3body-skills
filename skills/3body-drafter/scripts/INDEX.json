@@ -1,6 +1,4 @@
 [
-  {"name": "affinity_job.py", "kind": "cli", "purpose": "Spec to Affinity job: stage template and Rhino PDF on the Desktop and write job.js; run job.js through the Affinity MCP", "example": "py -3 affinity_job.py --spec spec.json"},
-  {"name": "affinity_place.js", "kind": "library", "purpose": "Affinity script: Rhino vectors into the template frame, view crop, soft shades, margin callouts, PNG and PDF", "example": "execute_script(contents of job.js)"},
   {"name": "annotate.py", "kind": "library", "purpose": "Collision-free notes, leaders and standard symbols", "example": "from annotate import Annotator; ann.add(anchor, lines); ann.place()"},
   {"name": "asset_lib.py", "kind": "cli", "purpose": "Resolve drawing assets; run directly to list the merged library; also importable", "example": "py -3 asset_lib.py"},
   {"name": "assets_intake.py", "kind": "cli", "purpose": "Ask for and index the user's asset folder (template, textures, entourage, .pat, fonts); also importable (resolve_root, index)", "example": "py -3 assets_intake.py --spec spec.json --only template,pat"},

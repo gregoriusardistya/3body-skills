@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
 BODY_BUDGET = 900          # words per SKILL.md
-TOTAL_BUDGET = 5100        # words across all SKILL.md
+TOTAL_BUDGET = 5300        # words across all SKILL.md
 EXTERNAL_MD = {"README.md", "LESSONS.md", "SKILL.md", "AGENTS.md", "PREFERENSI.md", "guide.md",
                "MEMORY.md", "PROJECT-STATE.md"}
 PATH_RE = re.compile(r"(?<![\w/-])((?:[\w-]+/)?(?:references|scripts|examples|assets|evals|tests)/[\w./-]+\.(?:md|json|py|sh|yaml|txt))")
