@@ -4,6 +4,7 @@ from pathlib import Path
 
 import docstd
 import drawkit_explode
+import drawkit_persp
 
 GEN = "3body.gen"
 SILHOUETTE = ("Projecting", "TangentProjects", "Crease", "Boundary")
@@ -202,12 +203,15 @@ class RhinoDraw(docstd.RhinoPort):
         every.HiddenObjects = every.LockedObjects = every.NormalObjects = True
         solids = list(self._solids(self.doc.Objects.GetObjectList(every), layers, g.Transform.Identity))
         self._guard_clones(solids)
+        meshes = set()                                          # keys of mesh sources: no heavy pen on triangle edges
         for shape, oid, path, names in solids:
             b = shape.GetBoundingBox(True)
             if (not persp and not g.BoundingBox.Intersection(box, b).IsValid) or not hidden.AddGeometry(shape, str(len(layer_of))):
                 continue
             key = str(len(layer_of))
             layer_of[key] = (path, getattr(self, "origin_of", {}).get(str(oid), str(oid)))   # exploded: the original id
+            if isinstance(shape, g.Mesh):
+                meshes.add(key)
             if cut_plane is None:
                 continue
             if isinstance(shape, g.Mesh):
@@ -258,7 +262,7 @@ class RhinoDraw(docstd.RhinoPort):
             key = str(source.SourceObject.Tag)
             out.append({"kind": "edge", "curve": curve, "source": key, "layer": layer_of[key][0],
                         "depth": depth, "hidden": seen == "Hidden", "object": layer_of[key][1],
-                        "silhouette": str(source.SilhouetteType) in (OUTLINE if persp else SILHOUETTE)})   # Rhino: one face turns to the view, the other away
+                        "silhouette": str(source.SilhouetteType) in drawkit_persp.silhouette_types(SILHOUETTE, OUTLINE, persp, key in meshes)})   # Rhino: one face turns to the view, the other away
         return out
 
     def _perspective(self, view, cut):

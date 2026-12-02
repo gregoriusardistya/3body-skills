@@ -50,3 +50,9 @@ def check_alternative(spec, cut, layers, default):
         raise ValueError("mixed alternatives in one view: " + ", ".join(hit) + "; draw one")
     if hit and hit != [chosen]:
         raise ValueError(f"the view draws alternative {chosen!r} but the layers hold {hit[0]!r}")
+
+
+def silhouette_types(solid_types, outline_types, persp_view, mesh):
+    """Rhino segment types that take the heavy silhouette pen. Mesh edges are all Crease or Boundary, so a mesh gets
+    only true outlines (else thin twisted meshes print as black wedges); a perspective view uses outlines for all."""
+    return outline_types if persp_view or mesh else solid_types

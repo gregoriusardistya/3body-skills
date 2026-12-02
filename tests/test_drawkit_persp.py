@@ -106,3 +106,23 @@ def test_handoff_accepts_no_scale_only_for_perspective(tmp_path):
     assert any("scale" in f for f in ho.check({**h, "scale": 50}))               # perspective has none
     assert any("scale" in f for f in ho.check({**h, "view_type": "elevation"}))  # others need one
     assert any("scale" in f for f in ho.check({k: v for k, v in {**h, "view_type": "plan"}.items() if k != "scale"}))
+
+
+def test_perspective_never_draws_the_hidden_class_even_when_the_cut_asks_for_it():
+    ds, dk, doc = _setup()
+    doc.lines.append({"kind": "edge", "curve": "behind", "source": "w1", "layer": WALL, "depth": 9, "hidden": True, "object": "id-w1"})
+    dk.cut_setup(doc, "int", {**PERSP, "hidden": True})
+    dk.cut_to_2d(doc, "int", [WALL], scale=None)
+    assert "behind" not in sum(doc.drawn.values(), []) and not any(k.endswith("::hidden") for k in doc.drawn)
+
+
+def test_mesh_edges_take_the_heavy_pen_only_on_true_outlines():
+    """R5d: every mesh triangle edge is Crease or Boundary; heavy pens on them filled axo views black."""
+    persp = importlib.import_module("drawkit_persp")
+    rh = importlib.import_module("drawkit_rhino")
+    for projecting in ("Projecting", "TangentProjects"):
+        assert projecting in persp.silhouette_types(rh.SILHOUETTE, rh.OUTLINE, persp_view=False, mesh=True)
+    for soft in ("Crease", "Boundary"):
+        assert soft not in persp.silhouette_types(rh.SILHOUETTE, rh.OUTLINE, persp_view=False, mesh=True)
+        assert soft in persp.silhouette_types(rh.SILHOUETTE, rh.OUTLINE, persp_view=False, mesh=False)   # solids keep them
+    assert persp.silhouette_types(rh.SILHOUETTE, rh.OUTLINE, persp_view=True, mesh=False) == rh.OUTLINE
