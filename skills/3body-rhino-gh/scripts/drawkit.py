@@ -8,8 +8,10 @@ In Rhino (mcp run_python, after docstd.doc_setup; one call per step):
 then, outside Rhino: uv run --with pikepdf python pdf_dash.py <out>.pdf   (hidden lines get their dash style)
 Axonometric: type "axonometric" with "preset" (standard.json axo_presets) or "azimuth" + "elevation", origin = target
 point, size = window, depth, optional "clip" {origin, normal} (cutaway; the normal points to the removed side).
-Exploded: type "exploded" plus "explode": {"axis": "z", "groups": [{"layers": [...], "offset": 3.0}]}; the offsets move
+Exploded: type "exploded" plus "explode": {"axis": "x", "gap": 2500, "groups": [{"layers": [...], "names": [...], "offset": "auto"}]}
+("auto" stacks the parts by their Rhino boxes; a group without names takes the rest; or give a number per group). The offsets move
 temporary copies only; dashed link lines join each part to its original place. Run pdf_dash.py twice (--layer hidden, --layer link).
+Layers that hold the same geometry (design alternatives) are refused: draw one alternative per view.
 Cut field "type" (standard.json view_types): section (default), plan (give "level"; the plane sits at level + cut
 height and looks down) or elevation (no cut: only visible and beyond lines). Same classes, hatches and notation.
 normal points to the viewer; size and depth are model units. Patterns come from the .pat files under
@@ -68,8 +70,15 @@ def _check_view(plane, rules):
         for g in ex["groups"]:
             if not g.get("layers"):
                 raise ValueError("each explode group needs layers")
-            if not isinstance(g.get("offset"), (int, float)):
-                raise ValueError("each explode group needs an offset in model units (0 keeps the group in place)")
+            if "names" in g and not (isinstance(g["names"], list) and g["names"]):
+                raise ValueError("explode group names must be a list of object names")
+            if g.get("offset") != "auto" and not isinstance(g.get("offset"), (int, float)):
+                raise ValueError('each explode group needs an offset in model units (0 keeps it in place) or "auto"')
+        auto = [g.get("offset") == "auto" for g in ex["groups"]]
+        if any(auto) and not all(auto):
+            raise ValueError('explode: use "auto" for every group or for none')
+        if any(auto) and not (isinstance(ex.get("gap"), (int, float)) and ex["gap"] > 0):
+            raise ValueError('explode "auto" needs "gap": a positive distance in model units')
     if "clip" in plane and not any(plane["clip"].get("normal", [])):
         raise ValueError("clip needs an origin and a non-zero normal")
 
@@ -112,7 +121,7 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
     found, solids, occluded = {k: [] for k in kinds}, {}, {}
     beyond = cut.get("beyond")
     origin = {}
-    temp = port.explode(cut["explode"]["groups"], cut["explode"]["axis"]) if rules.get("explode") else None
+    temp = port.explode(cut["explode"]["groups"], cut["explode"]["axis"], cut["explode"].get("gap")) if rules.get("explode") else None
     try:                                                    # exploded: only temporary copies move, never the model
         items = port.section(temp or list(layers), cut)
     finally:

@@ -23,7 +23,7 @@ class AxoDraw(FakeDraw):
                       {"kind": "edge", "curve": "far", "source": "w1", "layer": WALL, "depth": 30, "object": "id-w1"},
                       {"kind": "cut", "curve": "clipline", "source": "w1", "layer": WALL, "object": "id-w1"}]
 
-    def explode(self, groups, axis):
+    def explode(self, groups, axis, gap=None):
         self.temp = [f"3BODY::TEMP::{i}" for i, _ in enumerate(groups)]
         return self.temp
 

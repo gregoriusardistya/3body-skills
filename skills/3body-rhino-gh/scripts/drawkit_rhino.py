@@ -3,6 +3,7 @@ import math
 from pathlib import Path
 
 import docstd
+import drawkit_explode
 
 GEN = "3body.gen"
 SILHOUETTE = ("Projecting", "TangentProjects", "Crease", "Boundary")
@@ -93,35 +94,62 @@ class RhinoDraw(docstd.RhinoPort):
                 material = obj.GetMaterial(True)
                 yield shape, obj.Id, path, [material.Name if material else None, obj.Attributes.Name]
 
-    def explode(self, groups, axis):
-        """Temporary copies of each group's solids, moved by its offset along `axis`, on 3BODY::TEMP::<i>.
-        The model objects never move. Returns the temp layers; section() then draws links to the originals."""
+    def _guard_clones(self, solids):
+        """Refuse layers that hold the same geometry (design alternatives): every shared piece would be drawn twice."""
+        sig = {}
+        for shape, _, path, names in solids:
+            box = shape.GetBoundingBox(True)
+            key = (type(shape).__name__, tuple(round(v) for v in (*box.Min, *box.Max)), names[1])
+            sig.setdefault(path, set()).add(key)
+        pairs = drawkit_explode.clones(sig)
+        if pairs:
+            raise ValueError("these layers hold the same geometry, probably design alternatives; draw one: "
+                             + "; ".join(f"{a} = {b}" for a, b in pairs))
+
+    def explode(self, groups, axis, gap=None):
+        """Temporary copies of each group's solids on 3BODY::TEMP::<i>, moved along `axis`. The model never moves.
+        A group takes the objects of its layers (and "names"); each Rhino id lands in one group only. Offset "auto"
+        stacks the groups by their Rhino bounding boxes, `gap` apart. self.links gets four corner links per moved part."""
         g, rh = self.rh.Geometry, self.rh
         every = rh.DocObjects.ObjectEnumeratorSettings()
         every.HiddenObjects = every.LockedObjects = every.NormalObjects = True
-        unit = {"x": g.Vector3d.XAxis, "y": g.Vector3d.YAxis, "z": g.Vector3d.ZAxis}[axis]
+        layers = list(dict.fromkeys(p for grp in groups for p in grp["layers"]))
+        solids = list(self._solids(self.doc.Objects.GetObjectList(every), layers, g.Transform.Identity))
+        self._guard_clones(solids)
+        placed = drawkit_explode.assign([(str(oid), path, names[1]) for _, oid, path, names in solids], groups)
+        members = [[] for _ in groups]
+        for shape, oid, path, names in solids:
+            if str(oid) in placed:
+                members[placed.pop(str(oid))].append((shape, oid))
+        boxes = []
+        for part in members:
+            box = g.BoundingBox.Empty
+            for shape, _ in part:
+                box.Union(shape.GetBoundingBox(True))
+            boxes.append(([*box.Min], [*box.Max]) if box.IsValid else ([0, 0, 0], [0, 0, 0]))
+        move = (drawkit_explode.offsets(boxes, axis, gap) if groups[0].get("offset") == "auto"
+                else [grp["offset"] for grp in groups])
+        unit, index = {"x": g.Vector3d.XAxis, "y": g.Vector3d.YAxis, "z": g.Vector3d.ZAxis}[axis], "xyz".index(axis)
         self.temp_ids, self.origin_of, self.links, paths = [], {}, [], []
-        for i, group in enumerate(groups):
+        for i, part in enumerate(members):
             path = f"{docstd.ROOT}::TEMP::{i}"
             self.ensure_layer(path, 0.0)
             paths.append(path)
-            move = unit * group["offset"]
             att = rh.DocObjects.ObjectAttributes()
             att.LayerIndex = self._layer(path).Index
-            box, biggest = g.BoundingBox.Empty, (-1.0, None)
-            for shape, oid, _, _ in list(self._solids(self.doc.Objects.GetObjectList(every), group["layers"],
-                                                      g.Transform.Identity)):
-                size = shape.GetBoundingBox(True)
-                box.Union(size)
-                biggest = max(biggest, (size.Diagonal.Length, str(oid)))
-                shape.Transform(g.Transform.Translation(move))
+            biggest = (-1.0, None)
+            for shape, oid in part:
+                biggest = max(biggest, (shape.GetBoundingBox(True).Diagonal.Length, str(oid)))
+                shape.Transform(g.Transform.Translation(unit * move[i]))
                 new = self.doc.Objects.Add(shape, att)
                 self.temp_ids.append(new)
                 self.origin_of[str(new)] = str(oid)
-            if group["offset"] and box.IsValid:             # four links per group: its corners on the side it leaves
-                index = "xyz".index(axis)
-                edge = box.Min[index] if group["offset"] > 0 else box.Max[index]
-                self.links += [(biggest[1], c, c + move) for c in box.GetCorners() if abs(c[index] - edge) < 1e-6]
+            if move[i] and part:                              # links: the box corners on the side the part leaves
+                lo, hi = boxes[i]
+                edge = lo[index] if move[i] > 0 else hi[index]
+                corners = [g.Point3d(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+                self.links += [(biggest[1], c, c + unit * move[i]) for c in corners if abs(c[index] - edge) < 1e-6]
+        self.offsets = move
         return paths
 
     def discard_temp(self):
@@ -164,7 +192,9 @@ class RhinoDraw(docstd.RhinoPort):
         out, layer_of = [], {}
         every = self.rh.DocObjects.ObjectEnumeratorSettings()   # the named layers may be switched off
         every.HiddenObjects = every.LockedObjects = every.NormalObjects = True
-        for shape, oid, path, names in self._solids(self.doc.Objects.GetObjectList(every), layers, g.Transform.Identity):
+        solids = list(self._solids(self.doc.Objects.GetObjectList(every), layers, g.Transform.Identity))
+        self._guard_clones(solids)
+        for shape, oid, path, names in solids:
             b = shape.GetBoundingBox(True)
             if not g.BoundingBox.Intersection(box, b).IsValid or not hidden.AddGeometry(shape, str(len(layer_of))):
                 continue
