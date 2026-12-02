@@ -166,6 +166,9 @@
   "depth_tiers": 3,
   "source": "scripts/lineweights.py; Ching Design Drawing ch.6; ISO 128-20 series"
  },
+ "perspective": {"eye_height_mm": 1600, "lens_mm": 35, "far_factor": 5, "bands_of_target_distance": {"near": 0.75, "mid": 1.25},
+  "pens_mm": {"silhouette": 0.5, "near": 0.35, "mid": 0.25, "far": 0.18}, "basis": "distance bands (fractions of the camera-to-target distance) and pens office_recommended; 1.6 m eye height"},
+ "alternative_default": "A Celah Cahaya",
  "section_lines": {
   "classes": "cut = section outline; visible = projected; beyond = deeper than spec cut.beyond; hidden = occluded (spec cut.hidden), dashed; hatch = cut material",
   "pens_mm_by_scale": {
@@ -183,6 +186,7 @@
   "plan": {"cut": true, "cut_height_mm": 1200, "normal": [0, 0, 1], "basis": "plan cut 1.2 m above the finished floor level; office_recommended"},
   "elevation": {"cut": false, "basis": "no cut: only visible and beyond lines"},
   "axonometric": {"cut": false, "camera": true, "silhouette": true, "basis": "parallel projection; silhouette lines take the cut pen; optional cutaway by clip plane (normal points to the removed side)"},
+  "perspective": {"cut": false, "silhouette": true, "no_scale": true, "basis": "central projection from a named Rhino view or a camera spec; no scale, no scale bar; line weight by distance band"},
   "exploded": {"cut": false, "camera": true, "silhouette": true, "explode": true, "basis": "axonometric of temporary moved copies; thin dashed link lines join each part to its original position"}
  },
  "axo_presets": {

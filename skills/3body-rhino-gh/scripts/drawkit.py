@@ -11,6 +11,8 @@ point, size = window, depth, optional "clip" {origin, normal} (cutaway; the norm
 Exploded: type "exploded" plus "explode": {"axis": "x", "gap": 2500, "groups": [{"layers": [...], "names": [...], "offset": "auto"}]}
 ("auto" stacks the parts by their Rhino boxes; a group without names takes the rest; or give a number per group). The offsets move
 temporary copies only; dashed link lines join each part to its original place. Run pdf_dash.py twice (--layer hidden, --layer link).
+Perspective: type "perspective" with "camera" {"named_view"} or {"location", "target", "lens_mm"} (x, y get the 1.6 m eye height); window, normal and far clip
+follow from the camera; pens by distance band (standard.json perspective); no scale. Spec "alternatives" + cut "alternative" (default A Celah Cahaya): one per view.
 Layers that hold the same geometry (design alternatives) are refused: draw one alternative per view.
 Cut field "type" (standard.json view_types): section (default), plan (give "level"; the plane sits at level + cut
 height and looks down) or elevation (no cut: only visible and beyond lines). Same classes, hatches and notation.
@@ -26,6 +28,7 @@ import json
 import math
 
 import docstd
+import drawkit_persp
 from drawkit_rhino import GEN, SOURCE, RhinoDraw, _cut, _port, _spec          # noqa: F401  (re-exported)
 from drawkit_style import PLUGIN, _material_styles, _pattern_file, section_styles   # noqa: F401
 
@@ -95,6 +98,11 @@ def cut_setup(doc, name, plane):
             raise ValueError('a plan needs "level": the floor level in model units')
         plane = {**plane, "normal": rules["normal"],
                  "origin": [*plane["origin"][:2], plane["level"] + rules["cut_height_mm"] / port.unit_mm()]}
+    if rules.get("no_scale"):                                   # perspective: window, normal and far clip from the camera
+        standard = json.loads(docstd.STANDARD.read_text(encoding="utf-8"))
+        plane = {**plane, **drawkit_persp.frame(drawkit_persp.camera(plane, standard["perspective"], port),
+                                                standard["perspective"], plane)}
+        drawkit_persp.check_alternative(spec, plane, [], standard["alternative_default"])
     if rules.get("camera"):                                     # axonometric and exploded: the camera replaces the normal
         standard = json.loads(docstd.STANDARD.read_text(encoding="utf-8"))
         plane = {**plane, "normal": _camera(plane, standard)}
@@ -114,10 +122,12 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
     cut = _cut(spec, view)
     rules = _view_rules(cut)
     standard = json.loads(docstd.STANDARD.read_text(encoding="utf-8"))
-    pens = standard["section_lines"]["pens_mm_by_scale"].get(str(scale))
+    flat = rules.get("no_scale")                            # perspective: pens by distance band, no scale
+    pens = standard["perspective"]["pens_mm"] if flat else standard["section_lines"]["pens_mm_by_scale"].get(str(scale))
     if pens is None:
         raise ValueError(f"no pens for 1:{scale} in {docstd.STANDARD.name} section_lines")
-    kinds = [*CLASSES, *(["silhouette"] if rules.get("silhouette") else []), *(["link"] if rules.get("explode") else [])]
+    drawkit_persp.check_alternative(spec, cut, layers, standard["alternative_default"])
+    kinds = ["silhouette", "near", "mid", "far"] if flat else [*CLASSES, *(["silhouette"] if rules.get("silhouette") else []), *(["link"] if rules.get("explode") else [])]
     found, solids, occluded = {k: [] for k in kinds}, {}, {}
     beyond = cut.get("beyond")
     origin = {}
@@ -141,12 +151,16 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
             if rules["cut"]:
                 solids.setdefault(key, []).append(item)
         elif item.get("hidden"):
-            if not cut.get("hidden"):
+            if not cut.get("hidden") or flat:
                 continue                                    # Rhino reports hidden edges even when none were asked for
             occluded.setdefault(key, []).append(item["curve"])
         else:
             far = beyond is not None and item["depth"] > beyond
-            if item.get("silhouette") and "silhouette" in found and not far:
+            if flat:
+                kind = "silhouette" if item.get("silhouette") else drawkit_persp.band(
+                    item["depth"], math.dist(cut["camera"]["location"], cut["camera"]["target"]), standard["perspective"])
+                found[kind].append(item["curve"])
+            elif item.get("silhouette") and "silhouette" in found and not far:
                 found["silhouette"].append(item["curve"])
             else:
                 found["beyond" if far else "visible"].append(item["curve"])
@@ -169,16 +183,17 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
     port.ensure_layer(base, docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[docstd.TIERS[docstd.VIEWS]])
     if base + "::edge" in port.layer_names():               # the single line class of earlier versions
         port.replace(base + "::edge", [])
-    pen_of = {"silhouette": "cut", "link": "hatch"}         # heavy outline; thinnest pen for the links
+    pen_of = {} if flat else {"silhouette": "cut", "link": "hatch"}         # heavy outline; thinnest pen for the links
     for kind in kinds:
         port.ensure_layer(f"{base}::{kind}", pens[pen_of.get(kind, kind)])
         port.replace(f"{base}::{kind}", found[kind])
-    for kind in ("hidden", *(["link"] if "link" in found else [])):
+    for kind in (*(["hidden"] if "hidden" in found else []), *(["link"] if "link" in found else [])):
         port.set_dashed(f"{base}::{kind}", standard["section_lines"]["hidden_dash_mm"])
     if view not in port.named_views():
         port.add_named_view(view)
     spec["views"] = list(dict.fromkeys([*spec.get("views", []), view]))
-    spec.setdefault("line_scales", {})[view] = scale
+    if scale is not None:
+        spec.setdefault("line_scales", {})[view] = scale
     docstd.store_spec(port, spec)
     return {**{k: len(v) for k, v in found.items()}, "unstyled": sorted(unstyled)}
 
@@ -206,6 +221,8 @@ def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None, compose=None):
              "detail": (left, bottom, left + size[0] / n, bottom + size[1] / n),
              "dashed": f"{docstd.VIEWS}::{view}::hidden",
              "frame_line": sheet_rules["frame_line_mm"], "label": f"{view.upper()}   1:{n}", "out": str(out)}
+    if _view_rules(cut).get("no_scale"):
+        sheet.update(perspective=True, label=view.upper())          # a perspective has no scale to print
     if _view_rules(cut).get("explode"):
         sheet["dashed_panels"] = [f"{docstd.VIEWS}::{view}::link"]     # the link layer is dashed in the PDF too
     if compose:

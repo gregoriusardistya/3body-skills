@@ -19,7 +19,7 @@ def build(anchors, pdf, spec, materials=None):
                    | {z["material"] for z in anchors.get("zones", [])})
     ground = anchors.get("ground")
     return {"version": 1, "view": anchors["view"], "sheet_mm": anchors["sheet_mm"], "scale": anchors["scale"],
-            "pdf": str(pdf), "drawing_bbox_mm": anchors["bbox_mm"], "materials": known,
+            "view_type": anchors.get("view_type", "section"), "pdf": str(pdf), "drawing_bbox_mm": anchors["bbox_mm"], "materials": known,
             "panels": [{"source": "rhino", "rhino_id": p["id"], "bbox_mm": p["box"], "scale": p["scale"],
                         "tag": p["tag"]} for p in anchors.get("panels", [])],
             "callouts": [{"source": "rhino", "rhino_id": a["id"], "layer": a["layer"], "material": a["material"],
@@ -34,8 +34,12 @@ def build(anchors, pdf, spec, materials=None):
 
 def check(h, requested=()):
     """List of faults; empty means Affinity may arrange this sheet."""
-    bad = [f"missing key {k}" for k in ("view", "sheet_mm", "scale", "pdf", "drawing_bbox_mm", "materials", "assets")
+    bad = [f"missing key {k}" for k in ("view", "sheet_mm", "pdf", "drawing_bbox_mm", "materials", "assets")
            if k not in h]
+    if h.get("view_type") == "perspective":                 # no scale exists: none may be claimed
+        bad += ["perspective has no scale: scale must be null"] if h.get("scale") else []
+    elif not isinstance(h.get("scale"), (int, float)):
+        bad.append("scale is missing; only a perspective may have none")
     if bad:
         return bad
     items = [(n, i, e) for n in ELEMENTS for i, e in enumerate(h.get(n, []))]

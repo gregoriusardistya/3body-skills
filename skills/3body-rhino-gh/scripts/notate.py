@@ -42,10 +42,15 @@ class RhinoNote(drawkit.RhinoDraw):
                         "box": [b.Min.X, b.Min.Y, b.Max.X, b.Max.Y]})
         return out
 
+    def _on(self, view, kind):
+        """Rhino objects on 2D::<view>::<kind>; none when the view has no such class (a perspective has no hatch)."""
+        layer = self._layer(f"{docstd.VIEWS}::{view}::{kind}")
+        return [] if layer is None else list(self.doc.Objects.FindByLayer(layer) or [])
+
     def drawn_zones(self, view):
         """[(source id, outline [(u, v)])] of the hatches drawn in `view`, from Rhino's own hatch objects."""
         out = []
-        for obj in self.doc.Objects.FindByLayer(self._layer(f"{docstd.VIEWS}::{view}::hatch")) or []:
+        for obj in self._on(view, "hatch"):
             hatch, oid = obj.Geometry, obj.Geometry.GetUserString(drawkit.SOURCE)
             for loop in hatch.Get3dCurves(True) or []:
                 ok, poly = loop.TryGetPolyline()
@@ -55,14 +60,14 @@ class RhinoNote(drawkit.RhinoDraw):
 
     def hatch_objects(self, view):
         """How many hatch objects Rhino holds for `view`: the count the zones must account for."""
-        return len(self.doc.Objects.FindByLayer(self._layer(f"{docstd.VIEWS}::{view}::hatch")) or [])
+        return len(self._on(view, "hatch"))
 
     def drawn_anchor(self, view, ids, cut):
         """(id, (u, v)) on the drawn geometry of one of `ids`: a cut face first, else its longest line."""
         g, tol = self.rh.Geometry, self.doc.ModelAbsoluteTolerance
         for kind in ("cut", "silhouette", "visible", "beyond"):
             found = []
-            for obj in self.doc.Objects.FindByLayer(self._layer(f"{docstd.VIEWS}::{view}::{kind}")) or []:
+            for obj in self._on(view, kind):
                 curve, oid = obj.Geometry, obj.Geometry.GetUserString(drawkit.SOURCE)    # tag() writes on geometry
                 if oid not in ids:
                     continue
@@ -292,14 +297,17 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
             items.append({"kind": "circle", "source": ids, "layer": ANNO, "centre": tag, "radius": radius})
             text(ids, str(d["id"]), [tag[0], tag[1] - title / 2], title, "center")
         base = y0 - row * nh - title - 3
-        text(here, f"{notes.get('title', view).upper()}   SKALA 1:{n}", [x0, base], title)
-        step = next(v for v in SCALE_STEPS if v * 1000 / n >= 10)       # one segment is at least 10 mm
-        long, bar = step * 1000 / n, base - 7
-        for i in range(4):
-            a, b = x0 + i * long, x0 + (i + 1) * long
-            line(here, [[a, bar], [b, bar], [b, bar + 1.5], [a, bar + 1.5], [a, bar]], "line" if i % 2 else "fill")
-        for i, words in ((0, "0"), (2, f"{2 * step:g}"), (4, f"{4 * step:g} m")):
-            text(here, words, [x0 + i * long, bar - 3.5], align="center")
+        if sheet.get("perspective"):                     # no scale, so no scale bar and no SKALA text: title only
+            text(here, notes.get("title", view).upper(), [x0, base], title)
+        else:
+            text(here, f"{notes.get('title', view).upper()}   SKALA 1:{n}", [x0, base], title)
+            step = next(v for v in SCALE_STEPS if v * 1000 / n >= 10)       # one segment is at least 10 mm
+            long, bar = step * 1000 / n, base - 7
+            for i in range(4):
+                a, b = x0 + i * long, x0 + (i + 1) * long
+                line(here, [[a, bar], [b, bar], [b, bar + 1.5], [a, bar + 1.5], [a, bar]], "line" if i % 2 else "fill")
+            for i, words in ((0, "0"), (2, f"{2 * step:g}"), (4, f"{4 * step:g} m")):
+                text(here, words, [x0 + i * long, bar - 3.5], align="center")
         for c, ids in callouts:
             hit = port.drawn_anchor(view, ids, cut)
             if hit is None:
@@ -329,9 +337,10 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
                      pen=docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[0])
 
     sheet = drawkit.layout_pdf(port, view, frame, out, scale, unit_mm, compose)
-    if callouts:
+    if callouts or sheet.get("perspective"):
         path = Path(out).with_suffix(".anchors.json")
-        path.write_text(json.dumps({"view": view, "scale": sheet["scale"], "sheet_mm": list(sheet["page"]),
+        path.write_text(json.dumps({"view": view, "scale": None if sheet.get("perspective") else sheet["scale"],
+                                    "view_type": "perspective" if sheet.get("perspective") else "section", "sheet_mm": list(sheet["page"]),
                                     "bbox_mm": sheet["bbox_mm"], "anchors": anchors,
                                     "panels": panels_out, "zones": zones, "ground": ground or None,
                                     "hatches": getattr(port, "hatch_objects", lambda v: len(zones))(view),

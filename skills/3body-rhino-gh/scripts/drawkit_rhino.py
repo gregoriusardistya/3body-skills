@@ -7,6 +7,7 @@ import drawkit_explode
 
 GEN = "3body.gen"
 SILHOUETTE = ("Projecting", "TangentProjects", "Crease", "Boundary")
+OUTLINE = ("Projecting", "TangentProjects")      # perspective: only true outlines take the heavy pen
 SOURCE = "3body.source"             # on each drawn geometry: the id of the model object it comes from
 
 
@@ -165,22 +166,29 @@ class RhinoDraw(docstd.RhinoPort):
         o, x, y, n = self._frame(cut)
         w, h, depth = *cut["size"], cut["depth"]
         axo = cut.get("type") in ("axonometric", "exploded")      # the camera looks at the target from both sides
+        persp = cut.get("type") == "perspective"
         clip = cut.get("clip")
         box = g.BoundingBox([o + x * (i * w / 2) + y * (j * h / 2) - n * k
                              for i in (-1, 1) for j in (-1, 1) for k in (-depth if axo else 0, depth)])
         view = self.rh.DocObjects.ViewportInfo()
-        view.ChangeToParallelProjection(True)
-        far = 10 * (box.Diagonal.Length + depth)
-        view.SetCameraLocation(o + n * far)
-        view.SetCameraDirection(-n * far)
-        view.SetCameraUp(y)
-        view.TargetPoint = o
-        view.SetFrustum(-w / 2, w / 2, -h / 2, h / 2, far / 2, far * 2)
+        if persp:
+            far = depth
+            self._perspective(view, cut)
+        else:
+            view.ChangeToParallelProjection(True)
+            far = 10 * (box.Diagonal.Length + depth)
+            view.SetCameraLocation(o + n * far)
+            view.SetCameraDirection(-n * far)
+            view.SetCameraUp(y)
+            view.TargetPoint = o
+            view.SetFrustum(-w / 2, w / 2, -h / 2, h / 2, far / 2, far * 2)
         hidden = g.HiddenLineDrawingParameters()
         hidden.AbsoluteTolerance, hidden.Flatten = tol, False     # keeps each segment's view depth
         hidden.IncludeHiddenCurves = bool(cut.get("hidden"))
         hidden.SetViewport(view)
-        if axo:                                                 # optional cutaway: the clip normal points to the removed side
+        if persp:
+            cut_plane = None                                    # central projection: no cut, no clipping
+        elif axo:                                               # optional cutaway: the clip normal points to the removed side
             cut_plane = g.Plane(g.Point3d(*clip["origin"]), g.Vector3d(*clip["normal"])) if clip else None
             if clip:
                 hidden.AddClippingPlane(cut_plane)
@@ -196,7 +204,7 @@ class RhinoDraw(docstd.RhinoPort):
         self._guard_clones(solids)
         for shape, oid, path, names in solids:
             b = shape.GetBoundingBox(True)
-            if not g.BoundingBox.Intersection(box, b).IsValid or not hidden.AddGeometry(shape, str(len(layer_of))):
+            if (not persp and not g.BoundingBox.Intersection(box, b).IsValid) or not hidden.AddGeometry(shape, str(len(layer_of))):
                 continue
             key = str(len(layer_of))
             layer_of[key] = (path, getattr(self, "origin_of", {}).get(str(oid), str(oid)))   # exploded: the original id
@@ -219,6 +227,11 @@ class RhinoDraw(docstd.RhinoPort):
         centre.Transform(drawing.WorldToHiddenLine)
         shift = (g.Transform.PlanarProjection(g.Plane.WorldXY)
                  * g.Transform.Translation(-centre.X, -centre.Y, 0))
+        if persp:                                               # true size at the target distance, as the cut window says
+            side = g.Point3d(o + x)
+            side.Transform(drawing.WorldToHiddenLine)
+            shift = g.Transform.Scale(g.Point3d.Origin, 1 / abs(side.X - centre.X)) * shift
+            along = lambda t: self._flat_depth(drawing, cut, t)
         for item in out:
             if item.pop("raw", False):
                 item["curve"].Transform(drawing.WorldToHiddenLine)
@@ -239,12 +252,53 @@ class RhinoDraw(docstd.RhinoPort):
                 continue                                        # drawn from the intersection above
             curve = seg.CurveGeometry.DuplicateCurve()
             depth = abs(centre.Z - curve.PointAt(curve.Domain.Mid).Z)
+            if persp:                                           # Rhino's depth is not metric: find the camera distance
+                depth = self._camera_distance(along, curve.PointAt(curve.Domain.Mid).Z, far)
             curve.Transform(shift)
             key = str(source.SourceObject.Tag)
             out.append({"kind": "edge", "curve": curve, "source": key, "layer": layer_of[key][0],
                         "depth": depth, "hidden": seen == "Hidden", "object": layer_of[key][1],
-                        "silhouette": str(source.SilhouetteType) in SILHOUETTE})   # Rhino: one face turns to the view, the other away
+                        "silhouette": str(source.SilhouetteType) in (OUTLINE if persp else SILHOUETTE)})   # Rhino: one face turns to the view, the other away
         return out
+
+    def _perspective(self, view, cut):
+        """Camera of a perspective cut (location, target, lens): 36 x 24 mm frame, near plane 0.1 m."""
+        g, cam = self.rh.Geometry, cut["camera"]
+        loc, tgt = g.Point3d(*cam["location"]), g.Point3d(*cam["target"])
+        view.SetCameraLocation(loc)
+        view.SetCameraDirection(tgt - loc)
+        view.SetCameraUp(g.Vector3d.ZAxis)
+        view.ChangeToPerspectiveProjection(loc.DistanceTo(tgt), True, cam["lens_mm"])
+        near = 100 / self.unit_mm()                             # 0.1 m
+        view.SetFrustum(-near * 18 / cam["lens_mm"], near * 18 / cam["lens_mm"], -near * 12 / cam["lens_mm"],
+                        near * 12 / cam["lens_mm"], near, cut["depth"])
+
+    def _flat_depth(self, drawing, cut, t):
+        """Rhino's depth value of the point t units from the camera along the view axis."""
+        g, cam = self.rh.Geometry, cut["camera"]
+        loc, tgt = g.Point3d(*cam["location"]), g.Point3d(*cam["target"])
+        direction = tgt - loc
+        direction.Unitize()
+        p = loc + direction * t
+        p.Transform(drawing.WorldToHiddenLine)
+        return p.Z
+
+    @staticmethod
+    def _camera_distance(depth_of, z, far):
+        """Bisection: the distance t whose Rhino depth value is z (the value grows with t)."""
+        lo, hi = 0.0, far
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if depth_of(mid) < z else (lo, mid)
+        return (lo + hi) / 2
+
+    def named_view_camera(self, name):
+        """location, target, lens of a named Rhino view (a copy: the view is only read)."""
+        for named in self.doc.NamedViews:
+            if named.Name == name:
+                vp = named.Viewport
+                return {"location": [*vp.CameraLocation], "target": [*vp.TargetPoint], "lens_mm": vp.Camera35mmLensLength}
+        raise ValueError(f"no named view {name!r}")
 
     def hatches(self, curves, style):
         tol = self.doc.ModelAbsoluteTolerance
