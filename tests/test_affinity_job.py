@@ -43,8 +43,8 @@ class AffinityJob(unittest.TestCase):
         first = (stage / "job.js").read_text(encoding="utf-8").split("\n", 1)[0]
         job = json.loads(first.removeprefix("const JOB = ").removesuffix(";"))
         self.assertEqual((job["folder"], job["document"], job["drawing"]), ("Detail", "Detail.af", "cut.pdf"))
-        self.assertEqual([n["at"][1] for n in job["notes"]], [180, 270])     # top to bottom: no crossing leaders
-        self.assertEqual((job["keep_layers"], job["clip_mm"]), (["Kop"], [146, 80, 326, 257]))
+        self.assertEqual([n["at"][1] for n in job["notes"]], [150, 240])     # handoff y up -> sheet y down, top to bottom
+        self.assertEqual((job["keep_layers"], job["clip_mm"]), (["Kop"], [[146, 83, 326, 257]]))
         self.assertNotIn("shades", job)                                      # nothing hand-placed, nothing extra
         if shutil.which("node"):                                 # the script Affinity gets must parse
             parsed = subprocess.run(["node", "--check", str(stage / "job.js")], capture_output=True, text=True)
@@ -71,11 +71,14 @@ class AffinityJob(unittest.TestCase):
         self.h["extras"] = ["trees"]
         self.assertIn("trees", self.run_job()[1]["question"])
 
-    def test_notes_too_close_exit_2(self):
+    def test_notes_too_close_are_spread_not_refused(self):
         self.h["callouts"][0]["anchor_mm"] = [300, 190]
         code, out = self.run_job()
-        self.assertEqual(code, 2)
-        self.assertIn("22 mm", out["question"])
+        self.assertEqual(code, 0, out)
+        job = json.loads((self.dir / "desk/Detail/job.js").read_text(encoding="utf-8").split("\n", 1)[0]
+                         .removeprefix("const JOB = ").removesuffix(";"))
+        rows = [n["text_at"][1] for n in job["notes"]]
+        self.assertGreaterEqual(rows[1] - rows[0], 7)
 
 
 if __name__ == "__main__":

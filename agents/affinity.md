@@ -21,7 +21,7 @@ Gate: stop and report instead of guessing if
 
 Work
 1. `py -3 skills/3body-affinity/scripts/affinity_job.py --handoff <file> [--spec <spec>]`. Exit 2: relay the question, never edit the handoff.
-2. Run the written `job.js` with `mcp__Affinity__execute_script`. An API error twice in a row: stop and report the error text.
+2. Run the written `job.js` with `mcp__Affinity__execute_script` (`require` the file from the Desktop; read the SDK preamble first). An API error twice in a row: stop and report the error text.
 3. Check the PNG once with Read.
 
 Hard limits

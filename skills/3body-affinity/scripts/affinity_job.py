@@ -14,30 +14,35 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "3body-rhino-gh/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import handoff  # noqa: E402
+import affinity_layout as layout  # noqa: E402
 
 
 SCRIPT = Path(__file__).with_name("affinity_place.js")
-NOTE_GAP_MM = 22                       # a head and three body lines at the ISO text floor
+PANEL_PAD_MM = 3.5                      # panel frame margin around its drawing box
+PANEL_TITLE_MM = 8                    # panel title strip under the box
 FONT = {"head": "Bahnschrift-SemiBold", "body": "Garamond-Italic"}      # PostScript names, owner's fonts
-COLUMN_GAP_MM = 12                     # callout column sits this far right of the drawing window
 
 
 def plan(h, stage, requested=()):
-    """(JOB dict, [(source, staged path)]); ValueError carries the faults."""
+    """(JOB dict, [(source, staged path)]); ValueError carries the faults. Handoff y is up; the job is y down."""
     faults = handoff.check(h, requested)
     if faults:
         raise ValueError("; ".join(faults))
-    notes = sorted(({"at": c["anchor_mm"], "head": c["text"], "text": []} for c in h["callouts"]),
-                   key=lambda n: n["at"][1])                    # same order as anchors: no crossings
-    for above, below in zip(notes, notes[1:]):
-        if below["at"][1] - above["at"][1] < NOTE_GAP_MM:
-            raise ValueError(f"notes '{above['head']}' and '{below['head']}' are closer than "
-                             f"{NOTE_GAP_MM} mm vertically. Move one anchor.")
-    x0, y0, x1, y1 = h["drawing_bbox_mm"]
+    height = h["sheet_mm"][1]
+    flip = lambda x0, y0, x1, y1: [x0, height - y1, x1, height - y0]
+    box = flip(*h["drawing_bbox_mm"])
+    panels = [flip(*p["bbox_mm"]) for p in h["panels"]]
+    anchors = [(c["text"], (c["anchor_mm"][0], height - c["anchor_mm"][1])) for c in h["callouts"]]
+    # A panel's frame and title strip lie outside its drawing box: keep notes and leaders clear of them.
+    placed = layout.layout(anchors, box, [[p[0] - PANEL_PAD_MM, p[1] - PANEL_PAD_MM, p[2] + PANEL_PAD_MM,
+                                           p[3] + PANEL_PAD_MM + PANEL_TITLE_MM] for p in panels])
     pdf, name = Path(h["pdf"]), h["view"]
-    job = {"folder": name, "document": name + ".af", "drawing": pdf.name, "column_mm": x1 + COLUMN_GAP_MM,
-           "clip_mm": [x0, y0, x1 - x0, y1 - y0], "font": FONT, "notes": notes, "shift_mm": [0, 0],
+    windows = [box] + panels                              # the view window and every detail panel stay visible
+    job = {"folder": name, "document": name + ".af", "drawing": pdf.name, "column_mm": placed["column_mm"],
+           "clip_mm": [[w[0], w[1], w[2] - w[0], w[3] - w[1]] for w in windows], "font": FONT,
+           "head_mm": placed["head_mm"], "notes": placed["notes"], "shift_mm": [0, 0],
            "keep_layers": [h["assets"]["frame"]]}
     return job, [(Path(h["assets"]["template"]), stage / name / job["document"]), (pdf, stage / name / pdf.name)]
 
@@ -45,6 +50,8 @@ def plan(h, stage, requested=()):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--handoff", required=True, help="handoff.json from the drafter")
+    ap.add_argument("--template", help="template .af to copy, when the handoff path is stale")
+    ap.add_argument("--name", help="sheet name for the staged folder and the exports (default: the view)")
     ap.add_argument("--spec", help="spec JSON naming the extras the owner asked for")
     ap.add_argument("--stage", type=Path, default=Path.home() / "Desktop/3body-affinity")
     ap.add_argument("--force", action="store_true", help="replace an already staged document")
@@ -52,7 +59,11 @@ def main(argv=None):
     args = ap.parse_args(argv)
     try:
         load = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
-        job, copies = plan(load(args.handoff), args.stage, load(args.spec).get("extras", []) if args.spec else ())
+        h = load(args.handoff)
+        h["pdf"] = str(Path(args.handoff).resolve().parent / h["pdf"])      # the PDF sits next to the handoff
+        h["assets"]["template"] = args.template or h["assets"]["template"]
+        h["view"] = args.name or h["view"]
+        job, copies = plan(h, args.stage, load(args.spec).get("extras", []) if args.spec else ())
         if copies[0][1].exists() and not args.force:
             raise ValueError(f"{copies[0][1]} exists and may hold your edits. Replace it (--force)?")
     except OSError as e:
