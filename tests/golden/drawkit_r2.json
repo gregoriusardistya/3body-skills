@@ -1,0 +1,1097 @@
+{
+ "r1": {
+  "dashed": {
+   "3BODY::2D::detail-a::hidden": [
+    2.0,
+    1.0
+   ]
+  },
+  "drawn": {
+   "3BODY::2D::detail-a::beyond": [
+    "far"
+   ],
+   "3BODY::2D::detail-a::cut": [
+    "loop",
+    "bare"
+   ],
+   "3BODY::2D::detail-a::hatch": [
+    [
+     "hatch",
+     [
+      "Hatch1",
+      null
+     ],
+     "loop"
+    ]
+   ],
+   "3BODY::2D::detail-a::hidden": [
+    [
+     "joined",
+     "h1"
+    ]
+   ],
+   "3BODY::2D::detail-a::visible": [
+    "line",
+    "near"
+   ]
+  },
+  "pages": [
+   {
+    "dashed": "3BODY::2D::detail-a::hidden",
+    "detail": [
+     135.0,
+     88.5,
+     295.0,
+     208.5
+    ],
+    "frame": [
+     20,
+     10,
+     410,
+     287
+    ],
+    "frame_line": 0.7,
+    "label": "DETAIL-A   1:50",
+    "out": "a.pdf",
+    "page": [
+     420,
+     297
+    ],
+    "scale": 50,
+    "view": "detail-a"
+   }
+  ],
+  "result": {
+   "beyond": 1,
+   "cut": 2,
+   "hatch": 1,
+   "hidden": 1,
+   "unstyled": [
+    "model::roof"
+   ],
+   "visible": 2
+  },
+  "sheet": {
+   "dashed": "3BODY::2D::detail-a::hidden",
+   "detail": [
+    135.0,
+    88.5,
+    295.0,
+    208.5
+   ],
+   "frame": [
+    20,
+    10,
+    410,
+    287
+   ],
+   "frame_line": 0.7,
+   "label": "DETAIL-A   1:50",
+   "out": "a.pdf",
+   "page": [
+    420,
+    297
+   ],
+   "scale": 50,
+   "view": "detail-a"
+  },
+  "spec": {
+   "3body.assets": "{\"root\": \"builtin\"}",
+   "3body.spec": "{\"paper\": \"A3\", \"views\": [\"plan\", \"section-a\", \"detail-a\"], \"cuts\": {\"detail-a\": {\"origin\": [0, 5, 3], \"normal\": [0, -1, 0], \"size\": [8, 6], \"depth\": 2, \"beyond\": 1.0, \"hidden\": true}}, \"section_styles\": {\"model::wall\": {\"pattern\": \"Hatch1\"}}, \"line_scales\": {\"detail-a\": 50}, \"sheet\": {\"frame\": \"iso5457\"}}"
+  },
+  "styles": {
+   "model::wall": {
+    "boundary": 2.0,
+    "hatch": [
+     "Hatch1",
+     null
+    ],
+    "rotation": 0.0,
+    "scale": 1.0
+   }
+  }
+ },
+ "r2": {
+  "dashed": {
+   "3BODY::2D::detail-a-1::hidden": [
+    2.0,
+    1.0
+   ]
+  },
+  "drawn": {
+   "3BODY::2D::detail-a-1::beyond": [],
+   "3BODY::2D::detail-a-1::cut": [
+    "loop",
+    "bare"
+   ],
+   "3BODY::2D::detail-a-1::hatch": [],
+   "3BODY::2D::detail-a-1::hidden": [],
+   "3BODY::2D::detail-a-1::visible": [
+    "line"
+   ]
+  },
+  "pages": [
+   {
+    "bbox_mm": [
+     114.0,
+     99.5,
+     274.0,
+     219.5
+    ],
+    "dashed": "3BODY::2D::detail-a::hidden",
+    "dashed_panels": [
+     "3BODY::2D::detail-a-1::hidden"
+    ],
+    "detail": [
+     114.0,
+     99.5,
+     274.0,
+     219.5
+    ],
+    "dimstyle": {
+     "ArrowLength": 1.8,
+     "ExtensionLineExtension": 1.5,
+     "ExtensionLineOffset": 1.5,
+     "LengthResolution": 0,
+     "TextGap": 0.7,
+     "TextHeight": 2.5
+    },
+    "font": "Arial",
+    "frame": [
+     20,
+     10,
+     410,
+     287
+    ],
+    "frame_line": 0.7,
+    "items": [
+     {
+      "kind": "line",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        96.0,
+        99.5
+       ],
+       [
+        114.0,
+        99.5
+       ]
+      ],
+      "source": [
+       "w"
+      ]
+     },
+     {
+      "kind": "fill",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        98.0,
+        99.5
+       ],
+       [
+        96.5,
+        101.5
+       ],
+       [
+        99.5,
+        101.5
+       ],
+       [
+        98.0,
+        99.5
+       ]
+      ],
+      "source": [
+       "w"
+      ]
+     },
+     {
+      "align": "left",
+      "at": [
+       100.5,
+       100.3
+      ],
+      "h": 2.5,
+      "kind": "text",
+      "layer": "3BODY::ANNO::TEXT",
+      "source": [
+       "w"
+      ],
+      "text": "\u00b10.00"
+     },
+     {
+      "kind": "line",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        96.0,
+        159.5
+       ],
+       [
+        114.0,
+        159.5
+       ]
+      ],
+      "source": [
+       "z:3.0"
+      ]
+     },
+     {
+      "kind": "fill",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        98.0,
+        159.5
+       ],
+       [
+        96.5,
+        161.5
+       ],
+       [
+        99.5,
+        161.5
+       ],
+       [
+        98.0,
+        159.5
+       ]
+      ],
+      "source": [
+       "z:3.0"
+      ]
+     },
+     {
+      "align": "left",
+      "at": [
+       100.5,
+       160.3
+      ],
+      "h": 2.5,
+      "kind": "text",
+      "layer": "3BODY::ANNO::TEXT",
+      "source": [
+       "z:3.0"
+      ],
+      "text": "+3.00"
+     },
+     {
+      "kind": "line",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        226.0,
+        153.5
+       ],
+       [
+        242.0,
+        153.5
+       ],
+       [
+        242.0,
+        165.5
+       ],
+       [
+        226.0,
+        165.5
+       ],
+       [
+        226.0,
+        153.5
+       ]
+      ],
+      "role": "region",
+      "source": [
+       "cut:1"
+      ]
+     },
+     {
+      "box": [
+       291.0,
+       249.0,
+       331.0,
+       279
+      ],
+      "kind": "detail",
+      "layer": "3BODY::ANNO",
+      "scale": 20,
+      "source": [
+       "cut:detail-a-1"
+      ],
+      "view": "detail-a-1"
+     },
+     {
+      "kind": "line",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        288.0,
+        240.0
+       ],
+       [
+        334.0,
+        240.0
+       ],
+       [
+        334.0,
+        282
+       ],
+       [
+        288.0,
+        282
+       ],
+       [
+        288.0,
+        240.0
+       ]
+      ],
+      "source": [
+       "cut:detail-a-1"
+      ]
+     },
+     {
+      "align": "left",
+      "at": [
+       291.0,
+       243.0
+      ],
+      "h": 3.5,
+      "kind": "text",
+      "layer": "3BODY::ANNO::TEXT",
+      "source": [
+       "cut:detail-a-1"
+      ],
+      "text": "1   DETAIL 1   1:20"
+     },
+     {
+      "kind": "line",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        242.0,
+        159.5
+       ],
+       [
+        275.5,
+        264.0
+       ]
+      ],
+      "role": "leader",
+      "source": [
+       "cut:1"
+      ]
+     },
+     {
+      "kind": "line",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        286.5,
+        264.0
+       ],
+       [
+        288.0,
+        264.0
+       ]
+      ],
+      "source": [
+       "cut:1"
+      ]
+     },
+     {
+      "centre": [
+       281.0,
+       264.0
+      ],
+      "kind": "circle",
+      "layer": "3BODY::ANNO",
+      "radius": 5.5,
+      "source": [
+       "cut:1"
+      ]
+     },
+     {
+      "align": "center",
+      "at": [
+       281.0,
+       261.5
+      ],
+      "h": 5.0,
+      "kind": "text",
+      "layer": "3BODY::ANNO::TEXT",
+      "source": [
+       "cut:1"
+      ],
+      "text": "1"
+     },
+     {
+      "align": "left",
+      "at": [
+       114.0,
+       91.5
+      ],
+      "h": 5.0,
+      "kind": "text",
+      "layer": "3BODY::ANNO::TEXT",
+      "source": [
+       "cut:detail-a"
+      ],
+      "text": "POTONGAN A   SKALA 1:50"
+     },
+     {
+      "kind": "fill",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        114.0,
+        84.5
+       ],
+       [
+        124.0,
+        84.5
+       ],
+       [
+        124.0,
+        86.0
+       ],
+       [
+        114.0,
+        86.0
+       ],
+       [
+        114.0,
+        84.5
+       ]
+      ],
+      "source": [
+       "cut:detail-a"
+      ]
+     },
+     {
+      "kind": "line",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        124.0,
+        84.5
+       ],
+       [
+        134.0,
+        84.5
+       ],
+       [
+        134.0,
+        86.0
+       ],
+       [
+        124.0,
+        86.0
+       ],
+       [
+        124.0,
+        84.5
+       ]
+      ],
+      "source": [
+       "cut:detail-a"
+      ]
+     },
+     {
+      "kind": "fill",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        134.0,
+        84.5
+       ],
+       [
+        144.0,
+        84.5
+       ],
+       [
+        144.0,
+        86.0
+       ],
+       [
+        134.0,
+        86.0
+       ],
+       [
+        134.0,
+        84.5
+       ]
+      ],
+      "source": [
+       "cut:detail-a"
+      ]
+     },
+     {
+      "kind": "line",
+      "layer": "3BODY::ANNO",
+      "points": [
+       [
+        144.0,
+        84.5
+       ],
+       [
+        154.0,
+        84.5
+       ],
+       [
+        154.0,
+        86.0
+       ],
+       [
+        144.0,
+        86.0
+       ],
+       [
+        144.0,
+        84.5
+       ]
+      ],
+      "source": [
+       "cut:detail-a"
+      ]
+     },
+     {
+      "align": "center",
+      "at": [
+       114.0,
+       81.0
+      ],
+      "h": 2.5,
+      "kind": "text",
+      "layer": "3BODY::ANNO::TEXT",
+      "source": [
+       "cut:detail-a"
+      ],
+      "text": "0"
+     },
+     {
+      "align": "center",
+      "at": [
+       134.0,
+       81.0
+      ],
+      "h": 2.5,
+      "kind": "text",
+      "layer": "3BODY::ANNO::TEXT",
+      "source": [
+       "cut:detail-a"
+      ],
+      "text": "1"
+     },
+     {
+      "align": "center",
+      "at": [
+       154.0,
+       81.0
+      ],
+      "h": 2.5,
+      "kind": "text",
+      "layer": "3BODY::ANNO::TEXT",
+      "source": [
+       "cut:detail-a"
+      ],
+      "text": "2 m"
+     }
+    ],
+    "label": "DETAIL-A   1:50",
+    "out": "a.pdf",
+    "page": [
+     420,
+     297
+    ],
+    "pen": 0.18,
+    "scale": 50,
+    "view": "detail-a"
+   }
+  ],
+  "spec": {
+   "3body.assets": "{\"root\": \"builtin\"}",
+   "3body.spec": "{\"paper\": \"A3\", \"views\": [\"plan\", \"section-a\", \"detail-a-1\"], \"cuts\": {\"detail-a\": {\"origin\": [0, 5, 3], \"normal\": [0, -1, 0], \"size\": [8, 6], \"depth\": 2}, \"detail-a-1\": {\"origin\": [2.0, 5.0, 3.0], \"normal\": [0, -1, 0], \"size\": [0.8, 0.6], \"depth\": 2}}, \"notation\": {\"detail-a\": {\"title\": \"Potongan A\", \"datum\": 0.0, \"levels\": [{\"object\": \"wall\", \"side\": \"min\"}, {\"z\": 3.0}], \"details\": [{\"id\": \"1\", \"size\": [0.8, 0.6], \"center\": [2, 0, 3], \"scale\": 20}]}}, \"style\": {\"font\": \"Arial\"}, \"line_scales\": {\"detail-a-1\": 20}, \"sheet\": {\"frame\": \"iso5457\"}}"
+  },
+  "styles": {}
+ },
+ "r2_sheet": {
+  "bbox_mm": [
+   114.0,
+   99.5,
+   274.0,
+   219.5
+  ],
+  "dashed": "3BODY::2D::detail-a::hidden",
+  "dashed_panels": [
+   "3BODY::2D::detail-a-1::hidden"
+  ],
+  "detail": [
+   114.0,
+   99.5,
+   274.0,
+   219.5
+  ],
+  "dimstyle": {
+   "ArrowLength": 1.8,
+   "ExtensionLineExtension": 1.5,
+   "ExtensionLineOffset": 1.5,
+   "LengthResolution": 0,
+   "TextGap": 0.7,
+   "TextHeight": 2.5
+  },
+  "font": "Arial",
+  "frame": [
+   20,
+   10,
+   410,
+   287
+  ],
+  "frame_line": 0.7,
+  "items": [
+   {
+    "kind": "line",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      96.0,
+      99.5
+     ],
+     [
+      114.0,
+      99.5
+     ]
+    ],
+    "source": [
+     "w"
+    ]
+   },
+   {
+    "kind": "fill",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      98.0,
+      99.5
+     ],
+     [
+      96.5,
+      101.5
+     ],
+     [
+      99.5,
+      101.5
+     ],
+     [
+      98.0,
+      99.5
+     ]
+    ],
+    "source": [
+     "w"
+    ]
+   },
+   {
+    "align": "left",
+    "at": [
+     100.5,
+     100.3
+    ],
+    "h": 2.5,
+    "kind": "text",
+    "layer": "3BODY::ANNO::TEXT",
+    "source": [
+     "w"
+    ],
+    "text": "\u00b10.00"
+   },
+   {
+    "kind": "line",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      96.0,
+      159.5
+     ],
+     [
+      114.0,
+      159.5
+     ]
+    ],
+    "source": [
+     "z:3.0"
+    ]
+   },
+   {
+    "kind": "fill",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      98.0,
+      159.5
+     ],
+     [
+      96.5,
+      161.5
+     ],
+     [
+      99.5,
+      161.5
+     ],
+     [
+      98.0,
+      159.5
+     ]
+    ],
+    "source": [
+     "z:3.0"
+    ]
+   },
+   {
+    "align": "left",
+    "at": [
+     100.5,
+     160.3
+    ],
+    "h": 2.5,
+    "kind": "text",
+    "layer": "3BODY::ANNO::TEXT",
+    "source": [
+     "z:3.0"
+    ],
+    "text": "+3.00"
+   },
+   {
+    "kind": "line",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      226.0,
+      153.5
+     ],
+     [
+      242.0,
+      153.5
+     ],
+     [
+      242.0,
+      165.5
+     ],
+     [
+      226.0,
+      165.5
+     ],
+     [
+      226.0,
+      153.5
+     ]
+    ],
+    "role": "region",
+    "source": [
+     "cut:1"
+    ]
+   },
+   {
+    "box": [
+     291.0,
+     249.0,
+     331.0,
+     279
+    ],
+    "kind": "detail",
+    "layer": "3BODY::ANNO",
+    "scale": 20,
+    "source": [
+     "cut:detail-a-1"
+    ],
+    "view": "detail-a-1"
+   },
+   {
+    "kind": "line",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      288.0,
+      240.0
+     ],
+     [
+      334.0,
+      240.0
+     ],
+     [
+      334.0,
+      282
+     ],
+     [
+      288.0,
+      282
+     ],
+     [
+      288.0,
+      240.0
+     ]
+    ],
+    "source": [
+     "cut:detail-a-1"
+    ]
+   },
+   {
+    "align": "left",
+    "at": [
+     291.0,
+     243.0
+    ],
+    "h": 3.5,
+    "kind": "text",
+    "layer": "3BODY::ANNO::TEXT",
+    "source": [
+     "cut:detail-a-1"
+    ],
+    "text": "1   DETAIL 1   1:20"
+   },
+   {
+    "kind": "line",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      242.0,
+      159.5
+     ],
+     [
+      275.5,
+      264.0
+     ]
+    ],
+    "role": "leader",
+    "source": [
+     "cut:1"
+    ]
+   },
+   {
+    "kind": "line",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      286.5,
+      264.0
+     ],
+     [
+      288.0,
+      264.0
+     ]
+    ],
+    "source": [
+     "cut:1"
+    ]
+   },
+   {
+    "centre": [
+     281.0,
+     264.0
+    ],
+    "kind": "circle",
+    "layer": "3BODY::ANNO",
+    "radius": 5.5,
+    "source": [
+     "cut:1"
+    ]
+   },
+   {
+    "align": "center",
+    "at": [
+     281.0,
+     261.5
+    ],
+    "h": 5.0,
+    "kind": "text",
+    "layer": "3BODY::ANNO::TEXT",
+    "source": [
+     "cut:1"
+    ],
+    "text": "1"
+   },
+   {
+    "align": "left",
+    "at": [
+     114.0,
+     91.5
+    ],
+    "h": 5.0,
+    "kind": "text",
+    "layer": "3BODY::ANNO::TEXT",
+    "source": [
+     "cut:detail-a"
+    ],
+    "text": "POTONGAN A   SKALA 1:50"
+   },
+   {
+    "kind": "fill",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      114.0,
+      84.5
+     ],
+     [
+      124.0,
+      84.5
+     ],
+     [
+      124.0,
+      86.0
+     ],
+     [
+      114.0,
+      86.0
+     ],
+     [
+      114.0,
+      84.5
+     ]
+    ],
+    "source": [
+     "cut:detail-a"
+    ]
+   },
+   {
+    "kind": "line",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      124.0,
+      84.5
+     ],
+     [
+      134.0,
+      84.5
+     ],
+     [
+      134.0,
+      86.0
+     ],
+     [
+      124.0,
+      86.0
+     ],
+     [
+      124.0,
+      84.5
+     ]
+    ],
+    "source": [
+     "cut:detail-a"
+    ]
+   },
+   {
+    "kind": "fill",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      134.0,
+      84.5
+     ],
+     [
+      144.0,
+      84.5
+     ],
+     [
+      144.0,
+      86.0
+     ],
+     [
+      134.0,
+      86.0
+     ],
+     [
+      134.0,
+      84.5
+     ]
+    ],
+    "source": [
+     "cut:detail-a"
+    ]
+   },
+   {
+    "kind": "line",
+    "layer": "3BODY::ANNO",
+    "points": [
+     [
+      144.0,
+      84.5
+     ],
+     [
+      154.0,
+      84.5
+     ],
+     [
+      154.0,
+      86.0
+     ],
+     [
+      144.0,
+      86.0
+     ],
+     [
+      144.0,
+      84.5
+     ]
+    ],
+    "source": [
+     "cut:detail-a"
+    ]
+   },
+   {
+    "align": "center",
+    "at": [
+     114.0,
+     81.0
+    ],
+    "h": 2.5,
+    "kind": "text",
+    "layer": "3BODY::ANNO::TEXT",
+    "source": [
+     "cut:detail-a"
+    ],
+    "text": "0"
+   },
+   {
+    "align": "center",
+    "at": [
+     134.0,
+     81.0
+    ],
+    "h": 2.5,
+    "kind": "text",
+    "layer": "3BODY::ANNO::TEXT",
+    "source": [
+     "cut:detail-a"
+    ],
+    "text": "1"
+   },
+   {
+    "align": "center",
+    "at": [
+     154.0,
+     81.0
+    ],
+    "h": 2.5,
+    "kind": "text",
+    "layer": "3BODY::ANNO::TEXT",
+    "source": [
+     "cut:detail-a"
+    ],
+    "text": "2 m"
+   }
+  ],
+  "label": "DETAIL-A   1:50",
+  "out": "a.pdf",
+  "page": [
+   420,
+   297
+  ],
+  "pen": 0.18,
+  "scale": 50,
+  "view": "detail-a"
+ }
+}
