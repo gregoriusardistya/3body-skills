@@ -232,5 +232,17 @@
   "user_root": "spec field assets.root (scripts/assets_intake.py); template, textures, entourage, .pat, fonts stay in the user's folder",
   "shared_env": "3BODY_ASSETS",
   "pat": "assets/hatch/3body-sni.pat (CRLF, validated by pat_check.py)"
+ },
+ "raster": {
+  "px_per_mm": 4,
+  "passes": {
+   "shadow": {"mode": "Rendered", "sun": true, "note": "Rhino sun from the document location and the spec date and time"},
+   "ao_or_shade": {"mode": "Arctic", "note": "soft shading with ambient occlusion"},
+   "depth": {"mode": "Shaded", "depth_buffer": true, "note": "grey by distance from the z-buffer, for fog; near is light"},
+   "mask": {"mode": "Rendered", "per_material": true, "on": [255, 255, 255], "off": [0, 0, 0], "note": "one flat-colour pass per class of section_hatches named in spec materials"}
+  },
+  "sun_assumed": {"lat": -6.2, "lon": 106.8, "utc_offset_h": 7, "date": "2026-03-21", "time": "15:00", "note": "used only when the document has no earth location; the handoff says so"},
+  "register_tolerance_px": 1,
+  "basis": "same camera and paper window as the vector drawing; PNG with alpha; source rhino"
  }
 }

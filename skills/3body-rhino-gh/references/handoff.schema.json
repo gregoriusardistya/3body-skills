@@ -17,6 +17,12 @@
     "zones": {"type": "array", "items": {"$ref": "#/$defs/el", "required": ["material", "outline_mm"]}},
     "ground_line": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/el", "required": ["points_mm"]}]},
     "assets": {"type": "object", "required": ["root", "template", "frame"]},
+    "raster_passes": {"type": "array", "description": "R6 PNG passes under the vector drawing, all on the drawing window",
+                      "items": {"type": "object", "required": ["name", "path", "px", "corners_mm", "source"],
+                                "properties": {"source": {"const": "rhino"}, "px": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+                                               "corners_mm": {"type": "array", "minItems": 4, "maxItems": 4}}}},
+    "px_per_mm": {"type": "number"},
+    "sun": {"type": ["object", "null"], "description": "source: document or assumed (no earth location in the model)"},
     "extras": {"type": "array", "items": {"type": "string"}, "description": "only what the spec's extras list names; default []"}
   },
   "$defs": {"el": {"type": "object", "required": ["source", "rhino_id"],

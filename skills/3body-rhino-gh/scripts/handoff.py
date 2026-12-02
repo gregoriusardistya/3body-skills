@@ -12,13 +12,13 @@ from pathlib import Path
 ELEMENTS = ("panels", "callouts", "zones")
 
 
-def build(anchors, pdf, spec, materials=None):
+def build(anchors, pdf, spec, materials=None, raster=None):
     """The handoff dict from notate's <out>.anchors.json."""
     assets = spec.get("assets", {})
     known = sorted(materials if materials is not None else {a["material"] for a in anchors["anchors"] if a.get("material")}
                    | {z["material"] for z in anchors.get("zones", [])})
     ground = anchors.get("ground")
-    return {"version": 1, "view": anchors["view"], "sheet_mm": anchors["sheet_mm"], "scale": anchors["scale"],
+    out = {"version": 1, "view": anchors["view"], "sheet_mm": anchors["sheet_mm"], "scale": anchors["scale"],
             "view_type": anchors.get("view_type", "section"), "pdf": str(pdf), "drawing_bbox_mm": anchors["bbox_mm"], "materials": known,
             "panels": [{"source": "rhino", "rhino_id": p["id"], "bbox_mm": p["box"], "scale": p["scale"],
                         "tag": p["tag"]} for p in anchors.get("panels", [])],
@@ -30,6 +30,28 @@ def build(anchors, pdf, spec, materials=None):
             "assets": {k: assets.get(k) for k in ("root", "template", "frame")},
             "rhino_hatches": anchors.get("hatches", 0), "panels_expected": anchors.get("panels_expected", 0),
             "extras": list(spec.get("extras", []))}
+    if raster:                                              # R6: passes under the vector drawing (drawkit_raster)
+        out.update(raster_passes=raster["passes"], px_per_mm=raster["px_per_mm"], sun=raster["sun"])
+    return out
+
+
+def _check_passes(h):
+    """Raster passes must sit on the drawing window: same corners, pixels = window x px_per_mm, a sun for shadow."""
+    x0, y0, x1, y1 = h["drawing_bbox_mm"]
+    want, bad = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], []
+    for p in h.get("raster_passes", []):
+        n = p.get("name")
+        if p.get("source") != "rhino":
+            bad.append(f"pass {n} source must be 'rhino'")
+        if any(abs(a - b) > 0.01 for c, d in zip(p.get("corners_mm", []), want) for a, b in zip(c, d)) or len(p.get("corners_mm", [])) != 4:
+            bad.append(f"pass {n} does not match the drawing window")
+        if any(abs(p["px"][i] - (w1 - w0) * h.get("px_per_mm", 0)) > 1 for i, (w0, w1) in enumerate(((x0, x1), (y0, y1)))):
+            bad.append(f"pass {n} pixel size {p['px']} is not the window at {h.get('px_per_mm')} px/mm")
+        if not p.get("path") or not Path(p["path"]).exists():
+            bad.append(f"pass {n} file not found: {p.get('path')}")
+    if any(p.get("name") == "shadow" for p in h.get("raster_passes", [])) and not (h.get("sun") or {}).get("source"):
+        bad.append("shadow pass has no sun record (source document or assumed)")
+    return bad
 
 
 def check(h, requested=()):
@@ -67,6 +89,7 @@ def check(h, requested=()):
         if x is None or not (0 <= x <= h["sheet_mm"][0] and 0 <= y <= h["sheet_mm"][1]):
             bad.append(f"callout {e.get('rhino_id')} anchor is off the sheet")
     bad += [f"extra {x!r} was not requested in the spec" for x in h.get("extras", []) if x not in requested]
+    bad += _check_passes(h)
     a = h["assets"]
     for label, path in (("pdf", h["pdf"]), ("assets.root", a.get("root")), ("assets.template", a.get("template"))):
         if not path or not Path(path).exists():
