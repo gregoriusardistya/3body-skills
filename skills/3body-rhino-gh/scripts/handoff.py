@@ -28,6 +28,7 @@ def build(anchors, pdf, spec, materials=None):
                        "outline_mm": z["outline_mm"]} for z in anchors.get("zones", [])],
             "ground_line": ground and {"source": "rhino", "rhino_id": ground["id"], "points_mm": ground["points_mm"]},
             "assets": {k: assets.get(k) for k in ("root", "template", "frame")},
+            "rhino_hatches": anchors.get("hatches", 0), "panels_expected": anchors.get("panels_expected", 0),
             "extras": list(spec.get("extras", []))}
 
 
@@ -45,6 +46,18 @@ def check(h, requested=()):
             bad.append(f"{name}[{i}] has no Rhino id (source must be 'rhino')")
         if name in ("zones", "callouts") and e.get("material") not in h["materials"]:
             bad.append(f"{name}[{i}] material {e.get('material')!r} is not a material of the spec")
+    if h.get("rhino_hatches") and not h.get("zones"):
+        bad.append(f"0 zones but Rhino drew {h['rhino_hatches']} hatches")
+    if len(h.get("panels", [])) < h.get("panels_expected", 0):
+        bad.append(f"{len(h.get('panels', []))} panels but the drafter spec lists {h['panels_expected']}")
+    w, t = h["sheet_mm"]
+    if list(h["drawing_bbox_mm"]) == [0, 0, w, t]:
+        bad.append("drawing_bbox_mm is the whole sheet, not the main detail viewport")
+    for name, _, e in items:
+        for x, y in e.get("outline_mm", []) + e.get("points_mm", []):
+            if not (0 <= x <= w and 0 <= y <= t):
+                bad.append(f"{name}[{e.get('rhino_id')}] has a point off the sheet")
+                break
     for e in h.get("callouts", []):
         x, y = e.get("anchor_mm", [None, None])
         if x is None or not (0 <= x <= h["sheet_mm"][0] and 0 <= y <= h["sheet_mm"][1]):

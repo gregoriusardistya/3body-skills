@@ -118,3 +118,15 @@ def test_an_undrawn_callout_or_a_panel_too_big_writes_nothing(tmp_path):
         with pytest.raises(ValueError, match=match):
             run()
         assert doc.pages == [] and not list(tmp_path.iterdir())
+
+
+def test_zones_and_ground_stay_inside_the_drawing_window_and_hatches_are_counted(tmp_path):
+    notes = {"ground": "beam", "callouts": [{"object": "wall", "text": "D"}], "details": [{**DETAIL, "scale": 10}]}
+    nt, doc, run = _run(notes, out=tmp_path / "a.pdf")
+    doc.drawn_zones = lambda view: [("f", [(-4, -3.2), (40, -3.2), (40, -3.0)])]    # far wider than the window
+    doc.hatch_objects = lambda view: 2
+    x0, y0, x1, y1 = run()["detail"]
+    data = json.loads((tmp_path / "a.anchors.json").read_text(encoding="utf-8"))
+    pts = data["zones"][0]["outline_mm"] + data["ground"]["points_mm"]
+    assert all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in pts)
+    assert (data["hatches"], data["panels_expected"]) == (2, 1) and data["bbox_mm"] == [x0, y0, x1, y1]

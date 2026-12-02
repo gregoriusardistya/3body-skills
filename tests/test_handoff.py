@@ -8,7 +8,7 @@ ANCHORS = {"view": "detail-a", "scale": 50, "sheet_mm": [594, 420], "bbox_mm": [
            "anchors": [{"id": "a1", "layer": "L", "material": "teak", "point_mm": [100, 200], "text": "Kisi"}],
            "panels": [{"id": "cut:detail-a-A", "box": [400, 300, 500, 400], "scale": 10, "tag": "A"}],
            "zones": [{"id": "h1", "material": "teak", "outline_mm": [[0, 0], [5, 0], [5, 5]]}],
-           "ground": {"id": "f", "points_mm": [[0, 50], [300, 50]]}}
+           "ground": {"id": "f", "points_mm": [[10, 50], [300, 50]]}, "hatches": 1, "panels_expected": 1}
 
 
 @pytest.fixture
@@ -38,6 +38,11 @@ def test_built_handoff_passes_and_counts(files):
     (lambda h: h["extras"].append("trees"), "trees"),
     (lambda h: h["assets"].update(template="nope.af"), "assets.template"),
     (lambda h: h.update(pdf="gone.pdf"), "pdf"),
+    (lambda h: h.update(zones=[]), "0 zones"),
+    (lambda h: h.update(panels=[]), "panels"),
+    (lambda h: h.update(drawing_bbox_mm=[0, 0, 594, 420]), "whole sheet"),
+    (lambda h: h["zones"][0].update(outline_mm=[[0, 0], [900, 5]]), "off the sheet"),
+    (lambda h: h["ground_line"].update(points_mm=[[0, 50], [900, 50]]), "off the sheet"),
 ])
 def test_checker_refuses(files, edit, match):
     ho, h = _build(files)
