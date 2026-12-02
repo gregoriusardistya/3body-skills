@@ -178,6 +178,11 @@
   "hidden_dash_mm": [2.0, 1.0],
   "basis": "ISO 128-2 pen series; class-to-pen choice office_recommended"
  },
+ "view_types": {
+  "section": {"cut": true},
+  "plan": {"cut": true, "cut_height_mm": 1200, "normal": [0, 0, 1], "basis": "plan cut 1.2 m above the finished floor level; office_recommended"},
+  "elevation": {"cut": false, "basis": "no cut: only visible and beyond lines"}
+ },
  "section_hatches": {
   "concrete": {"pat": "+900 Hatch CAD/CONCRETE.PAT", "pattern": "concrete", "paper_unit_mm": 5.0},
   "timber": {"pat": "+900 Hatch CAD/ENDGRAIN.PAT", "pattern": "endgrain", "paper_unit_mm": 8.0},

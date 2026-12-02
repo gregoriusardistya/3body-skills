@@ -1,4 +1,4 @@
-"""3BODY section drawing out of Rhino: named cut -> section styles -> 2D linework and hatches -> layout PDF.
+"""3BODY section, plan and elevation drawing out of Rhino: named cut -> section styles -> 2D linework and hatches -> layout PDF.
 
 In Rhino (mcp run_python, after docstd.doc_setup; one call per step):
     dk.cut_setup(doc, "detail-a", {"origin": [0, 5, 3], "normal": [0, -1, 0], "size": [8, 6], "depth": 2})
@@ -6,6 +6,8 @@ In Rhino (mcp run_python, after docstd.doc_setup; one call per step):
     dk.cut_to_2d(doc, "detail-a", ["Walls"], scale=50)
     dk.layout_pdf(doc, "detail-a", "iso5457", r"<out>.pdf")
 then, outside Rhino: uv run --with pikepdf python pdf_dash.py <out>.pdf   (hidden lines get their dash style)
+Cut field "type" (standard.json view_types): section (default), plan (give "level"; the plane sits at level + cut
+height and looks down) or elevation (no cut: only visible and beyond lines). Same classes, hatches and notation.
 normal points to the viewer; size and depth are model units. Patterns come from the .pat files under
 spec assets.root; the root "builtin" is the user's choice of Rhino's own patterns.
 Line classes (standard.json section_lines, pens by scale): cut, visible, beyond (deeper than cut["beyond"],
@@ -26,12 +28,27 @@ CLASSES = ("cut", "visible", "beyond", "hidden", "hatch")
 ASK_FRAME = "sheet.frame must be set by the user. Which frame: iso5457, office or none?"
 
 
+def _view_rules(cut):
+    """standard.json view_types entry of the cut's spec field "type" (default "section")."""
+    types = json.loads(docstd.STANDARD.read_text(encoding="utf-8"))["view_types"]
+    kind = cut.get("type", "section")
+    if kind not in types:
+        raise ValueError(f"unknown view type {kind!r}; known: {', '.join(sorted(types))}")
+    return types[kind]
+
+
 def cut_setup(doc, name, plane):
     """Add (or move) the named clipping plane on 3BODY::CUT and record it in spec["cuts"]."""
     port = _port(doc)
     spec = _spec(port)
     if not name.strip() or "::" in name:
         raise ValueError('a cut name must be non-empty and without "::"')
+    rules = _view_rules(plane)
+    if "cut_height_mm" in rules:                                # plan: the plane sits above the level, looks down
+        if "level" not in plane:
+            raise ValueError('a plan needs "level": the floor level in model units')
+        plane = {**plane, "normal": rules["normal"],
+                 "origin": [*plane["origin"][:2], plane["level"] + rules["cut_height_mm"] / port.unit_mm()]}
     if not any(plane["normal"]) or min(*plane["size"], plane["depth"]) <= 0:
         raise ValueError("a cut needs a non-zero normal and a positive size and depth")
     port.put_clipping_plane(name, plane, docstd.ROOT + "::CUT")
@@ -45,6 +62,7 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
     port = _port(doc)
     spec = _spec(port)
     cut = _cut(spec, view)
+    rules = _view_rules(cut)
     standard = json.loads(docstd.STANDARD.read_text(encoding="utf-8"))
     pens = standard["section_lines"]["pens_mm_by_scale"].get(str(scale))
     if pens is None:
@@ -58,9 +76,13 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
             origin[key] = item["object"]
             port.tag(item["curve"], item["object"])
         if item["kind"] == "cut":
+            if not rules["cut"]:
+                continue                                    # elevation: nothing is cut, so no outline and no hatch
             found["cut"].append(item["curve"])
             solids.setdefault(key, []).append(item)
         elif item.get("hidden"):
+            if not cut.get("hidden"):
+                continue                                    # Rhino reports hidden edges even when none were asked for
             occluded.setdefault(key, []).append(item["curve"])
         else:
             far = beyond is not None and item["depth"] > beyond
