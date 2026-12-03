@@ -118,3 +118,44 @@ test('hook stop: records the transcript tokens of the session', () => {
   assert.equal(r.status, 0);
   assert.equal(read(f)[0].models['claude-haiku-5-5'].output, 100);
 });
+
+const hook = (kind, payload, log) => spawnSync('node', [path.join(ROOT, 'hooks', 'track.mjs'), kind],
+  { input: typeof payload === 'string' ? payload : JSON.stringify(payload), env: { ...process.env, THREEBODY_USAGE_LOG: log }, encoding: 'utf8' });
+
+test('hook tool: records every tool with ok flag, MCP included; failure hook and bad input exit 0', () => {
+  const f = path.join(tmp(), 'u.jsonl');
+  assert.equal(hook('tool', { session_id: 't1', tool_name: 'mcp__rhino__run_python', tool_response: { ok: 1 } }, f).status, 0);
+  assert.equal(hook('tool', { session_id: 't1', tool_name: 'Bash', tool_response: { is_error: true } }, f).status, 0);
+  assert.equal(hook('toolfail', { session_id: 't1', tool_name: 'Read', error: 'x' }, f).status, 0);
+  assert.equal(hook('tool', 'not json', f).status, 0);
+  const ev = read(f).map((e) => [e.type, e.tool, e.ok]);
+  assert.deepEqual(ev, [['tool', 'mcp__rhino__run_python', true], ['tool', 'Bash', false], ['tool', 'Read', false]]);
+});
+
+test('report: per session calls by tool, error rate and USD; per skill tokens and USD', () => {
+  const f = path.join(tmp(), 'u.jsonl');
+  record(f, { type: 'skill', session: 'a', skill: '3body-render' });
+  for (const [tool, ok] of [['Bash', true], ['Bash', false], ['Read', true], ['Read', true]]) record(f, { type: 'tool', session: 'a', tool, ok });
+  record(f, { type: 'tokens', session: 'a', models: { 'claude-sonnet-5-5': { input: 1e6, output: 0, cache_read: 0, cache_write_5m: 0, cache_write_1h: 0 } } });
+  const r = report(read(f));
+  const s = r.cost.sessions.a;
+  assert.deepEqual(s.calls, { Bash: 2, Read: 2 });
+  assert.equal(s.total_calls, 4); assert.equal(s.error_rate, 0.25); assert.equal(s.usd, 2);
+  assert.deepEqual([r.skills['3body-render'].tokens, r.skills['3body-render'].usd], [1e6, 2]);
+});
+
+test('report --skill 3body-render: renders block with medians, p90, pass rate, rounds and trend', () => {
+  const f = path.join(tmp(), 'u.jsonl'); const day = 864e5;
+  const ev = (ago, o) => fs.appendFileSync(f, JSON.stringify({ ts: new Date(Date.now() - ago * day).toISOString(), type: 'render', engine: 'rhino', view: 'v', model_sha256: 'm', ...o }) + '\n');
+  ev(10, { seconds: 100, drift_px: 1, check: { ok: true } });          // previous period
+  ev(3, { seconds: 10, drift_px: 4, check: { ok: false } });           // round 1 fails
+  ev(2, { seconds: 20, drift_px: 2, check: { ok: true } });            // round 2 passes
+  ev(1, { seconds: 30, drift_px: 0 });                                 // no check: ignored for pass rate
+  const r = report(read(f), { since: 7, skill: '3body-render' }).renders;
+  assert.deepEqual(r.count, { rhino: 3 });
+  assert.equal(r.seconds.median, 20); assert.equal(r.seconds.p90, 30);
+  assert.equal(r.check_pass_rate, 0.5); assert.equal(r.median_drift_px, 2);
+  assert.equal(r.rounds_to_pass, 2);
+  assert.deepEqual(r.trend, { previous_count: 1, median_seconds_change: -80, pass_rate_change: -0.5 });
+  assert.equal(report(read(f), { since: 7 }).renders, undefined);
+});

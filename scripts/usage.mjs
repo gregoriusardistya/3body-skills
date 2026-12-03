@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Skill usage tracker for the 3BODY plugin: one JSONL event log, read for audits and the learning loop.
-// Events: skill (hook, on every Skill call) · write (hook, on Write/Edit) · outcome (agent, at the end of a skill run).
+// Events: skill (hook, on every Skill call) · write (hook, on Write/Edit) · tool (hook, every tool call) · tokens (hook, Stop)
+//         outcome (agent, at the end of a skill run) · render (skills/3body-render/scripts/metrics.py, one per image).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
 const HELP = `usage.mjs — 3BODY skill usage tracker (JSON on stdout, exit 0 ok / 1 error / 2 invalid input)
@@ -9,8 +10,10 @@ const HELP = `usage.mjs — 3BODY skill usage tracker (JSON on stdout, exit 0 ok
       Record how a skill run ended and which files are its deliverables. Every other file the session
       wrote is reported as an orphan, so declare every deliverable.
   node scripts/usage.mjs report [--since <days>] [--skill <name>] [--budget <usd, default 5>]
-      Invocations and outcomes per skill, open sessions (no outcome), orphan files, and tokens + USD per
-      session (one request) from the Stop hook, priced by scripts/prices.json; sessions over budget are flagged.
+      Invocations, outcomes, tokens and USD per skill, open sessions (no outcome), orphan files, and per
+      session: tokens, USD (scripts/prices.json), tool calls by tool and error rate; sessions over budget are flagged.
+      With --skill 3body-render it adds a renders block: count per engine, median and p90 seconds, check pass
+      rate, median drift, rounds to a passing render, and the change against the previous period (needs --since).
   node scripts/usage.mjs path
       Print the log file in use.
 
@@ -75,8 +78,27 @@ export function costUsd(models, prices = JSON.parse(fs.readFileSync(PRICES, 'utf
   return { usd: round(usd), unpriced };
 }
 
+const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.max(0, Math.ceil(p * s.length) - 1)] : null; };
+const med = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return !s.length ? null : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const checked = (rs) => rs.filter((r) => r.check);
+const passRate = (rs) => { const c = checked(rs); return c.length ? round(c.filter((r) => r.check.ok).length / c.length) : null; };
+const diff = (a, b) => (a === null || b === null ? null : round(a - b));
+
+// Renders of one model and view, oldest first: rounds = renders up to and including the first passing check.
+export function renderStats(rs, prev = []) {
+  const count = {}, groups = {};
+  for (const r of rs) { count[r.engine] = (count[r.engine] ?? 0) + 1; (groups[`${r.model_sha256 ?? r.spec_sha256}|${r.view}`] ??= []).push(r); }
+  const rounds = Object.values(groups).flatMap((g) => { const i = checked(g).findIndex((r) => r.check.ok); return i < 0 ? [] : [i + 1]; });
+  const sec = rs.map((r) => r.seconds).filter(Number.isFinite);
+  return { count, seconds: { median: med(sec), p90: pct(sec, 0.9) }, check_pass_rate: passRate(rs),
+    median_drift_px: med(rs.map((r) => r.drift_px).filter(Number.isFinite)), rounds_to_pass: med(rounds),
+    trend: { previous_count: prev.length, median_seconds_change: diff(med(sec), med(prev.map((r) => r.seconds).filter(Number.isFinite))),
+      pass_rate_change: diff(passRate(rs), passRate(prev)) } };
+}
+
 export function report(rows, { since, skill, budget = 5, prices } = {}) {
-  const cut = since ? Date.now() - since * 864e5 : 0;
+  const cut = since ? Date.now() - since * 864e5 : 0, ts = (r) => (r.ts ? Date.parse(r.ts) : Infinity);
+  const old = rows.filter((r) => r.type === 'render' && ts(r) < cut && ts(r) >= cut - (Date.now() - cut));
   rows = rows.filter((r) => !r.ts || Date.parse(r.ts) >= cut);
   const skills = {}, sessions = {}, lastSession = {};
   const S = (n) => (skills[n] ??= { invocations: 0, outcomes: { ok: 0, partial: 0, failed: 0 }, last: null });
@@ -102,10 +124,19 @@ export function report(rows, { since, skill, budget = 5, prices } = {}) {
     for (const o of s.declared) if (!fs.existsSync(o)) missing_outputs.push({ session: id, path: o });
   }
   const latest = {}; for (const r of rows) if (r.type === 'tokens') latest[r.session] = r.models; // Stop fires every turn: keep the last
-  const cs = {}; let total = 0;
-  for (const [id, m] of Object.entries(latest)) { cs[id] = { ...costUsd(m, prices), tokens: m }; total += cs[id].usd; }
+  const cs = {}, calls = {}; let total = 0;
+  for (const r of rows) if (r.type === 'tool') { const c = (calls[r.session] ??= { by: {}, n: 0, bad: 0 }); c.by[r.tool] = (c.by[r.tool] ?? 0) + 1; c.n++; c.bad += r.ok === false; }
+  const sum = (m) => Object.values(m).reduce((a, t) => a + Object.values(t).reduce((x, y) => x + y, 0), 0);
+  for (const id of new Set([...Object.keys(latest), ...Object.keys(calls)])) {
+    const c = calls[id], m = latest[id] ?? {};
+    cs[id] = { ...costUsd(m, prices), tokens: m, total_tokens: sum(m), ...(c && { calls: c.by, total_calls: c.n, error_rate: round(c.bad / c.n) }) };
+    total += cs[id].usd;
+  }
+  for (const [id, s] of Object.entries(sessions)) for (const n of s.skills) if (cs[id]) { S(n).tokens = (S(n).tokens ?? 0) + cs[id].total_tokens; S(n).usd = round((S(n).usd ?? 0) + cs[id].usd); }
   const cost = { budget_usd: budget, total_usd: round(total), sessions: cs, over_budget: Object.keys(cs).filter((id) => cs[id].usd > budget) };
-  return { log_events: rows.length, skills: Object.fromEntries(Object.entries(skills).filter(([n]) => pick(n))), open_sessions, orphans, missing_outputs, cost };
+  const out = { log_events: rows.length, skills: Object.fromEntries(Object.entries(skills).filter(([n]) => pick(n))), open_sessions, orphans, missing_outputs, cost };
+  if (skill && skillName(skill) === '3body-render') out.renders = renderStats(rows.filter((r) => r.type === 'render'), old);
+  return out;
 }
 
 function args(argv) {

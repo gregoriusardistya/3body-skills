@@ -1,5 +1,5 @@
 {
-  "description": "3BODY skill usage tracker: logs Skill calls, file writes and tokens per request (Stop) for audit, cost and the learning loop (scripts/usage.mjs report).",
+  "description": "3BODY skill usage tracker: logs Skill calls, every tool call, file writes and tokens per request (Stop) for audit, cost and the learning loop (scripts/usage.mjs report).",
   "hooks": {
     "PreToolUse": [
       {
@@ -23,6 +23,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs\" tool",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "Stop": [
@@ -31,6 +40,17 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs\" stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track.mjs\" toolfail",
             "timeout": 10
           }
         ]

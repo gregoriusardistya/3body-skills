@@ -1,0 +1,3 @@
+[
+  {"name": "usage.mjs", "kind": "cli", "purpose": "Usage tracker: skill calls, outcomes, tokens, USD, tool calls and 3body-render metrics from one JSONL log", "example": "node scripts/usage.mjs report --since 7 --skill 3body-render"}
+]

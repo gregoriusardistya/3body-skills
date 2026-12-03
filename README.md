@@ -41,21 +41,22 @@ A chain of 2–3 light skills runs in one session. A chain of 4 or more skills, 
   - Every deliverable is declared in the run's outcome; any other file the session wrote is reported as an orphan.
 
 ## Usage tracker (audit + learning loop)
-`hooks/hooks.json` logs every Skill call and every Write/Edit to the usage log. The log is `$THREEBODY_USAGE_LOG`, else `<3BODY root>/state/skill-usage.jsonl`, else `~/.3body/`. The agent closes each run with:
+`hooks/hooks.json` logs every Skill call, every Write/Edit and every tool call (MCP included, with ok or error), plus the tokens of each request, to the usage log. `skills/3body-render/scripts/metrics.py` adds one `render` event per image (engine, seconds, samples, size, drift, check scores, spec hash, scene counts). The log is `$THREEBODY_USAGE_LOG`, else `<3BODY root>/state/skill-usage.jsonl`, else `~/.3body/`. The agent closes each run with:
 ```
 node scripts/usage.mjs outcome --skill <name> --status ok|partial|failed --outputs a,b [--note "..."]
-node scripts/usage.mjs report [--since 7] [--skill <name>]   # invocations, outcomes, open runs, orphan files, missing declared outputs
+node scripts/usage.mjs report [--since 7] [--skill <name>]   # invocations, outcomes, tokens and USD per skill, open runs, orphans, per session: tool calls, error rate, USD
+node scripts/usage.mjs report --since 7 --skill 3body-render   # adds renders: count, median and p90 seconds, pass rate, drift, rounds, trend
 ```
 Hooks never block a session.
 
 ## Learning loop
-1. Before a task:
-   - Read the weekly `usage.mjs report`: failed or partial runs and orphans are the first candidates for fixes.
-   - Read only the LESSONS.md rows (`P:/3°BODY/LESSONS.md`) whose trigger matches the task.
-2. On each owner correction or failed target, write one LESSONS.md row the same turn: cause → rule → automatic check → skill file changed.
-3. A row is closed only when its check fails on the original case and passes after the fix.
-4. Put the rule where it is used: a script or check first. If it can only be text, put it in a reference file (drafter `references/qa-checklist.md` Failure log, rhino-gh `references/live-mcp-practice.md`). Put it in SKILL.md only when it is universal and `tests/check_skills.py` still passes.
-5. A rule that recurs is unclear: strengthen its check, not its wording.
+1. Before a task: run `node scripts/usage.mjs report --since 7` (failed runs, orphans, cost, tool errors) and read only the LESSONS.md rows (`P:/3°BODY/LESSONS.md`) whose trigger matches.
+2. Each failed check (`py -3 skills/3body-render/scripts/render_check.py <png>`) or owner correction gets one LESSONS.md row in the same turn: cause → rule → automatic check → file changed.
+3. Fix the data first (`data/moods.json`, `materials.json`, `trees.json`, lenses in the spec), then the code. A script or test comes before text; put text in a reference file, not in SKILL.md.
+4. Render the same view again. Every render logs itself, so the new run is compared with the old one.
+5. Compare: `node scripts/usage.mjs report --since 7 --skill 3body-render`. Read `rounds_to_pass`, `check_pass_rate`, `median_drift_px`, `seconds.median` and `trend`.
+6. Close the row only when its check fails on the original case and passes after the fix, and `trend` does not get worse.
+7. A rule that comes back is unclear: make its check stronger, not its wording.
 
 ## Checks
 - `py -3 -B tests/check_skills.py`:

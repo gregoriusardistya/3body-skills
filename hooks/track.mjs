@@ -14,6 +14,9 @@ process.stdin.on('end', () => {
     } else if (kind === 'write') {
       const p = h.tool_input?.file_path ?? h.tool_input?.notebook_path;
       if (p) record(file, { type: 'write', ...base, path: canonical(p, h.cwd || process.cwd()) });
+    } else if ((kind === 'tool' || kind === 'toolfail') && h.tool_name) {
+      const r = h.tool_response, bad = kind === 'toolfail' || r?.is_error === true || Boolean(r?.error);
+      record(file, { type: 'tool', session: h.session_id, tool: h.tool_name, ok: !bad });
     } else if (kind === 'stop' && h.transcript_path) {
       record(file, { type: 'tokens', session: h.session_id, models: transcriptTokens(h.transcript_path) });
     }
