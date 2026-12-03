@@ -1,0 +1,81 @@
+"""Client for the 3body Blender bridge. Use it from a shell, a script or the MCP server.
+
+    py -3 blender_client.py launch               start the open Blender interface with the bridge
+    py -3 blender_client.py run "result = bpy.app.version_string"
+    py -3 blender_client.py file script.py       run a file in Blender
+    py -3 blender_client.py render spec.json     render a render_spec with backend_blender (Blender shows it)
+Set BODY3_BLENDER_EXE when Blender is not at the default Steam path."""
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from blender_bridge import bridge_file  # noqa: E402
+
+DEFAULT_EXE = r"P:\SteamLibrary\steamapps\common\Blender\blender.exe"
+
+
+def send(code, timeout=900, info=None):
+    """Run code in the open Blender. Return the bridge response dict."""
+    info = info or json.loads(bridge_file().read_text(encoding="utf-8"))
+    with socket.create_connection((info["host"], info["port"]), timeout=timeout) as s, s.makefile("rwb") as f:
+        f.write((json.dumps({"token": info["token"], "code": code}) + "\n").encode())
+        f.flush()
+        return json.loads(f.readline())
+
+
+def alive(info=None):
+    try:
+        return send("result = bpy.app.version_string", timeout=5, info=info).get("ok", False)
+    except (OSError, ValueError, KeyError):
+        return False
+
+
+def launch(wait_s=60):
+    """Start Blender with its interface and the bridge. Return when the bridge answers."""
+    if alive():
+        return True
+    exe = os.environ.get("BODY3_BLENDER_EXE", DEFAULT_EXE)
+    subprocess.Popen([exe, "--python", str(HERE / "blender_bridge.py")], creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+    end = time.time() + wait_s
+    while time.time() < end:
+        time.sleep(1)
+        if alive():
+            return True
+    return False
+
+
+def render_code(spec_path):
+    return (f"import sys; sys.path.insert(0, {str(HERE)!r})\n"
+            "import importlib, render_core, render_spec, vegetation, backend_blender\n"
+            "for m in (render_core, render_spec, vegetation, backend_blender): importlib.reload(m)\n"
+            f"result = backend_blender.run({str(spec_path)!r})\n")
+
+
+def main(argv=None):
+    argv = argv or sys.argv[1:]
+    if not argv:
+        print(__doc__)
+        return 2
+    cmd, arg = argv[0], (argv[1] if len(argv) > 1 else "")
+    if cmd == "launch":
+        ok = launch()
+        print("bridge ready" if ok else "bridge did not answer; check the Blender console")
+        return 0 if ok else 1
+    code = {"run": arg, "file": Path(arg).read_text(encoding="utf-8") if cmd == "file" else "",
+            "render": render_code(arg) if cmd == "render" else ""}.get(cmd)
+    if code is None:
+        print(f"unknown command {cmd!r}")
+        return 2
+    r = send(code)
+    print(json.dumps(r, indent=1, ensure_ascii=False))
+    return 0 if r["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
