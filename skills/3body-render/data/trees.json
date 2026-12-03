@@ -1,0 +1,60 @@
+{
+ "_doc": "Tree types for scene.trees. Heights and radii in metres. crown_fraction = share of the height that carries leaves. leaf_size_m = edge of one leaf card.",
+ "pine": {
+  "height_m": [
+   18,
+   28
+  ],
+  "trunk_radius_m": [
+   0.18,
+   0.32
+  ],
+  "lean_deg": 4,
+  "crown_fraction": 0.3,
+  "branches": 18,
+  "cards_per_branch": 156,
+  "leaf_size_m": 0.123,
+  "branch_length_m": [
+   1.5,
+   3.5
+  ]
+ },
+ "eucalyptus": {
+  "height_m": [
+   16,
+   24
+  ],
+  "trunk_radius_m": [
+   0.12,
+   0.22
+  ],
+  "lean_deg": 6,
+  "crown_fraction": 0.55,
+  "branches": 14,
+  "cards_per_branch": 179,
+  "leaf_size_m": 0.097,
+  "branch_length_m": [
+   1.5,
+   4.0
+  ]
+ },
+ "understorey": {
+  "height_m": [
+   4,
+   9
+  ],
+  "trunk_radius_m": [
+   0.05,
+   0.1
+  ],
+  "lean_deg": 8,
+  "crown_fraction": 0.75,
+  "branches": 12,
+  "cards_per_branch": 100,
+  "leaf_size_m": 0.085,
+  "branch_length_m": [
+   0.8,
+   2.0
+  ]
+ }
+}

@@ -1,68 +1,80 @@
-# Blueprint skill 3body-render (draf untuk ditinjau pemilik, 2 Des 2026)
+# Blueprint: skill 3body-render
 
-Status: **rencana, belum ada kode.** Ditulis setelah membaca acuan blender-skills (arjun988/blender-skills, MIT, 94 skill) dan memeriksa mesin ini.
+Status: R1 and R2 are done. R3 to R5 wait for owner review. Written in ASD-STE100 style.
 
-## 1. Tujuan (kata pemilik)
-"Membangun render realistis, atau sesuai keinginan pengguna, dari file 3D yang dimiliki." Ranahnya arsitektur: fotografi kamera, suasana (mood), komposisi, cahaya, bahan.
+## 1. Goal
+Make realistic renders, or renders in the style that the user asks for, from the user's own 3D files.
+The domain is architecture: camera and photography, mood and light, composition, materials.
 
-## 2. Fakta mesin saat ini [terukur]
-- Blender **belum terpasang** (tidak ada di Program Files, PATH, AppData).
-- MCP Blender **belum terhubung** di sesi ini (tidak ada tool `mcp__blender__*`).
-- `uvx` 0.11 sudah ada, jadi server BlenderMCP (ahujasid/blender-mcp) bisa dijalankan setelah Blender + addon-nya terpasang.
+## 2. Owner decisions
+| Date | Decision |
+|---|---|
+| 2026-12-02 | Use two engines with one spec: Rhino 8 Cycles and Blender Cycles. |
+| 2026-12-02 | The user must see the modelling and the rendering in real time. Blender runs with its interface open. Do not use background mode (`blender -b`). |
+| 2026-12-02 | Write the skill, the references and the code comments in ASD-STE100 English. Keep the code base clean and lean. |
+| 2026-12-02 | First test model: `SPA 4/DIGITAL ASSETS/DON BROK.3dm`. Site: Taman Lembah Dewata, Lembang. |
 
-## 3. Pelajaran dari acuan blender-skills [disimpulkan]
-Yang diambil: satu skill orkestrator merutekan ke pengetahuan spesialis; SKILL.md pendek + `references/` yang dimuat hanya bila perlu; penamaan objek tetap (`CAM_`, `LGT_`, `MAT_`, koleksi `COL_`); aturan MUST/MUST NOT.
-Yang ditinggalkan: 94 skill terpisah (terlalu lebar, kebanyakan game/karakter); tidak ada skrip, jadi hasilnya bergantung LLM. Ini bertentangan dengan preferensi "alur berulang harus bisa jalan tanpa Claude".
+## 3. Facts about this computer [measured, 2026-12-02]
+- Rhino 8 Cycles works. One 1600 × 1067 preview render takes 45 s.
+- Blender is not installed. The BlenderMCP server is not connected. `uvx` 0.11 is available.
 
-## 4. Bentuk yang diusulkan
-Satu skill, satu spesifikasi, satu mesin:
+## 4. What we take from the blender-skills reference (arjun988, MIT)
+- Take: one entry skill, a short SKILL.md, references that load only when necessary, fixed object names (`CAM_`, `LGT_`, `MAT_`, `COL_`), MUST and MUST NOT rules.
+- Do not take: 94 separate skills, and skills without scripts. Without scripts the result depends on the LLM and you cannot make it again.
+
+## 5. Architecture
+One spec, one engine-free core, one thin adapter for each engine.
 
 ```
 skills/3body-render/
-  SKILL.md                    ≤50 baris: kapan dipakai, alur, batas
-  references/
-    camera-photography.md     lensa arsitektur, tinggi mata 1,6 m, garis vertikal lurus (shift lens), 2-titik vs 1-titik
-    light-mood.md             matahari dari lintang+tanggal+jam (data dari 3body-peta bila ada), HDRI, mendung, golden hour, malam
-    composition.md            sepertiga, garis arah, skala manusia, ruang negatif, crop per format
-    materials.md              peta layer Rhino → bahan PBR, nilai kasar/pantul per bahan
-    render-settings.md        Cycles/Eevee, sampel, denoise, AgX, eksposur
-  data/
-    moods.json                preset suasana (data, bukan kode): siang cerah, mendung, senja, malam, studio putih
-    lenses.json, materials.json
+  SKILL.md                 ≤50 lines: when to use, the flow, the limits
+  references/              camera-photography, light-mood, composition, materials, render-settings
+  data/                    moods, materials, lenses, extras (knowledge is data, not code)
   scripts/
-    render_spec.py            skema + pemeriksa render_spec.json (tolak kamera tanpa sumber, bahan asing, extras tak diminta)
-    render_job.py             blender -b -P render_job.py -- spec.json : impor → kamera → cahaya → bahan → render
-    render_check.py           cek hasil: resolusi, histogram (tidak gosong/hitam), vertikal lurus, nama objek, jejak spec
+    render_spec.py         check and normalize render_spec.json            (R1, done)
+    render_core.py         sun position, shift-lens camera, lights, material plan, trace  (R2, done)
+    backend_rhino.py       Rhino 8 Cycles adapter                           (R2, done)
+    backend_blender.py     Blender Cycles adapter                           (R2b)
+    render_check.py        image checks: exposure, black or white frames, vertical drift  (R5)
 ```
 
-Alur: **file 3D → render_spec.json → render_job (Blender, tanpa LLM) → render_check → PNG/EXR + jejak.json.** Claude dan MCP dipakai untuk menyusun spec, melihat pratinjau viewport, dan iterasi suasana; render akhir selalu lewat skrip, jadi bisa diulang persis.
+Flow: 3D file → `render_spec.json` → `render_spec.py check` → backend → image + `<view>.trace.json`.
 
-**Dua mesin, satu spec (keputusan pemilik 2 Des 2026: "dua-duanya").** `render_spec.json` tidak tahu mesinnya; `engine: "rhino" | "blender"` memilih backend:
-- `backend_rhino.py`: Rhino 8 Cycles lewat Rhino MCP / `rhinocode` (sudah jalan hari ini, tanpa pasang). Untuk pratinjau cepat dan render langsung dari .3dm.
-- `backend_blender.py`: Blender Cycles (`blender -b`). Untuk render akhir dengan kontrol suasana, bahan, dan kompositor penuh.
-Kamera, suasana, dan bahan ditulis sekali di data; tiap backend hanya menerjemahkan. Uji diferensial: view + suasana yang sama di dua mesin harus serupa (framing identik, eksposur dalam toleransi).
+Rules for the adapters:
+- An adapter only translates the core's numbers into engine calls. It holds no design knowledge.
+- The engine shows its work. Rhino opens its render window. Blender opens its interface and its render window.
+  - With an agent: BlenderMCP sends `bpy` code to the open Blender. The render runs with `INVOKE_DEFAULT`, so the user sees each sample.
+  - Without an agent: `blender --python backend_blender.py -- spec.json`. This opens the interface. Do not add `-b`.
+- Each render writes a trace (spec, model SHA-256, engine version, camera, light, vertical drift). With the trace you can make the same image again.
 
-Agen baru `render` di `3BODY LABS/agents/src/render.md` (Sonnet, tools Read/Bash + `mcp__blender__*`, maxTurns 20), pola sama dengan agen `affinity`: menjalankan satu spec, tidak mendesain.
+## 6. Rules from the owner's preferences
+- Use only geometry from the owner's file. Add people, trees, cars, context or textures only when `extras` in the spec names them.
+- A camera comes from a named view in the model, or the spec gives it explicitly. Do not guess a camera.
+- Keep verticals vertical by default (shift-lens correction). The trace records the drift in pixels.
+- A render is a raster image. Do not use it in place of line drawings on a sheet.
 
-## 5. Aturan yang ikut preferensi pemilik
-- Geometri hanya dari file pemilik. Entourage, pohon, orang, konteks hanya bila `extras` di spec menyebutnya.
-- Kamera berasal dari named view Rhino atau ditulis eksplisit di spec; tidak ada kamera tebakan.
-- Render adalah raster yang memang raster; tidak dipakai menggantikan line drawing di lembar.
-- Tiap render menyimpan jejak (spec, versi Blender, hash model, waktu) agar bisa diulang.
+## 7. Site context: Taman Lembah Dewata (decision for the owner)
+The owner asked for real 3D context around the model. There are two sources:
 
-## 6. Slice (masing-masing ≤400 baris, uji dulu)
-| # | Isi | Bukti selesai |
+| Source | Realism | Conditions |
 |---|---|---|
-| R0 | Pemilik pasang Blender + addon BlenderMCP, tambah server ke konfigurasi (boleh paralel dengan R1–R2) | `get_scene_info` menjawab di sesi |
-| R1 | Skema `render_spec.json` + pemeriksa + uji | uji tolak/terima lulus |
-| R2 | Backend Rhino: kamera dari named view, vertikal dikoreksi, render clay Cycles | render abu 1 view, cek vertikal lulus |
-| R2b | Backend Blender: impor .3dm + kamera yang sama | render clay identik framing dengan R2 |
-| R3 | Suasana: matahari/HDRI/mendung/malam dari `moods.json` | 4 render clay suasana berbeda, sebelum/sesudah |
-| R4 | Bahan: peta layer → PBR dari `materials.json` | render bahan 1 proyek nyata |
-| R5 | `render_check.py` + jejak + SKILL.md, references, agen, eval | eval pemicu skill + 1 render ujung-ke-ujung |
+| A. Google Photorealistic 3D Tiles (Map Tiles API) | High, where Google has coverage. Coverage in Lembang is not confirmed. | The owner supplies a Google Cloud API key with billing, as an environment variable. Each render must show the Google attribution. Google terms do not allow a permanent copy of the tiles. |
+| B. Open data: terrain (DEMNAS 8 m or Copernicus 30 m), satellite image as ground texture, OSM buildings | Medium. Real terrain and real ground colour; buildings are simple blocks. | Free. Open licences. 3body-peta already has the tools. |
 
-## 7. Keputusan untuk pemilik
-1. ~~Mesin render~~ **Diputuskan 2 Des 2026: dua-duanya** (Rhino Cycles + Blender, satu spec).
-2. **Jalur file dari Rhino**: (a) addon `import_3dm` McNeel membaca .3dm langsung (layer + bahan terbawa), atau (b) ekspor glTF/FBX dari Rhino. Rekomendasi: (a), cadangan (b).
-3. **Lingkup v1**: eksterior + interior diam (still). Animasi/walkthrough ditunda.
-4. **Proyek uji pertama**: model mana yang dipakai untuk R2–R4?
+Recommendation: start with B for every render. Add A as an option when the owner gives a key and accepts the attribution.
+The spec lists the context as `extras: ["context-buildings", "ground-texture"]`, so context never appears without a request.
+
+## 8. Slices (≤400 diff lines each, tests first)
+| # | Content | Evidence |
+|---|---|---|
+| R0 | Owner installs Blender and the BlenderMCP add-on, and adds the server to the MCP configuration. | `get_scene_info` answers in a session. |
+| R1 | `render_spec.json` schema and checker. | 25 tests pass. Done (98d3573). |
+| R2 | Core and Rhino backend: camera, shift lens, sun, materials by layer, trace. | 12 core tests pass. DON BROK renders in Rhino with 0 px vertical drift. |
+| R2b | Blender backend with the same camera, in the open Blender interface. | Same framing as R2. |
+| R3 | Mood: sun colour, sky, exposure, haze, interior lights. Fix materials inside blocks. | Four moods of one view, before and after. |
+| R4 | Site context from source B (and A if approved). | DON BROK in its real terrain. |
+| R5 | `render_check.py`, SKILL.md, references, `render` agent, trigger eval. | One end-to-end render that passes all checks. |
+
+## 9. Open questions for the owner
+1. Context source: B only, or B and A (Google key and attribution)?
+2. Blender file route: the McNeel `import_3dm` add-on (recommended) or glTF export from Rhino?

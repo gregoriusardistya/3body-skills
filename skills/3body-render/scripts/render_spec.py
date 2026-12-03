@@ -4,11 +4,12 @@
     py -3 render_spec.py normalize spec.json [-o out.json]   defaults filled, lens names resolved to mm
 
 Keys: version, engine (rhino|blender), model, output {dir, width, height, format?}, views [{name, camera,
-vertical_correction?}], mood, sun? {lat, lon, datetime, tz}, materials {layer: preset}, extras [], quality?.
+vertical_correction?}], mood, sun? {lat, lon, datetime, tz}, materials {layer: preset}, extras [], quality?, scene?, assets? {hdri, res, textures {preset: id}}.
 camera.source: "named_view" (+ name, taken from the model) or "explicit" (+ eye, target, lens | lens_mm).
 Presets (moods, materials, lenses, extras) are data in ../data; this file holds no design knowledge."""
 import argparse
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -25,7 +26,55 @@ def load_data(root=DATA):
     read = lambda n: {k: v for k, v in json.loads((root / f"{n}.json").read_text(encoding="utf-8")).items()
                       if not k.startswith("_")}
     return {"moods": read("moods"), "materials": read("materials"), "lenses": read("lenses"),
-            "extras": read("extras")["allowed"]}
+            "extras": read("extras")["allowed"], "trees": read("trees")}
+
+
+SCENE_EXTRA = {"trees": "trees", "ground_cover": "vegetation", "people": "people", "path": "path"}
+
+
+def _area(name, a):
+    ok = isinstance(a, list) and len(a) == 4 and all(isinstance(v, (int, float)) for v in a) and a[0] < a[2] and a[1] < a[3]
+    return [] if ok else [f"scene.{name}.area must be [x0, y0, x1, y1] with x0 < x1 and y0 < y1"]
+
+
+def _scene(spec, data):
+    """scene adds geometry that is not in the model, so each part needs its word in extras."""
+    scene, bad = spec.get("scene") or {}, []
+    for key, extra in SCENE_EXTRA.items():
+        if key in scene and extra not in spec.get("extras", []):
+            bad.append(f"scene.{key} needs '{extra}' in extras")
+    for key in set(scene) - set(SCENE_EXTRA) - {"ground_layers"}:
+        bad.append(f"scene.{key} is not a scene part ({', '.join(SCENE_EXTRA)}, ground_layers)")
+    if any(k in scene for k in SCENE_EXTRA) and not scene.get("ground_layers"):
+        bad.append("scene.ground_layers must name the terrain layers that extras stand on")
+    if "trees" in scene:
+        t = scene["trees"]
+        bad += [f"tree species {s!r} is not in trees.json" for s in t.get("species", []) if s not in data["trees"]]
+        bad += _area("trees", t.get("area"))
+        if not isinstance(t.get("spacing_m"), (int, float)) or t["spacing_m"] < 1:
+            bad.append("scene.trees.spacing_m must be 1 m or more")
+    p = scene.get("path")
+    if p is not None and not (isinstance(p, dict) and len(p.get("points", [])) >= 2 and p.get("width_m", 0) > 0):
+        bad.append("scene.path needs points [[x, y], ...] (two or more) and width_m > 0")
+    if "ground_cover" in scene:
+        bad += _area("ground_cover", scene["ground_cover"].get("area"))
+    return bad
+
+
+ASSET_KEYS = {"hdri", "res", "textures"}
+
+
+def check_assets(assets, data):
+    """assets {hdri?, res?, textures?}: Poly Haven ids (see polyhaven.py); textures are keyed by material preset."""
+    bad = [f"assets.{k} is unknown" for k in set(assets) - ASSET_KEYS]
+    ids = ([("hdri", assets["hdri"])] if "hdri" in assets else []) + list((assets.get("textures") or {}).items())
+    bad += [f"assets id {i!r} must be lower-case letters, digits and _" for _, i in ids
+            if not (isinstance(i, str) and re.fullmatch(r"[a-z0-9_]+", i))]
+    bad += [f"assets.textures key {m!r} is not in materials.json" for m in (assets.get("textures") or {})
+            if m not in data["materials"]]
+    if assets.get("res", "2k") not in ("1k", "2k", "4k"):
+        bad.append("assets.res must be 1k, 2k or 4k")
+    return bad
 
 
 def _vec3(v):
@@ -47,6 +96,9 @@ def _camera(i, cam, data):
         bad.append(f"{where}.lens_mm must be {LENS_MM[0]}..{LENS_MM[1]}")
     elif "lens" not in cam and "lens_mm" not in cam:
         bad.append(f"{where} explicit camera needs lens or lens_mm")
+    h = cam.get("eye_height_m")
+    if h is not None and not (isinstance(h, (int, float)) and 0.3 <= h <= 50):
+        bad.append(f"{where}.eye_height_m must be 0.3..50 m above the ground layers")
     return bad
 
 
@@ -104,6 +156,8 @@ def check(spec, data=None):
             bad.append(f"material {mat!r} for layer {layer!r} is not in materials.json")
     bad += [f"extra {x!r} is not an allowed extra ({', '.join(data['extras'])})"
             for x in spec.get("extras", []) if x not in data["extras"]]
+    bad += _scene(spec, data)
+    bad += check_assets(spec.get("assets") or {}, data)
     if spec.get("quality", "preview") not in QUALITIES:
         bad.append(f"quality must be one of {QUALITIES}")
     return bad

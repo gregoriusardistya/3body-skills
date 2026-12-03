@@ -152,3 +152,15 @@ def test_cli_exit_codes(spec, tmp_path):
     assert run(good).returncode == 0
     r = run(bad)
     assert r.returncode == 1 and "mood" in r.stdout
+
+
+def test_eye_height_range(spec):
+    spec["views"][1]["camera"]["eye_height_m"] = 1.6
+    assert faults(spec) == []
+    spec["views"][1]["camera"]["eye_height_m"] = 0
+    assert any("eye_height_m" in f for f in faults(spec))
+
+
+def test_assets_faults_reach_check(spec):
+    spec["assets"] = {"hdri": "Bad Id"}
+    assert any("assets id" in f for f in rs.check(spec))
