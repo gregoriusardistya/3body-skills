@@ -185,6 +185,7 @@ def _fog(scene, mood, centre):
     vol = nt.nodes.new("ShaderNodeVolumeScatter")
     vol.inputs["Color"].default_value = (*rc.hex_rgb(mood.get("fog_color", "#e0e0e0")), 1)
     vol.inputs["Density"].default_value = mood["haze"] * 0.02
+    vol.inputs["Anisotropy"].default_value = mood.get("haze_anisotropy", 0.0)  # > 0: light shafts toward the sun
     nt.links.new(vol.outputs["Volume"], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Volume"])
     me.materials.append(m)
 
@@ -243,10 +244,10 @@ def _device(scene):
     for kind in order:
         prefs.compute_device_type = kind
         prefs.get_devices()
-        gpus = [d for d in prefs.devices if d.type != "CPU"]
+        gpus = [d for d in prefs.devices if d.type == kind]  # the list also holds the same GPU under other back ends
         if gpus:
             for d in prefs.devices:
-                d.use = d.type != "CPU"
+                d.use = d.type == kind
             scene.cycles.device = "GPU"
             return {"device": "GPU", "compute_type": kind, "gpu_names": [d.name for d in gpus]}
     scene.cycles.device = "CPU"

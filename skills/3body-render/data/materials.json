@@ -79,12 +79,12 @@
   "metallic": 0.0
  },
  "ground-cover": {
-  "base_color": "#5d7438",
+  "base_color": "#4d6a2e",
   "roughness": 0.85,
   "metallic": 0.0
  },
  "forest-floor": {
-  "base_color": "#5e7a3a",
+  "base_color": "#7a9a48",
   "roughness": 0.95,
   "metallic": 0.0,
   "tile_m": 3.0,
@@ -96,10 +96,17 @@
   "metallic": 0.0
  },
  "path-soil": {
-  "base_color": "#c2a77a",
+  "base_color": "#5c5243",
   "roughness": 0.9,
   "metallic": 0.0,
   "tile_m": 2.5,
   "tint": 1.0
+ },
+ "bark-pale": {
+  "base_color": "#dcdccf",
+  "roughness": 0.8,
+  "metallic": 0.0,
+  "tile_m": 1.5,
+  "tint": 0.85
  }
 }

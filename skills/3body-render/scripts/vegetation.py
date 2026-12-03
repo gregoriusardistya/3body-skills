@@ -107,8 +107,8 @@ def ground_cover(area, per_m2, seed=0, height=(0.12, 0.45)):
     for _ in range(int((x1 - x0) * (y1 - y0) * per_m2)):
         x, y, hh = rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(*height)
         for _ in range(BLADES):
-            a, w = rng.uniform(0, 2 * math.pi), rng.uniform(0.02, 0.05)
-            lean, h = rng.uniform(0.1, 0.6) * hh, hh * rng.uniform(0.6, 1.0)
+            a, w = rng.uniform(0, 2 * math.pi), rng.uniform(0.008, 0.022)  # thin grass, not broad leaves
+            lean, h = rng.uniform(0.1, 0.6) * hh, hh * rng.uniform(0.6, 1.0)  # h <= hh <= height[1]
             n = len(verts)
             verts += [(x - w * math.sin(a), y + w * math.cos(a), 0), (x + w * math.sin(a), y - w * math.cos(a), 0),
                       (x + lean * math.cos(a), y + lean * math.sin(a), h)]
@@ -139,40 +139,98 @@ def _resample(points, step):
 
 
 def path_strip(points, width, drop, step=0.5):
-    """Flat strip of `width` m along a polyline, 8 cm above the ground, so a footpath reads in the picture."""
+    """Flat strip of `width` m along a polyline, 3 cm above the ground, so a footpath reads in the picture."""
     points, verts, faces = _resample(points, step), [], []
     for i, (x, y) in enumerate(points):
         a, b = points[max(i - 1, 0)], points[min(i + 1, len(points) - 1)]
         d = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
         nx, ny = -(b[1] - a[1]) / d * width / 2, (b[0] - a[0]) / d * width / 2
         for sx, sy in ((x - nx, y - ny), (x + nx, y + ny)):
-            verts.append((sx, sy, (drop(sx, sy) or 0.0) + 0.08))
+            verts.append((sx, sy, (drop(sx, sy) or 0.0) + 0.03))
         if i:
             faces.append((2 * i - 2, 2 * i - 1, 2 * i + 1, 2 * i))
     return verts, faces
+
+
+PATH_CLEAR_M = 2.5  # free ground on each side of a path: scattered trees stay out of it
+
+
+def path_corridor(points, width, step=2.0):
+    """Keep-out boxes [x0, y0, x1, y1] along a path, so the view down the path stays open."""
+    r = width / 2 + PATH_CLEAR_M
+    return [[x - r, y - r, x + r, y + r] for x, y in _resample(points, step)]
+
+
+def _bark_layer(generated, species):
+    return f"{generated}::bark::{species['bark']}" if species.get("bark") else f"{generated}::bark"
+
+
+def ground_smooth(g, drop):
+    """Smooth ground skin over a stepped (terraced) terrain: grid heights, max filter, then box blur, both of
+    radius_m. The result is never below the terrain. Returns (vertices, faces, z(x, y) or None off the skin)."""
+    x0, y0, x1, y1 = g["area"]
+    c, r = g.get("cell_m", 1.0), max(1, round(g.get("radius_m", 2.0) / g.get("cell_m", 1.0)))
+    nx, ny = int((x1 - x0) / c) + 1, int((y1 - y0) / c) + 1
+    raw = [[drop(x0 + i * c, y0 + j * c) for i in range(nx)] for j in range(ny)]
+
+    def window(grid, j, i, f):
+        vals = [grid[b][a] for b in range(max(0, j - r), min(ny, j + r + 1))
+                for a in range(max(0, i - r), min(nx, i + r + 1)) if grid[b][a] is not None]
+        return f(vals) if vals and grid[j][i] is not None else None
+    top = [[window(raw, j, i, max) for i in range(nx)] for j in range(ny)]
+    h = [[window(top, j, i, lambda v: sum(v) / len(v)) for i in range(nx)] for j in range(ny)]
+    verts, faces, idx = [], [], {}
+    for j in range(ny):
+        for i in range(nx):
+            if h[j][i] is not None:
+                idx[j, i] = len(verts)
+                verts.append((x0 + i * c, y0 + j * c, h[j][i] + 0.02))
+    for j in range(ny - 1):
+        for i in range(nx - 1):
+            q = [idx.get(k) for k in ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))]
+            if None not in q:
+                faces.append(tuple(q))
+
+    def z(x, y):
+        u, v = (x - x0) / c, (y - y0) / c
+        i, j = int(u), int(v)
+        if not (0 <= i < nx - 1 and 0 <= j < ny - 1) or None in (h[j][i], h[j][i + 1], h[j + 1][i], h[j + 1][i + 1]):
+            return None
+        fu, fv = u - i, v - j
+        return ((h[j][i] * (1 - fu) + h[j][i + 1] * fu) * (1 - fv) + (h[j + 1][i] * (1 - fu) + h[j + 1][i + 1] * fu) * fv) + 0.02
+    return verts, faces, z
 
 
 def build(scene, data, keep_out, drop, generated="3BODY RENDER"):
     """All extras of a spec scene as [(layer, vertices, faces)], plus counts. drop(x, y) gives the ground z or None.
     keep_out: boxes [x0, y0, x1, y1] that the backend measured around the keep_clear layers."""
     meshes, made = [], {"trees": 0, "ground_cover": 0, "people": 0}
+    if scene.get("ground_smooth"):
+        vs, fs, skin = ground_smooth(scene["ground_smooth"], drop)
+        meshes.append((f"{generated}::ground", vs, fs))
+        drop = (lambda d: lambda x, y: skin(x, y) if skin(x, y) is not None else d(x, y))(drop)
     t = scene.get("trees")
     if t:
-        seed = t.get("seed", 0)
-        for i, (x, y) in enumerate(scatter(t["area"], t["spacing_m"], list(keep_out) + t.get("clear_boxes", []), seed)):
+        seed, p = t.get("seed", 0), scene.get("path")
+        clear = list(keep_out) + t.get("clear_boxes", []) + (path_corridor(p["points"], p["width_m"]) if p else [])
+        # trees.at: fixed trunks first (they frame the view), then the seeded scatter
+        for i, (x, y) in enumerate([tuple(a) for a in t.get("at", [])] + scatter(t["area"], t["spacing_m"], clear, seed)):
             z = drop(x, y)
             if z is None:
                 continue
             species = data["trees"][t["species"][i % len(t["species"])]]
-            meshes += [(f"{generated}::{part}", vs, fs) for part, (vs, fs) in tree(species, (x, y, z - 0.3), seed + i).items()]
+            for part, (vs, fs) in tree(species, (x, y, z - 0.3), seed + i).items():
+                meshes.append((_bark_layer(generated, species) if part == "bark" else f"{generated}::{part}", vs, fs))
             made["trees"] += 1
     g = scene.get("ground_cover")
     if g:
-        vs, fs = ground_cover(g["area"], g["per_m2"], g.get("seed", 0))
-        tv, tf = [], []
+        vs, fs = ground_cover(g["area"], g["per_m2"], g.get("seed", 0), tuple(g.get("height_m", (0.12, 0.45))))
+        tv, tf, p = [], [], scene.get("path")
+        bare = path_corridor(p["points"], p["width_m"] - 2 * PATH_CLEAR_M + 0.4, 0.5) if p else []
         for k in range(0, len(fs), BLADES):
-            z = drop(*vs[fs[k][0]][:2])
-            if z is None:
+            x, y = vs[fs[k][0]][:2]
+            z = drop(x, y)
+            if z is None or any(a <= x <= c and b <= y <= d for a, b, c, d in bare):
                 continue
             for f in fs[k:k + BLADES]:
                 tf.append(tuple(range(len(tv), len(tv) + len(f))))

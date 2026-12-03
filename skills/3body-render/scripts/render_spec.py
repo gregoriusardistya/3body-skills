@@ -29,7 +29,8 @@ def load_data(root=DATA):
             "extras": read("extras")["allowed"], "trees": read("trees")}
 
 
-SCENE_EXTRA = {"trees": "trees", "ground_cover": "vegetation", "people": "people", "path": "path"}
+SCENE_EXTRA = {"trees": "trees", "ground_cover": "vegetation", "people": "people", "path": "path",
+               "ground_smooth": "ground-texture"}
 
 
 def _area(name, a):
@@ -53,11 +54,21 @@ def _scene(spec, data):
         bad += _area("trees", t.get("area"))
         if not isinstance(t.get("spacing_m"), (int, float)) or t["spacing_m"] < 1:
             bad.append("scene.trees.spacing_m must be 1 m or more")
+        if not all(isinstance(a, list) and len(a) == 2 and all(isinstance(v, (int, float)) for v in a) for a in t.get("at", [])):
+            bad.append("scene.trees.at must list [x, y] points")
     p = scene.get("path")
     if p is not None and not (isinstance(p, dict) and len(p.get("points", [])) >= 2 and p.get("width_m", 0) > 0):
         bad.append("scene.path needs points [[x, y], ...] (two or more) and width_m > 0")
+    if "ground_smooth" in scene:
+        g = scene["ground_smooth"]
+        bad += _area("ground_smooth", g.get("area"))
+        if not (0.25 <= g.get("cell_m", 1.0) <= 5 and 0 < g.get("radius_m", 2.0) <= 10):
+            bad.append("scene.ground_smooth needs cell_m 0.25..5 and radius_m 0..10")
     if "ground_cover" in scene:
         bad += _area("ground_cover", scene["ground_cover"].get("area"))
+        h = scene["ground_cover"].get("height_m", [0.12, 0.45])
+        if not (isinstance(h, list) and len(h) == 2 and 0 < h[0] < h[1] <= 2):
+            bad.append("scene.ground_cover.height_m must be [low, high] with 0 < low < high <= 2")
     return bad
 
 

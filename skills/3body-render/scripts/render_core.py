@@ -62,11 +62,14 @@ def material_plan(spec, data):
     plan = {layer: data["materials"][name] for layer, name in (spec.get("materials") or {}).items()}
     plan["*"] = data["materials"]["clay"]
     plan.update({f"{GENERATED}::{part}": data["materials"][name] for part, name in GENERATED_MATERIALS.items()})
+    plan.update({f"{GENERATED}::bark::{t['bark']}": data["materials"][t["bark"]]  # bark preset per tree type
+                 for t in data.get("trees", {}).values() if t.get("bark")})
     return plan
 
 
 GENERATED = "3BODY RENDER"
-GENERATED_MATERIALS = {"bark": "bark", "leaf": "leaf", "ground_cover": "ground-cover", "people": "clothing-dark", "path": "path-soil"}
+GENERATED_MATERIALS = {"bark": "bark", "leaf": "leaf", "ground_cover": "ground-cover", "people": "clothing-dark", "path": "path-soil",
+                      "ground": "forest-floor"}
 
 
 def material_for_layer(plan, full_path):

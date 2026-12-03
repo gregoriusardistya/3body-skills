@@ -76,5 +76,25 @@
    "#cfd5cc"
   ],
   "dof": true
+ },
+ "forest-sun": {
+  "sky": "sun",
+  "sun": {
+   "elevation_deg": 30,
+   "azimuth_deg": 110,
+   "strength": 2.5,
+   "kelvin": 4300
+  },
+  "sky_strength": 0.9,
+  "kelvin": 5600,
+  "exposure_ev": -0.3,
+  "haze": 0.08,
+  "haze_anisotropy": 0.7,
+  "fog_color": "#e8e3d3",
+  "background": [
+   "#eef0ec",
+   "#cfd5cc"
+  ],
+  "dof": true
  }
 }

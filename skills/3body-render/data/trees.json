@@ -56,5 +56,25 @@
    0.8,
    2.0
   ]
+ },
+ "birch": {
+  "height_m": [
+   20,
+   27
+  ],
+  "trunk_radius_m": [
+   0.13,
+   0.2
+  ],
+  "lean_deg": 5,
+  "crown_fraction": 0.5,
+  "branches": 34,
+  "cards_per_branch": 260,
+  "leaf_size_m": 0.07,
+  "branch_length_m": [
+   1.2,
+   3.2
+  ],
+  "bark": "bark-pale"
  }
 }
