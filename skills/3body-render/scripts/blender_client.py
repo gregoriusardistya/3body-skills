@@ -1,5 +1,6 @@
 """Client for the 3body Blender bridge. Use it from a shell, a script or the MCP server.
 
+Usage:
     py -3 blender_client.py launch               start the open Blender interface with the bridge
     py -3 blender_client.py run "result = bpy.app.version_string"
     py -3 blender_client.py file script.py       run a file in Blender
@@ -59,6 +60,9 @@ def render_code(spec_path):
 
 def main(argv=None):
     argv = argv or sys.argv[1:]
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
     if not argv:
         print(__doc__)
         return 2

@@ -1,5 +1,6 @@
 """Check a finished render: exposure, clipped pixels and vertical drift from the trace.
 
+Usage:
     py -3 render_check.py view.png     (reads view.trace.json beside the image, adds check_ok and the scores to it; exit 1 on a bad frame)
 The limits are below. A frame that is too dark, too bright, mostly clipped, or not vertical is a fault."""
 import json
@@ -46,6 +47,9 @@ def check_hist(hist, trace):
 
 def main(argv=None):
     argv = argv or sys.argv[1:]
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
     if not argv:
         print(__doc__)
         return 2

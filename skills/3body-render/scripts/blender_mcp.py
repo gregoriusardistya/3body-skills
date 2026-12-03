@@ -1,11 +1,14 @@
 """MCP server '3body-blender' (stdio). It talks to the open Blender through the local bridge.
 
-Started by the plugin's .mcp.json:  uv run --no-project --with mcp python blender_mcp.py
+Usage (started by the plugin's .mcp.json:  uv run --no-project --with "mcp<2" python blender_mcp.py)
 Tools: blender_launch, blender_run, blender_scene, blender_screenshot, blender_render."""
 import json
 import sys
 from pathlib import Path
 
+if __name__ == "__main__" and sys.argv[1:2] in (["-h"], ["--help"]):
+    print(__doc__)
+    sys.exit(0)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blender_client as bc  # noqa: E402
 from mcp.server.fastmcp import FastMCP  # noqa: E402

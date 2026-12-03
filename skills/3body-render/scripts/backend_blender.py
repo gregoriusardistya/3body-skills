@@ -6,11 +6,9 @@ with its Rhino layer path, so the layer-to-material plan of render_core applies 
 Each view writes <output.dir>/<view>.png and <view>.trace.json when its render is complete."""
 import json
 import math
-import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import metrics  # noqa: E402
 import render_check  # noqa: E402
 import render_core as rc  # noqa: E402

@@ -1,5 +1,6 @@
 """Fetch CC0 assets (HDRI sky, PBR textures) from the public Poly Haven API and cache them on disk.
 
+Usage:
     py -3 polyhaven.py hdri misty_pines          prints the local file paths as JSON
     py -3 polyhaven.py texture forest_ground_04
 The owner approved Poly Haven (CC0) downloads on 2026-12-02. Only api.polyhaven.com and dl.polyhaven.org
@@ -60,6 +61,9 @@ def ensure(kind, asset_id, res="2k", get=_get, root=None):
 
 def main(argv=None):
     argv = argv or sys.argv[1:]
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
     if len(argv) < 2:
         print(__doc__)
         return 2

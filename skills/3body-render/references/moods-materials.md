@@ -1,0 +1,33 @@
+# Moods, materials and other presets
+
+All design knowledge for a render is data in `skills/3body-render/data/`. The scripts hold no colours, sun angles or tree sizes. To change a look, change the data first, then the code.
+
+## 1. Pick a mood (`data/moods.json`)
+| Mood | Use |
+|---|---|
+| `clear-noon` | Hard shadows, clear form. Facade studies. |
+| `overcast` | Soft light, no hard shadows. Materials read true. |
+| `golden-hour` | Low warm sun, long shadows. Presentation views. |
+| `blue-hour` | Dusk sky with the interior lights on. |
+| `night` | Dark uniform sky, interior lights on. |
+| `white-studio` | Uniform light, every material set to one model colour. Massing views. |
+| `forest-mist` | Uniform sky, dense mist, no direct sun, depth of field. |
+| `forest-sun` | Sun at 30°, light haze that glows toward the sun, depth of field. |
+A mood gives sky type, sun elevation, azimuth (from north, clockwise), strength and colour temperature, exposure in EV, haze and background. A `sun` block in the spec (lat, lon, datetime, tz) replaces the default sun angles with the real position.
+
+## 2. Map materials (`data/materials.json`)
+`materials` in the spec maps a Rhino layer path to a preset: `{"MASSA": "concrete-exposed"}`. A layer that is not mapped renders as `clay`. Read the layer names from the model (Blender: object names start with the layer path) before you write the map.
+Each preset has `base_color` (sRGB hex), `roughness` and `metallic` 0..1, and optional `transmission` and `ior` for glass and water.
+Textures: `assets.textures` maps a preset to a Poly Haven CC0 texture id (`polyhaven.py` downloads and checks it).
+
+## 3. Trees and extras
+- `data/trees.json`: tree types for `scene.trees` (height, trunk radius, lean, crown_fraction, branches, leaf_size_m, bark preset).
+- `data/extras.json`: the words a spec may list in `extras`. Nothing that is not in the model is added unless its word is in `extras`.
+
+## 4. Add or change a preset
+1. Copy the closest entry and give it a new lower-case name with hyphens (`concrete-board-formed`).
+2. Change only the values. Use measured values where you have them (a photo, a sample, a manufacturer sheet) and say so in the run notes; else mark the value as a guess.
+3. Run `py -3 -B -m pytest -q tests/test_render_spec.py`. It checks the ranges of every preset.
+4. Render a preview of the same view and compare with `node scripts/usage.mjs report --since 7 --skill 3body-render`.
+5. A preset that an owner correction changed gets one LESSONS.md row (README.md, learning loop).
+Keys that start with `_` are notes and are not read.

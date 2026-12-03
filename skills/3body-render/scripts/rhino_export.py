@@ -4,10 +4,8 @@ Run inside Rhino (rhino-gh practice: your own slot, never the owner's window, ne
     import rhino_export; rhino_export.export(doc, r"C:/.../model.3dm", r"C:/.../model.glb")
 Block instances are exploded so each piece keeps its own layer. Curves, points and clipping planes are left out.
 Blender reads the layer path back from the object name (text before '|')."""
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import Rhino  # noqa: E402
 
 from backend_rhino import _import, _live_objects  # noqa: E402
