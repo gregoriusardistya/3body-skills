@@ -141,7 +141,8 @@ def test_framing_schema():
     assert set(presets) == {"presentation", "design-check"}
     for p in presets.values():
         assert set(p) == {"eye_height_m", "lens_mm", "lens_fallback_mm", "margin", "aerial_deg", "sun_elev_deg",
-                          "sun_to_facade_deg", "context_style", "context_muted", "preview", "fill"}
+                          "sun_to_facade_deg", "context_style", "context_muted", "preview", "fill",
+                          "fallback", "luma_band"}
         assert 0.3 <= p["eye_height_m"] <= 50 and p["lens_fallback_mm"] < p["lens_mm"]
         assert 0 < p["margin"][0] < p["margin"][1] < 1 and 0 < p["fill"][0] < p["fill"][1] < 1
         assert 0 < p["aerial_deg"] < 90 and p["context_style"] in ("muted", "keep", "hidden")
@@ -163,3 +164,14 @@ def test_spec_purpose_and_project(tmp_path, monkeypatch):
     assert rs.check({**s, "purpose": "design-check", "project": {"context": ["N::*"]}}) == []
     assert rs.check({**s, "purpose": "poster"})
     assert rs.check({**s, "project": {"north": 3}})
+
+
+def test_sha256_reads_a_file_once_while_it_is_unchanged(tmp_path, monkeypatch):
+    f = tmp_path / "m.glb"
+    f.write_bytes(b"one")
+    first = pj.sha256(f)
+    monkeypatch.setattr(pj.hashlib, "sha256", lambda: (_ for _ in ()).throw(AssertionError("read again")))
+    assert pj.sha256(f) == first  # same size and mtime: no second read
+    monkeypatch.undo()
+    f.write_bytes(b"two!")
+    assert pj.sha256(f) != first

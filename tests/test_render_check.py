@@ -64,3 +64,15 @@ def test_histogram_check_matches_the_image_check(tmp_path):
     png = _save(tmp_path, (110, 120, 100))
     hist = Image.open(png).convert("L").histogram()
     assert rcheck.check_hist(hist, {"vertical_drift_px": 0.1}) == rcheck.check(png)
+
+
+@pytest.mark.parametrize("fill,ok", [(0.45, True), (0.12, False), (0.9, False)])
+def test_subject_fill_must_lie_in_the_band(tmp_path, fill, ok):
+    png = _save(tmp_path, (110, 120, 100))
+    r = rcheck.check(png, trace={"vertical_drift_px": 0.0, "fill": fill, "fill_band": [0.25, 0.70]})
+    assert r["ok"] is ok and r["fill"] == fill
+    assert ok or any("fill" in f for f in r["faults"])
+
+
+def test_no_fill_in_the_trace_is_not_a_fault(tmp_path):
+    assert rcheck.check(_save(tmp_path, (110, 120, 100)))["ok"]

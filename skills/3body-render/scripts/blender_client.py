@@ -64,8 +64,9 @@ def launch(wait_s=60):
 def render_code(spec_path):
     return (f"import sys; sys.path.insert(0, {str(HERE)!r})\n"
             "import importlib, render_core, render_spec, project, framing, look, vegetation, asset_library\n"
-            "import blender_engine, backend_blender\n"
-            "for m in (render_core, render_spec, project, framing, look, vegetation, asset_library, blender_engine,\n"
+            "import blender_engine, backend_blender, render_check\n"
+            "for m in (render_core, render_spec, project, framing, look, vegetation, asset_library, render_check,\n"
+            "          blender_engine,\n"
             "          backend_blender): importlib.reload(m)\n"
             f"result = backend_blender.run({str(spec_path)!r})\n")
 

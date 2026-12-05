@@ -90,6 +90,57 @@ def test_always_blocked_keeps_the_best_turn_and_warns(ctx, data):
     assert "blocked_view" in hero["warnings"]
 
 
+def test_fallback_raised_eye_wins_when_every_turn_is_blocked(ctx, data):
+    fb = data["framing"]["presentation"]["fallback"]
+    hero = fm.shots(ctx, "presentation", {"views": ["hero"]}, data, lambda e, t: 0.9 if e[2] < 3 else 0.0)[0]
+    assert len(hero["turns"]) == 9 and hero["hero_fallback"] == "raised_eye"
+    assert hero["eye_height_m"] == fb["raise_eye_m"][0] and hero["eye"][2] == pytest.approx(fb["raise_eye_m"][0])
+    assert hero["fallback"] == [{"step": "raised_eye", "eye_height_m": fb["raise_eye_m"][0], "blocked": 0.0}]
+    assert hero["blocked"] == 0.0 and "blocked_view" not in hero["warnings"] and hero["vertical_correction"]
+
+
+def test_fallback_steps_closer_when_every_height_is_blocked(ctx, data):
+    fr = data["framing"]["presentation"]
+    first = []
+
+    def clear(e, t):  # the 9 turns and every raised eye are blocked
+        first.append(math.dist(e[:2], t[:2]))
+        return 0.9 if len(first) <= 9 + len(fr["fallback"]["raise_eye_m"]) else 0.0
+
+    hero = fm.shots(ctx, "presentation", {"views": ["hero"]}, data, clear)[0]
+    steps = [s["step"] for s in hero["fallback"]]
+    assert steps == ["raised_eye"] * len(fr["fallback"]["raise_eye_m"]) + ["closer"]
+    assert hero["hero_fallback"] == "closer" and hero["lens_mm"] == fr["lens_fallback_mm"]
+    assert hero["eye_height_m"] == fr["eye_height_m"] and math.dist(hero["eye"][:2], [75, 35]) < first[0]
+    d24 = fm._fit("hero", SITE, hero["fallback"][-1]["azimuth_deg"], fr["lens_fallback_mm"], fr, 0.0,
+                  1 - sum(fr["margin"]))
+    assert hero["fallback"][-1]["distance_m"] >= d24 - 0.01  # never closer than the 24 mm fit
+
+
+def test_fallback_gives_the_aerial_when_everything_is_blocked(ctx, data):
+    fr = data["framing"]["presentation"]
+    hero = fm.shots(ctx, "presentation", {"views": ["hero"]}, data, lambda e, t: 0.9)[0]
+    n = len(fr["fallback"]["raise_eye_m"]) + fr["fallback"]["closer_steps"] + 1
+    assert hero["name"] == "hero" and hero["hero_fallback"] == "aerial" and len(hero["fallback"]) == n
+    assert not hero["vertical_correction"] and "eye_height_m" not in hero
+    assert {"hero_is_aerial", "blocked_view"} <= set(hero["warnings"])
+    assert "eye_height_m" not in fm.spec_view(hero)["camera"]
+
+
+def test_clear_hero_has_no_fallback(ctx, data):
+    hero = fm.shots(ctx, "presentation", {"views": ["hero"]}, data, lambda e, t: 0.0)[0]
+    assert hero["hero_fallback"] is None and hero["fallback"] == [] and hero["blocked"] == 0.0
+
+
+def test_fallback_data_is_ordered(data):
+    for name, fr in data["framing"].items():
+        if name.startswith("_"):
+            continue
+        h = fr["fallback"]["raise_eye_m"]
+        assert h == sorted(h) and h[0] > fr["eye_height_m"], name
+        assert fr["fallback"]["closer_steps"] >= 1, name
+
+
 def test_presentation_sun_is_low_and_45_degrees_to_the_main_facade(ctx, data):
     light = fm.shots(ctx, "presentation", {}, data)[0]["light"]
     assert light["kind"] == "sun" and 15 <= light["elevation_deg"] <= 25
@@ -133,3 +184,10 @@ def test_spec_view_passes_check(ctx, data, tmp_path):
     spec = {"version": 1, "engine": "blender", "model": str(tmp_path / "site.glb"), "mood": "clear-noon",
             "output": {"dir": str(tmp_path), "width": 480, "height": 320}, "views": views}
     assert rs.check(spec) == [], json.dumps(views)
+
+
+def test_closer_is_skipped_when_the_hero_is_at_the_24mm_fit(ctx, data):
+    small = dict(ctx, context_box=[-40, -40, -1, 190, 110, 5])  # 24 mm eye held at the site edge
+    hero = fm.shots(small, "presentation", {"views": ["hero"]}, data, lambda e, t: 0.9)[0]
+    closer = [s for s in hero["fallback"] if s["step"] == "closer"]
+    assert len(closer) == 1 and "skipped" in closer[0]

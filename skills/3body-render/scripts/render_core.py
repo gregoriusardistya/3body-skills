@@ -91,10 +91,12 @@ def vertical_error_px(points):
     return abs(x1 - x0)
 
 
-def trace(spec, engine_version, extra=None):
-    """What was rendered and with what, so the image can be made again."""
+def trace(spec, engine_version, extra=None, sha=None):
+    """What was rendered and with what, so the image can be made again. sha: the model hash the backend has
+    already (a 300 MB model takes about 6 s to hash); None hashes the model here."""
     model = Path(spec["model"])
-    sha = hashlib.sha256(model.read_bytes()).hexdigest() if model.is_file() else None
+    if sha is None and model.is_file():
+        sha = hashlib.sha256(model.read_bytes()).hexdigest()
     return {"spec": spec, "model_sha256": sha, "engine_version": engine_version, "python": platform.python_version(),
             "time": datetime.now(timezone.utc).isoformat(timespec="seconds"), **(extra or {})}
 

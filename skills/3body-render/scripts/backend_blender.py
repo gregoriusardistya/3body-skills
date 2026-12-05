@@ -10,7 +10,6 @@ import time
 from pathlib import Path
 
 import metrics  # noqa: E402
-import render_check  # noqa: E402
 import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
 import asset_library as al  # noqa: E402
@@ -45,10 +44,10 @@ def _new_scene():
     return scene
 
 
-def _import(scene, model):
+def _import(scene, model, sha):
     """Link the model collection. A glTF import takes about 60 s, so the collection stays in the file for reuse
     while the model bytes (sha256) are the same. Return (mesh objects, reused)."""
-    key = be.import_key(model, pj.sha256(model))
+    key = be.import_key(model, sha)
     if be.reuse([c.name for c in bpy.data.collections], key):
         col = bpy.data.collections[key]
         scene.collection.children.link(col)
@@ -320,17 +319,6 @@ def _drift(scene, cam, frame):
     return round(abs(a.x - b.x) * scene.render.resolution_x, 3)
 
 
-def _check(png, trace):
-    """render_check on the finished file. Blender has no Pillow, so the grey histogram comes from numpy."""
-    import numpy as np
-    img = bpy.data.images.load(str(png), check_existing=False)
-    img.colorspace_settings.name = "Non-Color"  # read the stored 8-bit values, as Pillow does
-    px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)
-    bpy.data.images.remove(img)
-    grey = (px[:, 0] * 0.299 + px[:, 1] * 0.587 + px[:, 2] * 0.114).clip(0, 1)
-    return render_check.check_hist(np.bincount((grey * 255 + 0.5).astype(int), minlength=256).tolist(), trace)
-
-
 def _device(scene):
     """Render on the GPU: first back end of rc.COMPUTE_ORDER with a device. Returns trace fields."""
     prefs = bpy.context.preferences.addons["cycles"].preferences
@@ -369,8 +357,11 @@ def run(spec_path):
     if spec["engine"] != "blender":
         raise ValueError("backend_blender renders engine 'blender' only")
     spec["output"]["size"] = (spec["output"]["width"], spec["output"]["height"])
-    scene = _new_scene()
-    objs, reused = _import(scene, spec["model"])
+    clk, scene = be.Clock(), _new_scene()
+    sha = pj.sha256(spec["model"])  # once per round; project.sha256 keeps it while the file is unchanged
+    clk.lap("hash")
+    objs, reused = _import(scene, spec["model"], sha)
+    clk.lap("import_or_reuse")
     be.remember(objs)  # a reused import gets its own materials back
     _probe(spec["model"], objs)
     ctx = pj.resolve(spec["model"], spec)
@@ -392,8 +383,10 @@ def run(spec_path):
     _assign(objs, plan, cache, textures)
     style = be.style_context(objs, ctx["roles"], data, spec.get("purpose", "presentation"), _layer,
                              lambda pbr: _material("context-muted", pbr, cache, {}))
+    clk.lap("setup")
     blocked = be.reframe(spec, ctx, data, be.bvh_clear(objs, ctx["roles"], ctx["subject_box"], _layer),
                          lambda x, y: _z(ground, x, y))
+    clk.lap("bvh")
     keep = _keep_out(objs, (sc.get("trees") or {}).get("keep_clear", []))
     instanced = {"trees": set(used.get("trees", {})), "people": "people" in used} if used else None
     meshes, made = vg.build(sc, data, keep, lambda x, y: _z(ground, x, y), rc.GENERATED, instanced) if sc else ([], {})
@@ -405,7 +398,7 @@ def run(spec_path):
     _fog(scene, mood, tuple(spec['views'][0]['camera']['target']))
     _sun(scene, mood)
     _settings(scene, spec, mood)
-    device = _device(scene)
+    device, trim, band = _device(scene), {}, data["framing"][spec.get("purpose", "presentation")]["luma_band"]
     out = Path(spec["output"]["dir"])
     out.mkdir(parents=True, exist_ok=True)
     queue = list(spec["views"])
@@ -427,8 +420,9 @@ def run(spec_path):
                                                         "scene": made, "image": str(png), **device, **library,
                                                         "vertical_drift_px": _drift(scene, cam, frame),
                                                         "reused_import": reused, "context_style": style,
-                                                        **blocked.get(view["name"], {})})
-
+                                                        **blocked.get(view["name"], {}), "exposure_ev": scene.view_settings.exposure,
+                                                        **{k: view[k] for k in ("exposure_trim",) if k in view}}, sha)
+        clk.lap("setup")
         t0 = time.time()
 
         def unhook():
@@ -453,7 +447,13 @@ def run(spec_path):
             bpy.app.timers.register(finish, first_interval=0.5)
 
         def finish():
-            check = _check(png, trace)
+            clk.lap(None)  # the render time is render_seconds, not setup
+            if spec["quality"] != "final" and be.exposure_trim(scene, png, view, trim, band):
+                view["exposure_trim"]["first_render_s"] = trace["render_seconds"]
+                queue.insert(0, view)  # the trace is written after the trimmed render only
+                return start() and None
+            check = be.check_png(png, trace)
+            trace["timing"] = {**clk.t, "render": trace["render_seconds"], "check": round(clk.now() - clk.last, 2)}
             trace.update(check_ok=check["ok"], check_faults=check["faults"], **{k: check[k] for k in ("mean_luminance", "black_clip", "white_clip")})
             metrics.log_render(trace, trace["render_seconds"], check)
             png.with_name(png.stem + ".trace.json").write_text(json.dumps(trace, indent=1, default=str), encoding="utf-8")

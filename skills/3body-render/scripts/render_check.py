@@ -1,8 +1,9 @@
-"""Check a finished render: exposure, clipped pixels and vertical drift from the trace.
+"""Check a finished render: exposure, clipped pixels, vertical drift and subject fill from the trace.
 
 Usage:
     py -3 render_check.py view.png     (reads view.trace.json beside the image, adds check_ok and the scores to it; exit 1 on a bad frame)
-The limits are below. A frame that is too dark, too bright, mostly clipped, or not vertical is a fault."""
+The limits are below. A frame that is too dark, too bright, mostly clipped, or not vertical is a fault.
+A trace with "fill" and "fill_band" (framing.json fill, written by the engine) also fails when fill is outside the band."""
 import json
 import sys
 from pathlib import Path
@@ -14,7 +15,7 @@ DRIFT_MAX_PX = 0.5                # largest vertical drift in the trace
 
 
 def check(png, trace=None):
-    """Return {"ok", "faults", "mean_luminance", "black_clip", "white_clip", "vertical_drift_px"}."""
+    """Return {"ok", "faults", "mean_luminance", "black_clip", "white_clip", "vertical_drift_px", "fill"}."""
     png = Path(png)
     if not png.is_file():
         return {"ok": False, "faults": [f"image missing: {png}"]}
@@ -41,8 +42,11 @@ def check_hist(hist, trace):
         faults.append(f"clipped: black {black:.0%}, white {white:.0%} (limit {CLIP_MAX:.0%})")
     if drift is None or drift > DRIFT_MAX_PX:
         faults.append(f"vertical drift {drift} px (limit {DRIFT_MAX_PX})")
+    fill, band = trace.get("fill"), trace.get("fill_band")
+    if fill is not None and band and not band[0] <= fill <= band[1]:
+        faults.append(f"subject fill {fill} outside {band}")
     return {"ok": not faults, "faults": faults, "mean_luminance": round(mean, 3), "black_clip": round(black, 4),
-            "white_clip": round(white, 4), "vertical_drift_px": drift}
+            "white_clip": round(white, 4), "vertical_drift_px": drift, "fill": fill}
 
 
 def main(argv=None):

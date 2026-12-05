@@ -24,6 +24,7 @@ The same spec gives the same image on any engine. Design knowledge (moods, mater
 - GPU always (OptiX, then CUDA, HIP, oneAPI). The trace records `device`, `compute_type`, `gpu_names`; a CPU fallback is a fault.
 - Add extras (trees, people, cars, context) only when the spec lists them. The checker enforces it.
 - Context layers take `context_style` (data/framing.json: muted, keep, hidden); subject layers never change.
+- A hero blocked after the turns takes the `fallback` ladder (raised eye, closer, aerial; trace `hero_fallback`); a preview with median luminance outside `luma_band` renders once more with trimmed exposure (trace `exposure_trim`); the trace `timing` gives seconds per step.
 - Blender runs with its interface open so the owner sees the render; never use `-b`. Launch with `blender_launch` or `blender_client.py launch` (path: `BODY3_BLENDER_EXE`).
 - A preview writes `round<N>.png` (`output.round`), a final `final-<tag>.png` (`output.tag`). A final is never written over.
 - Assets: the user's library first (`scripts/asset_library.py`, read only; root and ids from the spec, env `BODY3_ASSETS` or `<LOCALAPPDATA>/3body/assets.json`; references/asset-library.md), Poly Haven only for gaps. No machine path or asset id in the plugin. The trace lists `asset_roles`, `assets_used` (id, licence) and `asset_fallback`.

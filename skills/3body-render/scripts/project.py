@@ -21,12 +21,20 @@ TRIM_MIN = 20  # fewer objects: no trim
 BIG = 4.0  # one layer footprint > BIG x the rest -> context suggestion
 
 
+_SHA = globals().get("_SHA", {})  # (path, size, mtime_ns) -> digest; kept through importlib.reload
+# (blender_client.render_code reloads this module every round), so a reused round does not read the model again
+
+
 def sha256(path, block=1 << 20):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(block), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    st = Path(path).stat()
+    key = (str(Path(path).resolve()), st.st_size, st.st_mtime_ns)
+    if key not in _SHA:
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(block), b""):
+                h.update(chunk)
+        _SHA[key] = h.hexdigest()
+    return _SHA[key]
 
 
 def probe_path(model):

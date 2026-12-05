@@ -29,8 +29,8 @@ def test_clear_counts_hits_before_the_sample_point():
         return None
     assert be.make_clear(BOX, none)(EYE, TGT) == 0.0
 
-    def wall(o, d, dist):  # a wall 5 m in front of the eye blocks every ray
-        return 5.0
+    def wall(o, d, dist):  # a wall 5 m in front of the eye blocks every view ray (not the rays down)
+        return 5.0 if d[2] > -0.99 else None
     assert be.make_clear(BOX, wall)(EYE, TGT) == 1.0
 
     def far(o, d, dist):  # a hit at the sample point itself (the subject face) does not block
@@ -45,7 +45,7 @@ def test_clear_share_is_the_blocked_fraction():
         calls.append(d)
         return 3.0 if d[0] < -1e-9 else None  # only rays that lean to -x hit
     share = be.make_clear(BOX, left_half)(EYE, TGT)
-    assert len(calls) == 9 and share == pytest.approx(3 / 9, abs=1e-4)
+    assert len([d for d in calls if d[2] > -0.99]) == 9 and share == pytest.approx(3 / 9, abs=1e-4)
 
 
 def test_context_plan_never_touches_subject_layers():
@@ -57,14 +57,14 @@ def test_context_plan_never_touches_subject_layers():
         be.context_plan(roles, "loud")
 
 
-def test_muted_material_is_lighter_and_less_saturated():
+def test_muted_material_is_mid_grey_and_less_saturated():
     data = rs.load_data()
     cm = data["framing"]["presentation"]["context_muted"]
     src = data["materials"][cm["material"]]
-    out = be.muted_pbr(src, cm["saturation"])
+    out = be.muted_pbr(src, cm["saturation"], cm["value"])
     h0, s0, v0 = colorsys.rgb_to_hsv(*be.hex_rgb(src["base_color"]))
     h1, s1, v1 = colorsys.rgb_to_hsv(*be.hex_rgb(out["base_color"]))
-    assert s1 <= s0 * cm["saturation"] + 1e-3 and v1 >= 0.7
+    assert s1 <= s0 * cm["saturation"] + 1e-3 and v1 == pytest.approx(cm["value"], abs=0.01)
     assert out["roughness"] == src["roughness"] and out is not src
 
 
@@ -111,7 +111,8 @@ def full_trace(device="GPU"):
             "compute_type": "OPTIX" if device == "GPU" else "NONE", "gpu_names": ["RTX"], "samples": 32,
             "render_seconds": 4.2, "check_ok": True, "mean_luminance": 120.0, "black_clip": 0.0,
             "white_clip": 0.01, "vertical_drift_px": 0.0, "reused_import": True, "context_style": "muted",
-            "blocked": 0.11, "check_faults": [], "frame": {"eye": [1, 2, 3]}, "light": {"sun": {}}}
+            "blocked": 0.11, "check_faults": [], "frame": {"eye": [1, 2, 3]}, "light": {"sun": {}},
+            "timing": {"hash": 0.0, "import_or_reuse": 0.2, "bvh": 1.1, "setup": 2.0, "render": 4.2, "check": 0.3}}
 
 
 LOOK = {"luma_median": 0.45, "contrast": 0.6, "saturation": 0.2, "kelvin": 5600, "subject_fill": 0.4,
@@ -120,7 +121,8 @@ LOOK = {"luma_median": 0.45, "contrast": 0.6, "saturation": 0.2, "kelvin": 5600,
 
 def test_short_trace_schema_and_size():
     s = be.short_trace([full_trace()], [LOOK], wall_s=12.34)
-    assert set(s) == {"ok", "wall_seconds", "reused_import", "context_style", "views", "warnings"}
+    assert set(s) == {"ok", "wall_seconds", "reused_import", "context_style", "timing", "views", "warnings"}
+    assert set(s["timing"]) == set(be.TIMING_KEYS)
     v = s["views"][0]
     assert set(v) >= {"view", "image", "device", "compute_type", "samples", "seconds", "check_ok", "faults", "blocked", "look"}
     assert v["device"] == "GPU" and s["ok"] and s["reused_import"] is True and s["warnings"] == []
@@ -134,3 +136,69 @@ def test_short_trace_flags_cpu_timeout_and_missing_look():
     assert not s["ok"] and {"cpu_render", "timed_out", "blocked_view"} <= set(s["warnings"])
     assert s["views"][0]["faults"] == ["too bright"]
     assert s["views"][0]["look"] is None
+
+
+def test_context_muted_value_is_mid_grey():
+    data = rs.load_data()
+    for name, fr in data["framing"].items():
+        if name.startswith("_"):
+            continue
+        assert 0.4 <= fr["context_muted"]["value"] <= 0.6, name
+        lo, hi = fr["luma_band"]
+        assert 0.12 < lo < hi < 0.75, name  # inside the render_check mean luminance limits
+
+
+@pytest.mark.parametrize("median,sign", [(0.82, -1), (0.1, 1), (0.45, 0)])
+def test_trim_moves_the_median_toward_the_band(median, sign):
+    ev = be.trim_ev(median, [0.3, 0.6])
+    assert (ev > 0) - (ev < 0) == sign and abs(ev) <= be.TRIM_CAP_EV
+
+
+def test_clock_adds_laps_per_key():
+    t = iter([0.0, 1.0, 3.0, 3.5, 9.0, 9.2])
+    c = be.Clock(now=lambda: next(t))
+    c.lap("hash"), c.lap("setup"), c.lap("hash"), c.lap(None), c.lap("hash")
+    assert c.t == {"hash": 1.7, "setup": 2.0}  # the 5.5 s without a key is not counted
+
+
+def test_reframe_aerial_fallback_drops_the_eye_height():
+    data = rs.load_data()
+    box = [0, 0, 0, 150, 70, 12]
+    ctx = {"subject_box": box, "context_box": [-165, -205, -10, 315, 275, 30], "north_deg": 0.0,
+           "location": {"lat": -6.9}}
+    spec = {"purpose": "presentation", "views": [{"name": "hero", "vertical_correction": True, "camera": {
+        "source": "explicit", "eye": [75, -60, 1.6], "target": [75, 35, 6], "lens_mm": 35, "eye_height_m": 1.6}}]}
+    out = be.reframe(spec, ctx, data, lambda e, t: 0.9, lambda x, y: 0.0)["hero"]
+    cam = spec["views"][0]["camera"]
+    assert out["hero_fallback"] == "aerial" and "eye_height_m" not in cam
+    assert spec["views"][0]["vertical_correction"] is False
+    assert out["fill_band"] == data["framing"]["presentation"]["fill"] and out["fill"] > 0
+
+
+def test_reframe_lifts_a_raised_eye_from_the_ground():
+    data = rs.load_data()
+    box = [0, 0, 0, 150, 70, 12]
+    ctx = {"subject_box": box, "context_box": [-165, -205, -10, 315, 275, 30], "north_deg": 0.0,
+           "location": {"lat": -6.9}}
+    seen = []
+
+    def clear(e, t):
+        seen.append(e[2])
+        return 0.9 if e[2] < 10 + 3 else 0.0  # the ground is at 10 m: 1.6 m eyes are blocked, 4 m clears
+
+    spec = {"purpose": "presentation", "views": [{"name": "hero", "vertical_correction": True, "camera": {
+        "source": "explicit", "eye": [75, -60, 1.6], "target": [75, 35, 6], "lens_mm": 35, "eye_height_m": 1.6}}]}
+    out = be.reframe(spec, ctx, data, clear, lambda x, y: 10.0)["hero"]
+    assert out["hero_fallback"] == "raised_eye" and spec["views"][0]["camera"]["eye_height_m"] == 4
+    assert seen[0] == pytest.approx(11.6) and out["blocked"] == 0.0
+
+
+def test_clear_drops_samples_buried_under_context():
+    pts = be.sample_points(BOX, EYE, TGT)
+    buried = {tuple(round(v, 6) for v in p) for p in pts[:5]}  # terrain lies over 5 of the 9 points
+
+    def cast(o, d, dist):
+        end = tuple(round(o[i] + d[i] * dist, 6) for i in range(3))
+        return 1.0 if end in buried else None
+    assert be.make_clear(BOX, cast)(EYE, TGT) == 0.0  # S3b live: 5/9 blocked at every eye before this rule
+    assert be.make_clear(BOX, lambda o, d, dist: 1.0)(EYE, TGT) == 1.0  # every point buried: nothing to see

@@ -144,3 +144,10 @@ def test_spec_refuses_a_preview_with_a_final_name(tmp_path, quality, out, fault)
             "output": {"dir": str(tmp_path), "width": 800, "height": 800, **out},
             "views": [{"name": "v", "camera": {"source": "explicit", "eye": [0, -20, 2], "target": [0, 0, 2], "lens": "natural-35"}}]}
     assert any(fault in f for f in rs.check(spec))
+
+
+def test_trace_uses_the_given_hash_without_reading_the_model(tmp_path, monkeypatch):
+    m = tmp_path / "m.glb"
+    m.write_bytes(b"x")
+    monkeypatch.setattr(Path, "read_bytes", lambda self: (_ for _ in ()).throw(AssertionError("model read")))
+    assert rc.trace({"model": str(m)}, "5.3", sha="ab" * 32)["model_sha256"] == "ab" * 32
