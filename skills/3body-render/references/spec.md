@@ -7,8 +7,8 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
 {
   "version": 1,
   "engine": "blender",
-  "model": "C:/project/_render-3body/site.glb",
-  "output": {"dir": "C:/project/_render-3body/blender-preview", "width": 1400, "height": 1000, "format": "png"},
+  "model": "<project>/_render-3body/site.glb",
+  "output": {"dir": "<project>/_render-3body/blender-preview", "width": 1400, "height": 1000, "format": "png", "round": 1, "samples": 128},
   "views": [
     {"name": "approach-south",
      "camera": {"source": "explicit", "eye": [-55, -38.5, 0], "target": [27, 3, 12], "lens": "natural-35", "eye_height_m": 1.7},
@@ -28,7 +28,8 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
     "path": {"points": [[-57.7, -39.9], [26.5, -2]], "width_m": 1.1},
     "ground_smooth": {"area": [-66, -42, 32, -3], "cell_m": 1.0, "radius_m": 2.5}
   },
-  "assets": {"hdri": "misty_pines", "res": "2k", "textures": {"forest-floor": "forest_leaves_02"}}
+  "assets": {"hdri": "misty_pines", "res": "2k", "textures": {"forest-floor": "forest_leaves_02"},
+             "library": {"root": "<assets>/3D", "ids": {"tree_pale_trunk": "<asset id>"}}}
 }
 ```
 
@@ -39,7 +40,9 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
 | `engine` | `blender` (reads .3dm .glb .gltf .fbx .obj .blend) or `rhino` (reads .3dm). |
 | `model` | Path to an existing model file. Make a .glb from Rhino with `rhino_export.py`. |
 | `output` | Object. Required. |
-| `output.dir` | Folder for `<view>.png` and `<view>.trace.json`. Use a new folder for each round; a render writes over a file with the same view name. |
+| `output.dir` | Folder for the PNG and its `.trace.json`. A preview writes `round<N>.png` (`preview-<view>.png` without `round`); a final writes `final-<tag>.png` (`final-<view>.png` without `tag`). With more views, `-<view>` follows. A final is never written over: the render stops. |
+| `output.round` | Integer ≥ 0, previews only: the round number in the file name. |
+| `output.samples` | Integer 1..4096. Default: 64 for `preview`, 600 for `final`. |
 | `output.width` | Integer 256..16000 px. |
 | `output.height` | Integer 256..16000 px. |
 | `output.format` | `png` (default), `exr` or `jpg`. |
@@ -71,3 +74,6 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
 | `assets.hdri` | HDRI sky id. |
 | `assets.res` | `1k`, `2k` (default) or `4k`. |
 | `assets.textures` | {material preset: texture id}. |
+| `assets.library` | The user's own asset library first (`asset_library.py`, read only, catalogue format in references/asset-library.md); Poly Haven fills only the gaps. Roles and queries: `data/assets.json`. A role without an asset keeps the procedural asset; the trace lists it in `asset_fallback`, and the used ids and licences in `assets_used`. |
+| `assets.library.root` | Library folder that holds `_katalog/catalog.jsonl`. Without it: env `BODY3_ASSETS`, then `<LOCALAPPDATA>/3body/assets.json` `root`; with none, every role keeps its procedural asset. |
+| `assets.library.ids` | {role: asset id}; roles are the keys of `roles` in `data/assets.json`. Wins over the user config ids and the query. |

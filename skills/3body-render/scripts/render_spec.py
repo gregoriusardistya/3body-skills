@@ -26,7 +26,7 @@ def load_data(root=DATA):
     read = lambda n: {k: v for k, v in json.loads((root / f"{n}.json").read_text(encoding="utf-8")).items()
                       if not k.startswith("_")}
     return {"moods": read("moods"), "materials": read("materials"), "lenses": read("lenses"),
-            "extras": read("extras")["allowed"], "trees": read("trees")}
+            "extras": read("extras")["allowed"], "trees": read("trees"), "assets": read("assets")}
 
 
 SCENE_EXTRA = {"trees": "trees", "ground_cover": "vegetation", "people": "people", "path": "path",
@@ -72,7 +72,7 @@ def _scene(spec, data):
     return bad
 
 
-ASSET_KEYS = {"hdri", "res", "textures"}
+ASSET_KEYS = {"hdri", "res", "textures", "library"}
 
 
 def check_assets(assets, data):
@@ -83,6 +83,15 @@ def check_assets(assets, data):
             if not (isinstance(i, str) and re.fullmatch(r"[a-z0-9_]+", i))]
     bad += [f"assets.textures key {m!r} is not in materials.json" for m in (assets.get("textures") or {})
             if m not in data["materials"]]
+    lib = assets.get("library")
+    if lib is not None:  # the user's own library (asset_library.py): {root?, ids? {role: asset id}}
+        if not isinstance(lib, dict) or set(lib) - {"root", "ids"}:
+            bad.append("assets.library takes only root and ids")
+        elif not isinstance(lib.get("root", ""), str) or not isinstance(lib.get("ids", {}), dict):
+            bad.append("assets.library.root must be a string and ids an object")
+        else:
+            bad += [f"assets.library.ids key {k!r} is not a role in data/assets.json" for k in lib.get("ids", {})
+                    if k not in data["assets"]["roles"]]
     if assets.get("res", "2k") not in ("1k", "2k", "4k"):
         bad.append("assets.res must be 1k, 2k or 4k")
     return bad
@@ -148,6 +157,13 @@ def check(spec, data=None):
     for k in ("width", "height"):
         if not isinstance(out.get(k), int) or not PIXELS[0] <= out[k] <= PIXELS[1]:
             bad.append(f"output.{k} must be an integer {PIXELS[0]}..{PIXELS[1]}")
+    q = spec.get("quality", "preview")
+    if "round" in out and (q == "final" or not isinstance(out["round"], int) or out["round"] < 0):
+        bad.append("output.round (integer >= 0) names a preview round; a final uses output.tag")
+    if "tag" in out and (q != "final" or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", str(out["tag"]))):
+        bad.append("output.tag (a-z, 0-9, -) names a final render; a preview uses output.round")
+    if "samples" in out and not (isinstance(out["samples"], int) and 1 <= out["samples"] <= 4096):
+        bad.append("output.samples must be an integer 1..4096")
     if out.get("format", "png") not in FORMATS:
         bad.append(f"output.format must be one of {FORMATS}")
     views = spec["views"] if isinstance(spec["views"], list) else []

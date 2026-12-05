@@ -1,8 +1,8 @@
 """Rhino 8 Cycles backend (R2): render every view of a render_spec.json inside Rhino, no LLM needed.
 
 Inside Rhino (Script Editor, RunPythonScript, rhinocode, or the Rhino MCP run_python):
-    import backend_rhino; backend_rhino.run(r"C:/.../spec.json", doc)          # doc = __rhino_doc__ or sc.doc
-Command line: set RENDER_SPEC=C:/.../spec.json, then Rhino.exe /nosplash /runscript="_-RunPythonScript backend_rhino.py"
+    import backend_rhino; backend_rhino.run(r"<project>/spec.json", doc)          # doc = __rhino_doc__ or sc.doc
+Command line: set RENDER_SPEC=<project>/spec.json, then Rhino.exe /nosplash /runscript="_-RunPythonScript backend_rhino.py"
 The model is imported into the document in metres (no unit scaling) unless the document already holds it
 (import_model=False). Clipping planes are hidden for the render; nothing is saved over the source file.
 Writes <output.dir>/<view>.png and <view>.trace.json (spec, model hash, Rhino version, vertical drift in px)."""
@@ -219,10 +219,14 @@ def _materials(doc, plan):
         made[key] = Rhino.Render.RenderMaterial.FromMaterial(m, doc)  # CreateBasicMaterial drops the PBR colour
         doc.RenderMaterials.Add(made[key])
     by_id = {id(v): k for k, v in plan.items()}
+    mapped = set()
     for layer in doc.Layers:
-        layer.RenderMaterial = made[by_id[id(rc.material_for_layer(plan, layer.FullPath))]]
+        pbr = rc.material_for_layer(plan, layer.FullPath)
+        if pbr is not None:  # no mapping: the layer and its objects keep their own Rhino materials
+            layer.RenderMaterial = made[by_id[id(pbr)]]
+            mapped.add(layer.Index)
     for o in doc.Objects:
-        if o.Attributes.MaterialSource != Rhino.DocObjects.ObjectMaterialSource.MaterialFromLayer:
+        if o.Attributes.LayerIndex in mapped and o.Attributes.MaterialSource != Rhino.DocObjects.ObjectMaterialSource.MaterialFromLayer:
             o.Attributes.MaterialSource = Rhino.DocObjects.ObjectMaterialSource.MaterialFromLayer
             o.CommitChanges()
 

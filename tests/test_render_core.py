@@ -73,7 +73,8 @@ def test_material_plan_maps_layers_and_studio_forces_clay():
     studio = rc.material_plan({**spec, "mood": "white-studio"}, data)
     assert set(studio) == {"*"} and studio["*"] == data["materials"]["clay"]
     assert {k for k in rc.material_plan({"mood": "clear-noon", "materials": {}}, data)
-            if not k.startswith(rc.GENERATED)} == {"*"}
+            if not k.startswith(rc.GENERATED)} == set()
+    assert rc.material_for_layer(rc.material_plan({"mood": "clear-noon", "materials": {}}, data), "Any|1") is None  # keeps imported material
 
 
 def test_hex_to_rgb():
@@ -110,3 +111,36 @@ def test_compute_type_prefers_optix_then_cuda():
     assert rc.pick_compute_type(["CUDA", "HIP"]) == "CUDA"
     assert rc.pick_compute_type(["METAL", "ONEAPI"]) == "ONEAPI"
     assert rc.pick_compute_type(["NONE"]) is None and rc.pick_compute_type([]) is None
+
+
+def _out_spec(tmp_path, quality, **out):
+    return {"quality": quality, "output": {"dir": str(tmp_path), **out}, "views": [{"name": "v"}]}
+
+
+def test_preview_goes_to_round_n_and_final_to_final_tag(tmp_path):
+    assert rc.output_path(_out_spec(tmp_path, "preview", round=10), "v") == tmp_path / "round10.png"
+    assert rc.output_path(_out_spec(tmp_path, "final", tag="r10"), "v") == tmp_path / "final-r10.png"
+    assert rc.output_path(_out_spec(tmp_path, "preview"), "v") == tmp_path / "preview-v.png"
+    assert rc.output_path(_out_spec(tmp_path, "final"), "v") == tmp_path / "final-v.png"
+    two = _out_spec(tmp_path, "preview", round=3)
+    two["views"].append({"name": "w"})
+    assert rc.output_path(two, "w") == tmp_path / "round3-w.png"
+
+
+def test_a_render_never_writes_over_a_final(tmp_path):
+    (tmp_path / "final-r10.png").write_bytes(b"x")
+    with pytest.raises(FileExistsError):
+        rc.output_path(_out_spec(tmp_path, "final", tag="r10"), "v")
+    (tmp_path / "round10.png").write_bytes(b"x")  # a preview may replace a preview of the same round
+    assert rc.output_path(_out_spec(tmp_path, "preview", round=10), "v").name == "round10.png"
+
+
+@pytest.mark.parametrize("quality,out,fault", [("preview", {"tag": "r1"}, "output.tag"), ("final", {"round": 2}, "output.round"),
+                                               ("preview", {"round": -1}, "output.round"), ("final", {"tag": "R 1/x"}, "output.tag")])
+def test_spec_refuses_a_preview_with_a_final_name(tmp_path, quality, out, fault):
+    m = tmp_path / "m.glb"
+    m.write_bytes(b"x")
+    spec = {"engine": "blender", "model": str(m), "mood": "overcast", "quality": quality,
+            "output": {"dir": str(tmp_path), "width": 800, "height": 800, **out},
+            "views": [{"name": "v", "camera": {"source": "explicit", "eye": [0, -20, 2], "target": [0, 0, 2], "lens": "natural-35"}}]}
+    assert any(fault in f for f in rs.check(spec))

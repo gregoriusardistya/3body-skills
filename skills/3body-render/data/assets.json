@@ -1,0 +1,22 @@
+{
+ "_doc": "Render roles as generic queries on the user's own asset library (scripts/asset_library.py, catalogue format: references/asset-library.md). No paths and no asset ids here: the root and the chosen ids come from the spec (assets.library), env BODY3_ASSETS or the user config <LOCALAPPDATA>/3body/assets.json. A role: category (prefix), name_any (best first), tags_any, tint (0..1, replaces the preset tint on a photo texture). bind: which role serves a tree species, a material preset, the people extra and the mood's sky. A role with no match keeps the procedural asset.",
+ "roles": {
+  "tree_pale_trunk": {"category": "vegetation/trees", "name_any": ["birch", "aspen", "poplar", "beech", "alder", "willow"], "tags_any": ["birch", "deciduous", "tree"]},
+  "tree_conifer": {"category": "vegetation/trees", "name_any": ["pine", "fir", "spruce"], "tags_any": ["conifer", "pine"]},
+  "ground_forest": {"category": "materials/", "name_any": ["forest leaves", "forest ground", "forest floor"], "tags_any": ["forest floor", "leaves", "moss"], "tint": 0.9},
+  "ground_grass": {"category": "materials/", "name_any": ["grass", "lawn"], "tags_any": ["grass"]},
+  "path_dirt": {"category": "materials/", "name_any": ["brown mud leaves", "dirt", "mud", "soil"], "tags_any": ["dirt", "mud"], "tint": 0.2},
+  "person_standing": {"category": "people/", "name_any": ["casual man", "man", "woman", "standing"], "tags_any": ["standing", "human"]},
+  "hdri_forest_sun": {"category": "hdri/", "name_any": ["forest", "puresky"], "tags_any": ["forest"]},
+  "hdri_forest_mist": {"category": "hdri/overcast", "name_any": ["forest", "cloud"], "tags_any": ["overcast"]},
+  "hdri_overcast": {"category": "hdri/overcast", "name_any": ["cloud", "overcast"], "tags_any": ["overcast"]},
+  "hdri_clear_noon": {"category": "hdri/clear_day", "name_any": ["park", "puresky"]},
+  "hdri_golden_hour": {"category": "hdri/golden_hour", "name_any": ["forest", "field"]}
+ },
+ "bind": {
+  "trees": {"birch": "tree_pale_trunk", "eucalyptus": "tree_pale_trunk", "pine": "tree_conifer"},
+  "materials": {"forest-floor": "ground_forest", "grass": "ground_grass", "path-soil": "path_dirt"},
+  "people": "person_standing",
+  "hdri": "hdri_{mood}"
+ }
+}

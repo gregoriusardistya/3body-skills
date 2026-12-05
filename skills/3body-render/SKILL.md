@@ -23,7 +23,8 @@ The same spec gives the same image on any engine. Design knowledge (moods, mater
 - GPU always (OptiX, then CUDA, HIP, oneAPI). The trace records `device`, `compute_type`, `gpu_names`; a CPU fallback is a fault.
 - Add extras (trees, people, cars, context) only when the spec lists them. The checker enforces it.
 - Blender runs with its interface open so the owner sees the render; never use `-b`. Launch with `blender_launch` or `blender_client.py launch` (path: `BODY3_BLENDER_EXE`).
-- A render writes over the PNG of the same view. Give each round its own `output.dir`.
+- A preview writes `round<N>.png` (`output.round`), a final `final-<tag>.png` (`output.tag`). A final is never written over.
+- Assets: the user's library first (`scripts/asset_library.py`, read only; root and ids from the spec, env `BODY3_ASSETS` or `<LOCALAPPDATA>/3body/assets.json`; references/asset-library.md), Poly Haven only for gaps. No machine path or asset id in the plugin. The trace lists `asset_roles`, `assets_used` (id, licence) and `asset_fallback`.
 - Never close the owner's Blender or Rhino; close only a Blender you launched.
 - Label claims measured, inferred or guess; take seconds, device and scores from the trace.
 

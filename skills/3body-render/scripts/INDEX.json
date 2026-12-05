@@ -3,6 +3,7 @@
   {"name": "render_check.py", "kind": "cli", "purpose": "Check a finished render: mean luminance, clipped share and vertical drift; adds the scores to the trace", "example": "py -3 render_check.py out/view.png"},
   {"name": "blender_client.py", "kind": "cli", "purpose": "Launch Blender with its interface and the token bridge, run code in it, or render a spec", "example": "py -3 blender_client.py render spec.json"},
   {"name": "blender_mcp.py", "kind": "cli", "purpose": "MCP server 3body-blender (stdio): launch, run, scene, screenshot, render", "example": "uv run --no-project --with \"mcp<2\" python blender_mcp.py"},
+  {"name": "asset_library.py", "kind": "cli", "purpose": "Find assets in the user's own library catalogue (read only) and pick one per render role", "example": "py -3 asset_library.py resolve spec.json"},
   {"name": "polyhaven.py", "kind": "cli", "purpose": "Download and cache Poly Haven CC0 HDRIs and textures with an MD5 check", "example": "py -3 polyhaven.py hdri misty_pines"},
   {"name": "blender_bridge.py", "kind": "library", "purpose": "Local 127.0.0.1 token bridge that runs inside the open Blender", "example": "blender.exe --python blender_bridge.py"},
   {"name": "backend_blender.py", "kind": "library", "purpose": "Blender Cycles backend: render each view of a spec in the open Blender on the GPU", "example": "import backend_blender; backend_blender.run(spec_path)"},

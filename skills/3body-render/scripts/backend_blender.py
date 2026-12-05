@@ -13,6 +13,7 @@ import metrics  # noqa: E402
 import render_check  # noqa: E402
 import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
+import asset_library as al  # noqa: E402
 import polyhaven as ph  # noqa: E402
 import vegetation as vg  # noqa: E402
 
@@ -22,7 +23,7 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 SCENE = "3body-render"
-SAMPLES = {"preview": 64, "final": 600}
+SAMPLES = {"preview": 64, "final": 600}  # spec output.samples overrides
 
 
 def _layer(obj):
@@ -97,14 +98,15 @@ def _textured(m, maps, tile_m, tint_hex, tint_fac):
 
     def tex(key, colour):
         t = n.new("ShaderNodeTexImage")
-        t.image = bpy.data.images.load(str(maps[key]), check_existing=True)
+        img = maps[key]  # a library image (already in the file) or a Poly Haven file path
+        t.image = img if isinstance(img, bpy.types.Image) else bpy.data.images.load(str(img), check_existing=True)
         t.image.colorspace_settings.name = "sRGB" if colour else "Non-Color"
         t.projection, t.projection_blend = "BOX", 0.25
         links.new(mp.outputs["Vector"], t.inputs["Vector"])
         return t.outputs["Color"]
     tint = n.new("ShaderNodeMix")  # multiply the photo by the preset colour: keeps moss green, not bare brown
     tint.data_type, tint.blend_type = "RGBA", "MULTIPLY"
-    tint.inputs["Factor"].default_value = tint_fac
+    tint.inputs["Factor"].default_value = maps.get("tint", tint_fac)  # a library role may set its own tint
     tint.inputs["B"].default_value = (*rc.hex_rgb(tint_hex), 1)
     links.new(tex("diff", True), tint.inputs["A"])
     links.new(tint.outputs["Result"], bsdf.inputs["Base Color"])
@@ -134,6 +136,8 @@ def _assign(objs, plan, cache, textures):
     names = {id(v): k for k, v in plan.items()}
     for o in objs:
         pbr = rc.material_for_layer(plan, _layer(o))
+        if pbr is None:  # keep the imported material
+            continue
         o.data.materials.clear()
         o.data.materials.append(_material(names[id(pbr)], pbr, cache, textures))
 
@@ -147,6 +151,84 @@ def _add_meshes(scene, meshes, plan, cache, textures):
         o = bpy.data.objects.new(f"{layer}|x", me)
         col.objects.link(o)
         _assign([o], plan, cache, textures)
+
+
+ASSETS = rc.GENERATED + " assets"  # starts with GENERATED, so _new_scene removes it with the other extras
+
+
+def _lib_images(entry):
+    """Append only the images of a library material .blend (packed maps come along in memory; the file is
+    not written). Return {diff, rough, nor: Image}. Images appended before are reused by their asset id."""
+    have = {i.get("asset_role"): i for i in bpy.data.images if i.get("asset_id") == entry["id"]}
+    if {"diff", "rough", "nor"} <= set(have):
+        return have
+    with bpy.data.libraries.load(entry["blend_path"], link=False) as (src, dst):
+        dst.images = list(al.image_roles(src.images).values())
+    roles = al.image_roles([i.name for i in dst.images])
+    out = {}
+    for img in dst.images:
+        role = next(r for r, n in roles.items() if n == img.name)
+        img["asset_id"], img["asset_role"] = entry["id"], role
+        out[role] = img
+    return out
+
+
+def _lib_collection(entry):
+    """Link (not append) the asset collection of a library .blend; reuse a link made before. Return
+    (collection, native height m, base z below the instance origin)."""
+    path = str(Path(entry["blend_path"]).resolve())
+    lib = next((lb for lb in bpy.data.libraries if str(Path(bpy.path.abspath(lb.filepath)).resolve()) == path), None)
+    col = next((c for c in bpy.data.collections if lib and c.library == lib), None)
+    if col is None:
+        with bpy.data.libraries.load(entry["blend_path"], link=True) as (src, dst):
+            names = list(src.collections)
+            pick = next((n for n in names if n == entry["name"]), None) or next(
+                (n for n in names if n not in ("Set", "Lighting", "Collection")), names[0])
+            dst.collections = [pick]
+        col = dst.collections[0]
+    zs = [(o.matrix_world @ Vector(c)).z for o in col.all_objects if o.type == "MESH" for c in o.bound_box]
+    lo, hi = (min(zs), max(zs)) if zs else (0.0, 1.0)
+    return col, hi - lo, lo - col.instance_offset.z
+
+
+def _place(scene, inst, used, data, target):
+    """Collection instances of library trees and people on the scatter points. Return {id: count}."""
+    import random
+    col_out = bpy.data.collections.new(ASSETS)
+    scene.collection.children.link(col_out)
+    cache, count = {}, {}
+    for it in inst:
+        entry = used["people"] if it["kind"] == "person" else used["trees"][it["species"]]
+        if entry["id"] not in cache:
+            cache[entry["id"]] = _lib_collection(entry)
+        col, native, base = cache[entry["id"]]
+        rng = random.Random(it["seed"])
+        if it["kind"] == "tree":
+            s = rng.uniform(*data["trees"][it["species"]]["height_m"]) / max(native, 0.1)
+            turn, sink = rng.uniform(0, 2 * math.pi), 0.15
+        else:  # a realistic figure keeps its own size and looks toward the target (its front is -Y)
+            s, sink = 1.0, 0.0
+            turn = math.atan2(target[0] - it["at"][0], -(target[1] - it["at"][1]))
+        e = bpy.data.objects.new(f"{ASSETS}::{entry['id']}", None)
+        e.instance_type, e.instance_collection = "COLLECTION", col
+        x, y, z = it["at"]
+        e.location, e.rotation_euler, e.scale = (x, y, z - base * s - sink), (0, 0, turn), (s, s, s)
+        col_out.objects.link(e)
+        count[entry["id"]] = count.get(entry["id"], 0) + 1
+    return count
+
+
+def _library(spec, sc):
+    """Roles of this spec on the user's library (root: spec, env, user config). No root: all fall back.
+    Returns (used, fallback, {source, root} for the trace)."""
+    st = al.settings((spec.get("assets") or {}).get("library"))
+    extras = spec.get("extras", [])
+    species = (sc.get("trees") or {}).get("species", []) if "trees" in extras else []
+    presets = list(spec["materials"].values()) + [p for k, p in (("path", "path-soil"), ("ground_smooth", "forest-floor"))
+                                                  if k in sc]
+    used, fallback = al.resolve(al.roles(), al.load(st["root"]), species=species, materials=presets, mood=spec["mood"],
+                                people=bool(sc.get("people")) and "people" in extras, ids=st["ids"])
+    return used, fallback, {"source": st["source"], "root": str(st["root"]) if st["root"] else None}
 
 
 def _world(scene, mood, hdri=None):
@@ -256,7 +338,8 @@ def _settings(scene, spec, mood):
     r = scene.render
     r.engine, r.resolution_x, r.resolution_y, r.resolution_percentage = "CYCLES", *spec["output"]["size"], 100
     r.image_settings.file_format = "PNG"
-    scene.cycles.samples, scene.cycles.use_denoising = SAMPLES[spec["quality"]], True
+    scene.cycles.samples = spec["output"].get("samples") or SAMPLES[spec["quality"]]
+    scene.cycles.use_denoising = True
     scene.view_settings.view_transform, scene.view_settings.exposure = "AgX", mood.get("exposure_ev", 0.0)
 
 
@@ -278,15 +361,24 @@ def run(spec_path):
     plan, cache, mood = rc.material_plan(spec, data), {}, rc.lights(spec, data)
     assets = spec.get("assets") or {}
     res = assets.get("res", "2k")
-    hdri = ph.ensure("hdri", assets["hdri"], res)["hdri"] if assets.get("hdri") else None
-    fetched = {k: ph.ensure("texture", v, res) for k, v in (assets.get("textures") or {}).items()}
+    used, fallback, lib = _library(spec, sc)
+    # the user's library first; Poly Haven only for the gaps
+    fetched = {k: {**_lib_images(e), **({"tint": e["tint"]} if "tint" in e else {})}
+               for k, e in used.get("materials", {}).items()}
+    fetched.update({k: ph.ensure("texture", v, res) for k, v in (assets.get("textures") or {}).items() if k not in fetched})
+    hdri = used["hdri"]["file_path"] if used.get("hdri") else (
+        ph.ensure("hdri", assets["hdri"], res)["hdri"] if assets.get("hdri") else None)
     # the plan is keyed by layer; the spec names textures by material preset, so match on the preset's dict
     textures = {layer: fetched[p] for layer, pbr in plan.items() for p, m in data["materials"].items()
                 if m is pbr and p in fetched}
     _assign(objs, plan, cache, textures)
     keep = _keep_out(objs, (sc.get("trees") or {}).get("keep_clear", []))
-    meshes, made = vg.build(sc, data, keep, lambda x, y: _z(ground, x, y), rc.GENERATED) if sc else ([], {})
+    instanced = {"trees": set(used.get("trees", {})), "people": "people" in used} if used else None
+    meshes, made = vg.build(sc, data, keep, lambda x, y: _z(ground, x, y), rc.GENERATED, instanced) if sc else ([], {})
     _add_meshes(scene, meshes, plan, cache, textures)
+    placed = _place(scene, made.pop("instances", []), used, data, spec["views"][0]["camera"]["target"]) if used else {}
+    library = {"asset_library": lib, "asset_roles": al.role_ids(used), "assets_used": al.licences(used),
+               "asset_instances": placed, "asset_fallback": fallback}
     _world(scene, mood, hdri)
     _fog(scene, mood, tuple(spec['views'][0]['camera']['target']))
     _sun(scene, mood)
@@ -307,16 +399,27 @@ def run(spec_path):
             cam_spec["eye"] = [cam_spec["eye"][0], cam_spec["eye"][1], z + cam_spec["eye_height_m"]]
         frame = rc.camera_frame(cam_spec, aspect, view.get("vertical_correction", True))
         cam = _camera(scene, view, frame, aspect, mood)
-        png = out / f"{view['name']}.png"
+        png = rc.output_path(spec, view["name"])  # a preview never writes over a final (LESSONS #259)
         scene.render.filepath = str(png)
         trace = rc.trace(spec, bpy.app.version_string, {"view": view["name"], "frame": frame, "light": mood,
-                                                        "scene": made, "image": str(png), **device,
+                                                        "scene": made, "image": str(png), **device, **library,
                                                         "vertical_drift_px": _drift(scene, cam, frame)})
 
         t0 = time.time()
 
+        def unhook():
+            for hs in (bpy.app.handlers.render_complete, bpy.app.handlers.render_cancel):
+                for h in [h for h in hs if h in (done, cancelled)]:
+                    hs.remove(h)
+
+        def cancelled(*_):  # a stopped render must not end silently: write the trace with cancelled true
+            unhook()
+            trace.update(cancelled=True, render_seconds=round(time.time() - t0, 1), image_exists=png.is_file())
+            bpy.app.timers.register(lambda: png.with_name(png.stem + ".trace.json").write_text(
+                json.dumps(trace, indent=1, default=str), encoding="utf-8") and None, first_interval=0.5)
+
         def done(*_):
-            bpy.app.handlers.render_complete.remove(done)
+            unhook()
             r = scene.render
             trace.update(render_seconds=round(time.time() - t0, 1), samples=scene.cycles.samples,
                          width=r.resolution_x, height=r.resolution_y)
@@ -329,11 +432,15 @@ def run(spec_path):
             check = _check(png, trace)
             trace.update(check_ok=check["ok"], **{k: check[k] for k in ("mean_luminance", "black_clip", "white_clip")})
             metrics.log_render(trace, trace["render_seconds"], check)
-            (out / f"{view['name']}.trace.json").write_text(json.dumps(trace, indent=1, default=str), encoding="utf-8")
+            png.with_name(png.stem + ".trace.json").write_text(json.dumps(trace, indent=1, default=str), encoding="utf-8")
             if queue:
                 start()
 
+        for hs in (bpy.app.handlers.render_complete, bpy.app.handlers.render_cancel):  # hooks of a stopped run
+            for h in [h for h in hs if getattr(h, "__module__", "") == __name__]:
+                hs.remove(h)
         bpy.app.handlers.render_complete.append(done)
+        bpy.app.handlers.render_cancel.append(cancelled)
         if device["device"] == "GPU" and scene.cycles.device != "GPU":
             raise RuntimeError(f"GPU was selected but scene.cycles.device is {scene.cycles.device!r}")
         with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):

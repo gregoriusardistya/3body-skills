@@ -185,3 +185,20 @@ def test_ground_cover_stays_off_the_path(spec):
     meshes, _ = vg.build(spec["scene"], DATA, [], lambda x, y: 0.0)
     tuft = next(m for m in meshes if m[0].endswith("ground_cover"))
     assert all(abs(v[0]) > 0.9 for v in tuft[1][::3] if -30 < v[1] < 10)
+
+
+def test_instanced_species_and_people_give_points_not_meshes(spec):
+    spec["scene"]["trees"]["species"] = ["pine", "eucalyptus"]
+    meshes, made = vg.build(spec["scene"], DATA, [], lambda x, y: 5.0, instanced={"trees": {"pine"}, "people": True})
+    trees = [i for i in made["instances"] if i["kind"] == "tree"]
+    assert trees and {i["species"] for i in trees} == {"pine"}
+    assert made["trees"] == len(trees) + sum(1 for m in meshes if m[0] == "3BODY RENDER::leaf")
+    assert all(i["at"][2] == pytest.approx(5.0) for i in made["instances"])
+    assert [i for i in made["instances"] if i["kind"] == "person"] == [{"kind": "person", "at": [2, -5, 5.0], "seed": 0}]
+    assert "3BODY RENDER::people" not in {m[0] for m in meshes}
+    assert len({i["seed"] for i in trees}) == len(trees)  # each tree gets its own turn and size
+
+
+def test_no_instanced_keeps_the_old_counts(spec):
+    _, made = vg.build(spec["scene"], DATA, [], lambda x, y: None)
+    assert "instances" not in made

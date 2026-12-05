@@ -60,7 +60,8 @@ def material_plan(spec, data):
     if forced:
         return {"*": data["materials"][forced]}
     plan = {layer: data["materials"][name] for layer, name in (spec.get("materials") or {}).items()}
-    plan["*"] = data["materials"]["clay"]
+    if plan:  # no spec materials: unmapped layers keep the model's own imported material
+        plan["*"] = data["materials"]["clay"]
     plan.update({f"{GENERATED}::{part}": data["materials"][name] for part, name in GENERATED_MATERIALS.items()})
     plan.update({f"{GENERATED}::bark::{t['bark']}": data["materials"][t["bark"]]  # bark preset per tree type
                  for t in data.get("trees", {}).values() if t.get("bark")})
@@ -76,7 +77,7 @@ def material_for_layer(plan, full_path):
     """The plan entry with the longest layer-path prefix of full_path (whole path segments), else '*'."""
     best = max((k for k in plan if k != "*" and (full_path == k or full_path.startswith(k + "::"))),
                key=len, default="*")
-    return plan[best]
+    return plan.get(best)
 
 
 def hex_rgb(h):
@@ -96,6 +97,21 @@ def trace(spec, engine_version, extra=None):
     sha = hashlib.sha256(model.read_bytes()).hexdigest() if model.is_file() else None
     return {"spec": spec, "model_sha256": sha, "engine_version": engine_version, "python": platform.python_version(),
             "time": datetime.now(timezone.utc).isoformat(timespec="seconds"), **(extra or {})}
+
+
+def output_path(spec, view_name):
+    """PNG path of one view. A preview goes to round<N>.png (or preview-<view>.png), a final to final-<tag>.png
+    (or final-<view>.png); with more than one view the view name follows. An existing final is never replaced."""
+    out, views = spec["output"], spec.get("views") or [{}]
+    final = spec.get("quality", "preview") == "final"
+    label = out.get("tag") if final else (f"{out['round']}" if out.get("round") is not None else None)
+    stem = (f"final-{label}" if final else f"round{label}") if label else f"{'final' if final else 'preview'}-{view_name}"
+    if label and len(views) > 1:
+        stem += f"-{view_name}"
+    png = Path(out["dir"]) / f"{stem}.png"
+    if stem.startswith("final-") and png.exists():
+        raise FileExistsError(f"{png} is a final render; give output.tag a new value")
+    return png
 
 
 COMPUTE_ORDER = ("OPTIX", "CUDA", "HIP", "ONEAPI", "METAL")  # Cycles GPU back ends, best first

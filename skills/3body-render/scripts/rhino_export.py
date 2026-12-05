@@ -1,7 +1,7 @@
 """Export a Rhino model to glTF for the Blender backend, with each object named by its Rhino layer path (R2b).
 
 Run inside Rhino (rhino-gh practice: your own slot, never the owner's window, never save over the source):
-    import rhino_export; rhino_export.export(doc, r"C:/.../model.3dm", r"C:/.../model.glb")
+    import rhino_export; rhino_export.export(doc, r"<project>/model.3dm", r"<project>/model.glb")
 Block instances are exploded so each piece keeps its own layer. Curves, points and clipping planes are left out.
 Blender reads the layer path back from the object name (text before '|')."""
 from pathlib import Path

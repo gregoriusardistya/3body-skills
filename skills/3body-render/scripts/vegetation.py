@@ -201,10 +201,15 @@ def ground_smooth(g, drop):
     return verts, faces, z
 
 
-def build(scene, data, keep_out, drop, generated="3BODY RENDER"):
+def build(scene, data, keep_out, drop, generated="3BODY RENDER", instanced=None):
     """All extras of a spec scene as [(layer, vertices, faces)], plus counts. drop(x, y) gives the ground z or None.
-    keep_out: boxes [x0, y0, x1, y1] that the backend measured around the keep_clear layers."""
+    keep_out: boxes [x0, y0, x1, y1] that the backend measured around the keep_clear layers.
+    instanced {"trees": {species}, "people": bool}: those get no mesh; made["instances"] lists their points
+    ({kind, species?, at [x, y, z], seed}) so the backend places library assets there."""
     meshes, made = [], {"trees": 0, "ground_cover": 0, "people": 0}
+    inst = instanced or {}
+    if inst:
+        made["instances"] = []
     if scene.get("ground_smooth"):
         vs, fs, skin = ground_smooth(scene["ground_smooth"], drop)
         meshes.append((f"{generated}::ground", vs, fs))
@@ -218,10 +223,14 @@ def build(scene, data, keep_out, drop, generated="3BODY RENDER"):
             z = drop(x, y)
             if z is None:
                 continue
-            species = data["trees"][t["species"][i % len(t["species"])]]
+            name = t["species"][i % len(t["species"])]
+            made["trees"] += 1
+            if name in inst.get("trees", ()):
+                made["instances"].append({"kind": "tree", "species": name, "at": [x, y, z], "seed": seed + i})
+                continue
+            species = data["trees"][name]
             for part, (vs, fs) in tree(species, (x, y, z - 0.3), seed + i).items():
                 meshes.append((_bark_layer(generated, species) if part == "bark" else f"{generated}::{part}", vs, fs))
-            made["trees"] += 1
     g = scene.get("ground_cover")
     if g:
         vs, fs = ground_cover(g["area"], g["per_m2"], g.get("seed", 0), tuple(g.get("height_m", (0.12, 0.45))))
@@ -241,9 +250,12 @@ def build(scene, data, keep_out, drop, generated="3BODY RENDER"):
     p = scene.get("path")
     if p:
         meshes.append((f"{generated}::path", *path_strip(p["points"], p["width_m"], drop)))
-    for x, y in scene.get("people", []):
+    for k, (x, y) in enumerate(scene.get("people", [])):
         z = drop(x, y)
-        if z is not None:
+        if z is not None and inst.get("people"):
+            made["instances"].append({"kind": "person", "at": [x, y, z], "seed": k})
+            made["people"] += 1
+        elif z is not None:
             meshes.append((f"{generated}::people", *person((x, y, z))))
             made["people"] += 1
     return meshes, made
