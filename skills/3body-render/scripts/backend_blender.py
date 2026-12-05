@@ -15,6 +15,7 @@ import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
 import asset_library as al  # noqa: E402
 import polyhaven as ph  # noqa: E402
+import project as pj  # noqa: E402
 import vegetation as vg  # noqa: E402
 
 import bpy  # noqa: E402
@@ -55,6 +56,18 @@ def _import(scene, model):
     bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection.children[col.name]
     bpy.ops.import_scene.gltf(filepath=model)
     return [o for o in col.all_objects if o.type == "MESH"]
+
+
+def _probe(model, objs):
+    """A model without a probe (a .glb not from rhino_export) gets one from the imported objects."""
+    if pj.probe_path(model).is_file():
+        return
+    boxes = []
+    for o in objs:
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        boxes.append((_layer(o), tuple(min(p[i] for p in pts) for i in range(3)) + tuple(max(p[i] for p in pts) for i in range(3))))
+    pj.write_probe(model, pj.build_probe(boxes, units="Meters", up="Z", north_deg=None, location=None,
+                                         source=str(model), sha=pj.sha256(model)))
 
 
 def _ground(objs, layers):
@@ -356,6 +369,7 @@ def run(spec_path):
     spec["output"]["size"] = (spec["output"]["width"], spec["output"]["height"])
     scene = _new_scene()
     objs = _import(scene, spec["model"])
+    _probe(spec["model"], objs)
     sc = spec.get("scene") or {}
     ground = _ground(objs, sc.get("ground_layers", []))
     plan, cache, mood = rc.material_plan(spec, data), {}, rc.lights(spec, data)

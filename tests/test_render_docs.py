@@ -9,7 +9,8 @@ sys.path.insert(0, str(SKILL / "scripts"))
 import render_spec as rs  # noqa: E402
 
 DOC = (SKILL / "references" / "spec.md").read_text(encoding="utf-8")
-TOP = {"version", "engine", "model", "output", "views", "mood", "sun", "materials", "extras", "quality", "scene", "assets"}
+TOP = {"version", "engine", "model", "output", "views", "mood", "sun", "materials", "extras", "quality", "scene", "assets",
+       "purpose", "project"}
 
 
 def example():
@@ -49,6 +50,7 @@ def test_table_names_every_key_the_code_reads():
     assert {f"assets.{k}" for k in rs.ASSET_KEYS} <= keys
     assert {f"output.{k}" for k in ("dir", "width", "height", "format")} <= keys
     assert {f"sun.{k}" for k in ("lat", "lon", "datetime", "tz")} <= keys
+    assert {f"project.{k}" for k in ("context", "ignore", "north_deg", "location")} <= keys
 
 
 def test_no_table_key_is_unknown_to_the_code():

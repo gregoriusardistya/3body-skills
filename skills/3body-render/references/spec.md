@@ -16,6 +16,9 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
     {"name": "plaza", "camera": {"source": "named_view", "name": "Eks 01"}}
   ],
   "mood": "forest-sun",
+  "purpose": "presentation",
+  "project": {"context": ["Neighborhood::*"], "ignore": ["Tmp*"], "north_deg": 0,
+              "location": {"lat": -6.9, "lon": 107.6, "elevation_m": 700}},
   "sun": {"lat": -6.9, "lon": 107.6, "datetime": "2026-12-02T16:30", "tz": 7},
   "materials": {"MASSA": "concrete-exposed", "KONTUR": "forest-floor"},
   "extras": ["trees", "vegetation", "people", "path", "ground-texture"],
@@ -55,6 +58,12 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
 | `views[].camera.eye_height_m` | 0.3..50 m above the ground layers. 1.6–1.7 m is a standing person. |
 | `views[].vertical_correction` | Shift-lens correction, default true: vertical edges stay vertical. |
 | `mood` | A name in `data/moods.json` (sky, sun, exposure, mist). |
+| `purpose` | `presentation` (default) or `design-check`: a preset in `data/framing.json` (shots, light, context style, preview size). Wins over the project profile. |
+| `project` | Optional. Overrides the project profile `_render-3body/project.json` (same keys) for this spec. `project.resolve` reads profile, probe and spec. |
+| `project.context` | Layer globs that are context: out of the subject box, styled by `context_style`. No context in the profile and the spec: all layers are subject, and one layer with a footprint > 4x the rest gives a suggestion and `framing_warning`. |
+| `project.ignore` | Layer globs that are left out of framing. |
+| `project.north_deg` | Degrees from model +Y to north, counter-clockwise. Default: the probe (Rhino EarthAnchorPoint). |
+| `project.location` | {lat, lon, elevation_m} of the site. Default: the probe; the owner confirms it in project.json. |
 | `sun` | Optional. Real sun position for the place and time. |
 | `sun.lat` | -90..90. |
 | `sun.lon` | -180..180. |

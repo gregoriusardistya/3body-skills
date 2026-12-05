@@ -4,7 +4,7 @@
     py -3 render_spec.py normalize spec.json [-o out.json]   defaults filled, lens names resolved to mm
 
 Keys: version, engine (rhino|blender), model, output {dir, width, height, format?}, views [{name, camera,
-vertical_correction?}], mood, sun? {lat, lon, datetime, tz}, materials {layer: preset}, extras [], quality?, scene?, assets? {hdri, res, textures {preset: id}}.
+vertical_correction?}], mood, purpose?, project?, sun? {lat, lon, datetime, tz}, materials {layer: preset}, extras [], quality?, scene?, assets? {hdri, res, textures {preset: id}}.
 camera.source: "named_view" (+ name, taken from the model) or "explicit" (+ eye, target, lens | lens_mm).
 Presets (moods, materials, lenses, extras) are data in ../data; this file holds no design knowledge."""
 import argparse
@@ -14,6 +14,9 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import asset_library as al  # noqa: E402
+import project as pj  # noqa: E402
+
 DATA = Path(__file__).resolve().parents[1] / "data"
 ENGINES = {"rhino": {".3dm"}, "blender": {".3dm", ".glb", ".gltf", ".fbx", ".obj", ".blend"}}
 FORMATS = ("png", "exr", "jpg")
@@ -22,11 +25,29 @@ PIXELS = (256, 16000)
 LENS_MM = (10, 200)
 
 
-def load_data(root=DATA):
-    read = lambda n: {k: v for k, v in json.loads((root / f"{n}.json").read_text(encoding="utf-8")).items()
-                      if not k.startswith("_")}
-    return {"moods": read("moods"), "materials": read("materials"), "lenses": read("lenses"),
-            "extras": read("extras")["allowed"], "trees": read("trees"), "assets": read("assets")}
+FILES = ("moods", "materials", "lenses", "extras", "trees", "assets", "framing")
+
+
+def _merge(base, over):
+    if not (isinstance(base, dict) and isinstance(over, dict)):
+        return over
+    return {**base, **{k: _merge(base.get(k), v) for k, v in over.items()}}
+
+
+def _read(path):
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def load_data(root=DATA, project=None):
+    """One loader: plugin data/<file>.json, then the user overlay <LOCALAPPDATA>/3body/<file>.json,
+    then the project profile data.<file> (project.json or spec project). Later layers win, dicts merge."""
+    user, proj = al.config_dir(), (project or {}).get("data", {})
+    out = {}
+    for n in FILES:
+        merged = _merge(_merge(_read(root / f"{n}.json"), _read(user / f"{n}.json")), proj.get(n, {}))
+        out[n] = {k: v for k, v in merged.items() if not k.startswith("_")}
+    out["extras"] = out["extras"]["allowed"]
+    return out
 
 
 SCENE_EXTRA = {"trees": "trees", "ground_cover": "vegetation", "people": "people", "path": "path",
@@ -176,6 +197,10 @@ def check(spec, data=None):
         bad += _camera(i, v.get("camera"), data)
     if spec["mood"] not in data["moods"]:
         bad.append(f"mood {spec['mood']!r} is not in moods.json ({', '.join(data['moods'])})")
+    if "purpose" in spec and spec["purpose"] not in data["framing"]:
+        bad.append(f"purpose {spec['purpose']!r} is not in framing.json ({', '.join(data['framing'])})")
+    if "project" in spec:
+        bad += pj.check_project(spec["project"])
     if "sun" in spec:
         bad += _sun(spec["sun"]) if isinstance(spec["sun"], dict) else ["sun must be an object"]
     for layer, mat in (spec.get("materials") or {}).items():

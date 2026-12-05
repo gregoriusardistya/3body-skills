@@ -9,6 +9,7 @@
   {"name": "backend_blender.py", "kind": "library", "purpose": "Blender Cycles backend: render each view of a spec in the open Blender on the GPU", "example": "import backend_blender; backend_blender.run(spec_path)"},
   {"name": "backend_rhino.py", "kind": "library", "purpose": "Rhino 8 Cycles backend: render each view of a spec inside Rhino", "example": "import backend_rhino; backend_rhino.run(spec_path, __rhino_doc__)"},
   {"name": "rhino_export.py", "kind": "library", "purpose": "Export a Rhino model to .glb with each object named by its layer path", "example": "import rhino_export; rhino_export.export(doc, src_3dm, out_glb)"},
+  {"name": "project.py", "kind": "library", "purpose": "Read the project profile and the model probe; return layer roles, subject and context boxes, warnings", "example": "import project; project.resolve(model_glb, spec)"},
   {"name": "render_core.py", "kind": "library", "purpose": "Engine-free maths: camera frame with shift lens, sun, layer-to-material plan", "example": "import render_core as rc; rc.camera_frame(cam, aspect)"},
   {"name": "vegetation.py", "kind": "library", "purpose": "Engine-free tree, ground cover, path and ground smoothing placement from scene", "example": "import vegetation; vegetation.build(scene, data, keep_out, drop)"},
   {"name": "metrics.py", "kind": "library", "purpose": "Write one render event per image to the usage log", "example": "import metrics; metrics.log_render(trace, seconds, check)"}
