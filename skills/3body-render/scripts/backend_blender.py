@@ -362,7 +362,7 @@ def run(spec_path):
     bad = rs.check(spec)
     if bad:
         raise ValueError("render_spec faults:\n" + "\n".join(bad))
-    data = rs.load_data()
+    data = rs.load_data(project=spec.get("project"))  # tune.py look fields live in project.data
     spec = rs.normalize(spec, data)
     if spec["engine"] != "blender":
         raise ValueError("backend_blender renders engine 'blender' only")

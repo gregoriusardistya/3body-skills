@@ -8,6 +8,7 @@ description: "Make architectural renders (render, visualisasi, perspektif) from 
 The same spec gives the same image on any engine. Design knowledge (moods, materials, lenses, trees, extras) is data in `data/`; scripts only apply it. Precedence: the owner > AGENTS.md > this file.
 
 ## Workflow
+0. Tune: `py -3 scripts/tune.py "<the user's words>" --model <glb> [--ref <image>] -o spec.json`. Show the summary, ask its questions (at most 3). How: references/prompting.md.
 1. Spec: write `spec.json` with the keys in references/spec.md. Camera: references/camera-composition.md. Presets: references/moods-materials.md.
 2. Check: `py -3 scripts/render_spec.py check spec.json`. Fix each FAULT; never render a failing spec.
 3. Model: Blender reads the .glb from `rhino_export.py` (object name = layer path). Rhino reads the .3dm in its own units.
@@ -16,7 +17,7 @@ The same spec gives the same image on any engine. Design knowledge (moods, mater
    - Without MCP: `py -3 scripts/blender_client.py launch`, then `... render spec.json`.
    - Rhino: `backend_rhino.run(spec, doc)` in your own Rhino slot.
 5. Wait in the same turn: poll `bpy.app.is_job_running('RENDER')` every 10 s (max 15 min), then confirm the PNG and its trace exist.
-6. Check: `py -3 scripts/render_check.py <view>.png`, then look at the image.
+6. Check: `py -3 scripts/render_check.py <view>.png`; with a reference, `py -3 scripts/look.py compare <view>.png <ref>` gives the next changes. Stop when no change is left or after 2 rounds without gain. Look at the final image only.
 7. Compare rounds: `node ../../scripts/usage.mjs report --since 7 --skill 3body-render`.
 
 ## Rules

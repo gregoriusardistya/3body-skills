@@ -278,7 +278,7 @@ def run(spec_path, doc, import_model=True):
     bad = rs.check(spec)
     if bad:
         raise ValueError("render_spec faults:\n" + "\n".join(bad))
-    data = rs.load_data()
+    data = rs.load_data(project=spec.get("project"))  # tune.py look fields live in project.data
     spec = rs.normalize(spec, data)
     if spec["engine"] != "rhino":
         raise ValueError("backend_rhino renders engine 'rhino' only")
