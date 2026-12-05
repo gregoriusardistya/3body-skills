@@ -131,3 +131,15 @@ def test_cli_prints_card(model, capsys):
     out = json.loads(capsys.readouterr().out)
     assert out["fields"]["quality"] == {"value": "final", "source": "user"}
     assert out["spec"]["quality"] == "final"
+
+
+def test_context_layers_from_the_call_frame_the_subject_only(model):
+    objs = [("Site::Massa", (0, 0, 0, 20, 12, 9)), ("Kontur", (-200, -200, -5, 220, 210, 30))]
+    src = model.parent.parent / "site.3dm"
+    pj.write_probe(model, pj.build_probe(objs, units="Meters", up="Z", north_deg=0.0, location=None,
+                                         source=str(src), sha=pj.sha256(src)))
+    card = tune.tune("eye level", model_path=model, context=["Kontur"])
+    assert card["questions"] == [] and rs.check(card["spec"]) == []
+    assert card["spec"]["project"]["context"] == ["Kontur"]  # the backend resolves the same roles
+    ctx = pj.resolve(model, card["spec"])
+    assert ctx["roles"]["Kontur"] == "context" and ctx["subject_box"][3] <= 20

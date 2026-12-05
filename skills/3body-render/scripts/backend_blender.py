@@ -14,6 +14,7 @@ import render_check  # noqa: E402
 import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
 import asset_library as al  # noqa: E402
+import blender_engine as be  # noqa: E402
 import polyhaven as ph  # noqa: E402
 import project as pj  # noqa: E402
 import vegetation as vg  # noqa: E402
@@ -45,17 +46,18 @@ def _new_scene():
 
 
 def _import(scene, model):
-    """Link the model collection. A glTF import takes about 60 s, so the collection stays in the file for reuse."""
-    key = f"MODEL::{Path(model).name}::{Path(model).stat().st_mtime_ns}"
-    col = bpy.data.collections.get(key)
-    if col:
+    """Link the model collection. A glTF import takes about 60 s, so the collection stays in the file for reuse
+    while the model bytes (sha256) are the same. Return (mesh objects, reused)."""
+    key = be.import_key(model, pj.sha256(model))
+    if be.reuse([c.name for c in bpy.data.collections], key):
+        col = bpy.data.collections[key]
         scene.collection.children.link(col)
-        return [o for o in col.all_objects if o.type == "MESH"]
+        return [o for o in col.all_objects if o.type == "MESH"], True
     col = bpy.data.collections.new(key)
     scene.collection.children.link(col)
     bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection.children[col.name]
     bpy.ops.import_scene.gltf(filepath=model)
-    return [o for o in col.all_objects if o.type == "MESH"]
+    return [o for o in col.all_objects if o.type == "MESH"], False
 
 
 def _probe(model, objs):
@@ -368,10 +370,12 @@ def run(spec_path):
         raise ValueError("backend_blender renders engine 'blender' only")
     spec["output"]["size"] = (spec["output"]["width"], spec["output"]["height"])
     scene = _new_scene()
-    objs = _import(scene, spec["model"])
+    objs, reused = _import(scene, spec["model"])
+    be.remember(objs)  # a reused import gets its own materials back
     _probe(spec["model"], objs)
+    ctx = pj.resolve(spec["model"], spec)
     sc = spec.get("scene") or {}
-    ground = _ground(objs, sc.get("ground_layers", []))
+    ground = _ground(objs, sc.get("ground_layers") or [n for n, r in ctx["roles"].items() if r == "context"])
     plan, cache, mood = rc.material_plan(spec, data), {}, rc.lights(spec, data)
     assets = spec.get("assets") or {}
     res = assets.get("res", "2k")
@@ -386,6 +390,10 @@ def run(spec_path):
     textures = {layer: fetched[p] for layer, pbr in plan.items() for p, m in data["materials"].items()
                 if m is pbr and p in fetched}
     _assign(objs, plan, cache, textures)
+    style = be.style_context(objs, ctx["roles"], data, spec.get("purpose", "presentation"), _layer,
+                             lambda pbr: _material("context-muted", pbr, cache, {}))
+    blocked = be.reframe(spec, ctx, data, be.bvh_clear(objs, ctx["roles"], ctx["subject_box"], _layer),
+                         lambda x, y: _z(ground, x, y))
     keep = _keep_out(objs, (sc.get("trees") or {}).get("keep_clear", []))
     instanced = {"trees": set(used.get("trees", {})), "people": "people" in used} if used else None
     meshes, made = vg.build(sc, data, keep, lambda x, y: _z(ground, x, y), rc.GENERATED, instanced) if sc else ([], {})
@@ -417,7 +425,9 @@ def run(spec_path):
         scene.render.filepath = str(png)
         trace = rc.trace(spec, bpy.app.version_string, {"view": view["name"], "frame": frame, "light": mood,
                                                         "scene": made, "image": str(png), **device, **library,
-                                                        "vertical_drift_px": _drift(scene, cam, frame)})
+                                                        "vertical_drift_px": _drift(scene, cam, frame),
+                                                        "reused_import": reused, "context_style": style,
+                                                        **blocked.get(view["name"], {})})
 
         t0 = time.time()
 
@@ -444,7 +454,7 @@ def run(spec_path):
 
         def finish():
             check = _check(png, trace)
-            trace.update(check_ok=check["ok"], **{k: check[k] for k in ("mean_luminance", "black_clip", "white_clip")})
+            trace.update(check_ok=check["ok"], check_faults=check["faults"], **{k: check[k] for k in ("mean_luminance", "black_clip", "white_clip")})
             metrics.log_render(trace, trace["render_seconds"], check)
             png.with_name(png.stem + ".trace.json").write_text(json.dumps(trace, indent=1, default=str), encoding="utf-8")
             if queue:
@@ -461,5 +471,6 @@ def run(spec_path):
             bpy.ops.render.render("INVOKE_DEFAULT", write_still=True)
         return trace
 
+    images = [str(rc.output_path(spec, v["name"])) for v in spec["views"]]  # before any view writes its file
     first = start()
-    return {"views": len(spec["views"]), "scene": made, "first": first["image"], "drift_px": first["vertical_drift_px"]}
+    return {"views": len(spec["views"]), "images": images, "reused_import": reused, "scene": made, "first": first["image"], "drift_px": first["vertical_drift_px"]}

@@ -11,6 +11,7 @@ if __name__ == "__main__" and sys.argv[1:2] in (["-h"], ["--help"]):
     sys.exit(0)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blender_client as bc  # noqa: E402
+import blender_engine as be  # noqa: E402
 from mcp.server.fastmcp import FastMCP  # noqa: E402
 
 mcp = FastMCP("3body-blender")
@@ -63,9 +64,14 @@ def blender_screenshot(path: str) -> str:
 
 
 @mcp.tool()
-def blender_render(spec_path: str) -> str:
-    """Render a checked render_spec.json with backend_blender. The render window shows the progress."""
-    return _call(bc.render_code(spec_path))
+def blender_render(spec_path: str, wait: bool = True) -> str:
+    """Render a checked render_spec.json with backend_blender; the render window shows the progress.
+    wait=true (default): wait here until every view is done (max 15 min) and return one short JSON trace:
+    device, samples, seconds, image paths, look numbers, blocked share, reused_import, warnings.
+    Do not poll after it. wait=false: return when the first view starts."""
+    if not wait:
+        return _call(bc.render_code(spec_path))
+    return json.dumps(be.render_wait(spec_path, bc.send, bc.render_code(spec_path)), ensure_ascii=False)
 
 
 if __name__ == "__main__":

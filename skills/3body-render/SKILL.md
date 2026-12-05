@@ -8,21 +8,22 @@ description: "Make architectural renders (render, visualisasi, perspektif) from 
 The same spec gives the same image on any engine. Design knowledge (moods, materials, lenses, trees, extras) is data in `data/`; scripts only apply it. Precedence: the owner > AGENTS.md > this file.
 
 ## Workflow
-0. Tune: `py -3 scripts/tune.py "<the user's words>" --model <glb> [--ref <image>] -o spec.json`. Show the summary, ask its questions (at most 3). How: references/prompting.md.
+0. Tune: `py -3 scripts/tune.py "<the user's words>" --model <glb> [--ref <image>] [--context <layer>] -o spec.json`. Show the summary, ask its questions (at most 3). How: references/prompting.md.
 1. Spec: write `spec.json` with the keys in references/spec.md. Camera: references/camera-composition.md. Presets: references/moods-materials.md.
 2. Check: `py -3 scripts/render_spec.py check spec.json`. Fix each FAULT; never render a failing spec.
 3. Model: Blender reads the .glb from `rhino_export.py` (object name = layer path). Rhino reads the .3dm in its own units.
 4. Engine, Blender first:
-   - Plugin MCP server: `blender_launch`, then `blender_render(spec_path)`; `blender_scene`, `blender_screenshot`, `blender_run` to inspect.
+   - Plugin MCP server: `blender_launch`, then ONE call `blender_render(spec_path)`: it waits and returns a short JSON trace (device, seconds, image, look numbers, warnings); do not poll. `blender_scene`, `blender_screenshot`, `blender_run` only to inspect a fault.
    - Without MCP: `py -3 scripts/blender_client.py launch`, then `... render spec.json`.
    - Rhino: `backend_rhino.run(spec, doc)` in your own Rhino slot.
-5. Wait in the same turn: poll `bpy.app.is_job_running('RENDER')` every 10 s (max 15 min), then confirm the PNG and its trace exist.
+5. Without MCP, wait in the same turn: poll `bpy.app.is_job_running('RENDER')` every 10 s (max 15 min), then confirm the PNG and its trace exist.
 6. Check: `py -3 scripts/render_check.py <view>.png`; with a reference, `py -3 scripts/look.py compare <view>.png <ref>` gives the next changes. Stop when no change is left or after 2 rounds without gain. Look at the final image only.
 7. Compare rounds: `node ../../scripts/usage.mjs report --since 7 --skill 3body-render`.
 
 ## Rules
 - GPU always (OptiX, then CUDA, HIP, oneAPI). The trace records `device`, `compute_type`, `gpu_names`; a CPU fallback is a fault.
 - Add extras (trees, people, cars, context) only when the spec lists them. The checker enforces it.
+- Context layers take `context_style` (data/framing.json: muted, keep, hidden); subject layers never change.
 - Blender runs with its interface open so the owner sees the render; never use `-b`. Launch with `blender_launch` or `blender_client.py launch` (path: `BODY3_BLENDER_EXE`).
 - A preview writes `round<N>.png` (`output.round`), a final `final-<tag>.png` (`output.tag`). A final is never written over.
 - Assets: the user's library first (`scripts/asset_library.py`, read only; root and ids from the spec, env `BODY3_ASSETS` or `<LOCALAPPDATA>/3body/assets.json`; references/asset-library.md), Poly Haven only for gaps. No machine path or asset id in the plugin. The trace lists `asset_roles`, `assets_used` (id, licence) and `asset_fallback`.

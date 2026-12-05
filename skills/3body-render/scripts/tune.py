@@ -111,7 +111,7 @@ def _spec(fields, model, ctx, data, notes):
             "project": {"data": rs._merge(ctx.get("data") or {}, {"moods": {mood: over}} if over else {})}}
 
 
-def tune(intent_text, model_path=None, reference=None, values=None):
+def tune(intent_text, model_path=None, reference=None, values=None, context=None):
     data = rs.load_data()
     for f, val in (values or {}).items():
         bad = check_value(f, val, data)
@@ -120,7 +120,8 @@ def tune(intent_text, model_path=None, reference=None, values=None):
     words, rank = _lexicon()
     said = _words(intent_text, words, rank)
     model = Path(model_path) if model_path else None
-    ctx = pj.resolve(model, {}) if model and model.is_file() else None
+    over = {"project": {"context": list(context)}} if context else {}  # context layers without project.json
+    ctx = pj.resolve(model, over) if model and model.is_file() else None
     ref = look.suggest(look.analyze(reference)) if reference else {}
     purpose = (values or {}).get("purpose") or said.get("purpose") or (ctx or {}).get("purpose") or "presentation"
     fields = {k: {"value": v, "source": "default"} for k, v in _defaults(purpose, data).items()}
@@ -144,6 +145,8 @@ def tune(intent_text, model_path=None, reference=None, values=None):
         questions.append(f"Is layer {ctx['suggestion']['context'][0]} context (out of the framing)? "
                          f"{ctx['suggestion']['reason']}")
     spec = _spec(fields, model, ctx, data, notes) if not questions else None
+    if spec and context:
+        spec["project"]["context"] = list(context)
     summary = " | ".join(f"{k} {f['value']} [{f['source']}]" for k, f in fields.items())
     return {"fields": fields, "questions": questions[:MAX_QUESTIONS], "notes": notes, "summary": summary, "spec": spec}
 
@@ -160,11 +163,12 @@ def main(argv=None):
     ap.add_argument("intent")
     ap.add_argument("--model")
     ap.add_argument("--ref")
+    ap.add_argument("--context", action="append", metavar="LAYER", help="context layer glob (repeat); no project.json needed")
     ap.add_argument("--set", action="append", default=[], metavar="FIELD=VALUE")
     ap.add_argument("-o", "--out", help="write the spec here when no question blocks")
     a = ap.parse_args(argv)
     values = {k: _value(v) for k, v in (s.split("=", 1) for s in a.set)}
-    card = tune(a.intent, a.model, a.ref, values)
+    card = tune(a.intent, a.model, a.ref, values, a.context)
     if a.out and card["spec"]:
         Path(a.out).write_text(json.dumps(card["spec"], indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(card, ensure_ascii=False))

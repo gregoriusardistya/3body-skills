@@ -141,7 +141,7 @@ def test_framing_schema():
     assert set(presets) == {"presentation", "design-check"}
     for p in presets.values():
         assert set(p) == {"eye_height_m", "lens_mm", "lens_fallback_mm", "margin", "aerial_deg", "sun_elev_deg",
-                          "sun_to_facade_deg", "context_style", "preview", "fill"}
+                          "sun_to_facade_deg", "context_style", "context_muted", "preview", "fill"}
         assert 0.3 <= p["eye_height_m"] <= 50 and p["lens_fallback_mm"] < p["lens_mm"]
         assert 0 < p["margin"][0] < p["margin"][1] < 1 and 0 < p["fill"][0] < p["fill"][1] < 1
         assert 0 < p["aerial_deg"] < 90 and p["context_style"] in ("muted", "keep", "hidden")
