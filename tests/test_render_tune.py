@@ -111,6 +111,9 @@ def test_card_with_model_gives_a_valid_spec(model):
     cam = card["spec"]["views"][0]["camera"]
     assert cam["source"] == "explicit" and cam["lens_mm"] == 35
     assert abs(cam["eye"][2] - 1.6) < 1e-6  # ground z 0 + eye height
+    shot = tune.fm.shots(pj.resolve(model), "presentation", {"views": ["hero"]}, rs.load_data())[0]
+    assert cam["eye"] == shot["eye"] and card["spec"]["views"][0]["vertical_correction"]  # framing.shots camera
+    assert over["sun"]["azimuth_deg"] == shot["light"]["azimuth_deg"]  # the light sets the engine sun
 
 
 def test_questions_at_most_three_and_only_for_blocking_fields(tmp_path):

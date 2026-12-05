@@ -10,11 +10,11 @@ carries its source: default | project | reference | user. Card: {fields {name: {
 No language parsing beyond lexicon word lookup; no network."""
 import argparse
 import json
-import math
 import re
 import sys
 from pathlib import Path
 
+import framing as fm
 import look
 import project as pj
 import render_spec as rs
@@ -27,8 +27,6 @@ FIELDS = {  # field: rule; look.* fields set the chosen mood preset (spec projec
     "look.kelvin": "1500..15000", "look.sun_elevation_deg": "-10..90", "look.haze": "0..1"}
 RANGES = {"look.exposure_ev": (-3, 3), "look.kelvin": (1500, 15000), "look.sun_elevation_deg": (-10, 90), "look.haze": (0, 1)}
 MAX_QUESTIONS = 3
-ASPECT = 1.5  # width / height of the frame
-FINAL_SCALE = 4  # final width = preview width x this
 
 
 def check_value(field, value, data):
@@ -77,23 +75,6 @@ def _defaults(purpose, data):
     return out
 
 
-def _camera(box, view, lens_mm, fr, north_deg):
-    """A first camera on the subject box: from the south-west, the box at about 60% of the frame width."""
-    x0, y0, z0, x1, y1, z1 = box
-    cx, cy, ht = (x0 + x1) / 2, (y0 + y1) / 2, z1 - z0
-    m = sum(fr["margin"]) / 2
-    dist = math.hypot(x1 - x0, y1 - y0) / (2 * math.tan(math.atan(18 / lens_mm)) * (1 - 2 * m))
-    a = math.radians(225 + (north_deg or 0))
-    dx, dy = math.sin(a), math.cos(a)
-    if view == "aerial":
-        p = math.radians(fr["aerial_deg"])
-        eye = [cx + dx * dist * math.cos(p), cy + dy * dist * math.cos(p), z0 + ht / 2 + dist * math.sin(p)]
-        target = [cx, cy, z0 + ht / 2]
-    else:
-        eye, target = [cx + dx * dist, cy + dy * dist, z0 + fr["eye_height_m"]], [cx, cy, z0 + ht * 0.35]
-    return [round(v, 3) for v in eye], [round(v, 3) for v in target]
-
-
 def _mood_over(fields, mood, data, notes):
     sun, over = data["moods"][mood].get("sun"), {}
     for f, key in (("look.exposure_ev", "exposure_ev"), ("look.haze", "haze")):
@@ -113,17 +94,19 @@ def _mood_over(fields, mood, data, notes):
 
 def _spec(fields, model, ctx, data, notes):
     v = {k: f["value"] for k, f in fields.items()}
-    fr, mood = data["framing"][v["purpose"]], v["mood"]
+    mood = v["mood"]
     lens_mm = data["lenses"][v["lens"]]["mm"]
-    eye, target = _camera(ctx["subject_box"], v["view"], lens_mm, fr, ctx.get("north_deg"))
-    width = fr["preview"]["width"] * (FINAL_SCALE if v["quality"] == "final" else 1)
+    shot = fm.shots(ctx, v["purpose"], {"views": ["hero" if v["view"] == "eye" else "aerial"], "lens_mm": lens_mm}, data)[0]
+    notes += [f"view {v['view']}: {w}" for w in shot["warnings"]] + ([shot["lens_fallback"]] if shot["lens_fallback"] else [])
+    size = fm.ladder(v["purpose"], data, v["quality"])
     out = {"dir": str(model.parent / ("blender" if v["quality"] == "final" else "blender-preview")),
-           "width": width, "height": int(round(width / ASPECT))}
-    out.update({"tag": f"{v['view']}-{mood}"} if v["quality"] == "final" else {"round": 1, "samples": fr["preview"]["samples"]})
+           "width": size["width"], "height": size["height"]}
+    out.update({"tag": f"{v['view']}-{mood}"} if v["quality"] == "final" else {"round": 1, "samples": size["samples"]})
     over = _mood_over(fields, mood, data, notes)
+    if shot["light"]["kind"] == "sun" and data["moods"][mood].get("sun"):
+        over.setdefault("sun", {}).setdefault("azimuth_deg", shot["light"]["azimuth_deg"])  # about 45 deg to the facade
     return {"version": 1, "engine": "blender", "model": str(model), "output": out,
-            "views": [{"name": v["view"], "camera": {"source": "explicit", "eye": eye, "target": target,
-                                                     "lens": v["lens"], "lens_mm": lens_mm}}],
+            "views": [{**fm.spec_view(shot), "name": v["view"]}],
             "mood": mood, "purpose": v["purpose"], "quality": v["quality"],
             "project": {"data": rs._merge(ctx.get("data") or {}, {"moods": {mood: over}} if over else {})}}
 
