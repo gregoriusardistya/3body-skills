@@ -111,7 +111,7 @@
  ],
  "layer_note": "Working names A-STRC-*/A-FINI-* are NOT NCS/ISO 13567 compliant (NCS puts structure under S-). Map before issue; do not claim compliance.",
  "hatch": {
-  "concrete": "choose per project: concrete_line (45 deg lines, office legend like SPA5 J03) OR concrete (AR-CONC dots+triangles); precast = precast_line; always state in legend",
+  "concrete": "default concrete (dots + open triangles); concrete_line (45 deg lines) only when the user's legend uses it; precast = precast_line; always state in legend",
   "iso_rule": "ISO 128-3: thin lines ~45 deg, adjacent parts differ, thin sections solid black; ISO has no per-material patterns"
  },
  "language": {

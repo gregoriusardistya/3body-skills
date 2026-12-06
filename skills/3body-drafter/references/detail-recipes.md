@@ -7,7 +7,7 @@ REQUIRED: grain direction per member (hatch family), tenon/mortise dims incl. cl
 ## Roof frame at eave / ridge / hip
 REQUIRED: slope angle, rafter bearing + birdsmouth depth, wall-plate/ring beam, fascia, build-up layers (deck, membrane solid, counter-batten, batten, cover), ventilation gap, ridge cap, strap/tie, overhang dimension, drip.
 ## Reinforced concrete / precast junction
-REQUIRED: concrete hatch per project style, rebar as heavy lines/dots with bar callout "TO STRUCTURAL DESIGN", cover, closure/pour joint, embedded plate/anchor, sealant+backer, dowel/duct, grout, section plane level.
+REQUIRED: concrete hatch as named in the legend, rebar as heavy lines/dots with bar callout "TO STRUCTURAL DESIGN", cover, closure/pour joint, embedded plate/anchor, sealant+backer, dowel/duct, grout, section plane level.
 ## Steel connection
 REQUIRED: plate sizes, bolt dia/grade placeholders, washer, hole dia, weld symbol, edge distances, base plate + anchor, grout, shim.
 ## Envelope/window head-sill (ref sheets)

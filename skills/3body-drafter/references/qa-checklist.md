@@ -3,7 +3,7 @@
 verify_dxf.py, qa_text.py, mesh_check.py (only if OBJ asked). Fix only what they print.
 ## Visual pass (3 questions, answer each in one line)
 1. Hierarchy: can I tell cut / beyond / hidden / hatch from 1 m away? (cut >= 2x beyond)
-2. Depth: fixings, washers, beyond-cut outlines, key plan, dimension chains on every detail? Compare with `<assets.root>/_dari-plugin/style-refs`.
+2. Depth: fixings, washers, beyond-cut outlines, key plan, dimension chains on every detail? Compare with the user's references when they gave any.
 3. Reading: any note over geometry, any leader crossing a note, any scale text wrong, any member ending without a break/end?
 ## Break lines (ISO 128-24, thin)
 Straight line extending ~3 mm paper past both faces + one Z/zigzag; hatch stops AT the line; member sides end at the line. Round/timber posts may use the S-curve. `Detail.member_break()`.
@@ -12,7 +12,7 @@ Caps, >= 2.5 mm paper (hard floor), notes stacked in margin columns, shoulder le
 ## Failure log (reprimanded -> permanent)
 - 2026-11 concrete drawn wrong (not AR-CONC) -> use dots+triangles.
 - 2026-11 detail sheet thin vs reference -> richness checklist above.
-- 2026-11 text overlapping geometry/other notes (S-02 D2, D3) -> qa_text.py mandatory.
+- 2026-11 text overlapping geometry/other notes -> qa_text.py mandatory.
 - 2026-11 wiggle break at column foot, hatch running through it -> member_break().
 - 2026-11 OBJ not closed (shared-vertex/winding errors, names with spaces) and produced unasked -> opt-in + mesh_check.py.
 - 2026-11 PDFs split per sheet -> sheetset.py, one PDF.
@@ -30,19 +30,23 @@ Anything needing judgment lives in the brief/spec; anything deterministic lives 
 - Plan at 1:50: thin members (rafter 60 mm = 1.2 mm paper) use narrow outline, else they read as black bars.
 - Never claim ISO for the 40 mm bottom margin; label it office rule.
 
-## Failure log (v2, user review of S-01..S-03 renders, 2026-11-10)
+## Failure log (export, weights, annotation)
 - Iso/plan edges all on one extra-wide layer -> black mass, no depth. FIX: lineweights.py policy + render_classed + per-entity widths. Never assign weight by layer alone.
 - PDF text drawn with unembedded base-14 Helvetica inside stroke-state blocks -> viewer drew text as solid blocks. FIX: embedded Liberation Sans subset, each text in q..Q with 0 Tr, 0 w. export_check fails otherwise.
 - Notes placed by hand with long crossing leaders; qa_text only tested text/text. FIX: annotate.Annotator (collision-free routing) + qa_text leader/leader, leader/text, min size.
 - .pat suspected corrupt (';' in description = comment, LF endings, no final newline). FIX: regenerated CRLF ASCII, pat_check.py. UNTESTED in the user's CAD.
 - Evals/assets were stale and had no hatch-library step. FIX: intake asks which hatch library; asset_lib.py; evals rewritten.
-- One sheet (S-02) was A0 while others were A2. FIX: one paper size per set, enforced.
+- One sheet was A0 while the others were A2. FIX: one paper size per set, enforced.
 - Dimension text on hatch / over member lines: put dimensions outside the figure; tenon sizes go in notes.
 - A leader anchor inside another object's text box can never be placed: move the anchor, do not widen the region.
 
 - 2026-11-17 dashed lines exported as hundreds of separate segments (sheetlib expand_dash) -> Affinity unusable. Rule: one path + dash attribute, in SVG/PDF/PPTX.
-- 2026-11-17 sheets showed a Karamba/Rhino screenshot as main figure and A3 only -> Rule: line drawing dominant, raster < 15%, A2 default, portrait/landscape by content, scale always present.
-- 2026-11-17 kop: portrait must drop LEGALISASI + NOMOR LEMBAR; DWG import via Rhino MCP hangs, use the reference PDF.
-- 2026-11-17 boxed cards / grid tables / numeric calc on an architecture sheet read as 'AI' and as civil-engineering content. Rule: no card boxes, no gridded tables, no kN/kPa/formulas; show what exists, its form, the direction of load path, and open questions for the civil engineer.
-- 2026-12-01 potongan dinilai sesak (bingkai tebal + sidebar + kop, titik merah, leader diagonal menyilang, tulangan 1:50 jadi gumpalan, teks "BENTANG ANTAR SUMBU") -> section-playbook.md bagian 7; lihat PNG terhadap daftar itu sebelum selesai.
+- Main figure was an analysis screenshot without scale -> every view carries a scale; orientation by content; analysis images only when asked.
+- Title block rebuilt by importing a DWG through the Rhino MCP (hangs) -> copy it as vector from the user's reference PDF.
+- Boxed cards / gridded tables / calculation numbers on an architecture sheet -> no card boxes, open tables only, calculations only when the brief asks; show what exists, its form, the load path direction, open questions for the engineer.
+- Crowded section: leaders crossing, reinforcement drawn at 1:50 as blobs, explanatory text on dimension chains -> section-playbook.md section 7; look at the PNG against it before finishing.
 - 2026-12-01 qa_text lolos padahal dua blok jadwal menempel tanpa jarak (hanya tumpang tindih kotak yang diuji) -> penjadwal anotasi harus assert jarak antar blok (judul + n baris), lalu tetap lihat PNG.
+- Leftovers in a project folder (an old kop script) taken as the kop because intake was skipped -> intake always runs; kop from the source named for this job. Themed raster pasted as islands on another ground -> one uniform ground. One weight for every cut -> weight by real member thickness.
+
+## Maintenance
+Before committing a change to this skill: `python scripts/skill_lint.py [--deny <word> ...]` must PASS (no machine paths, no project names you pass with --deny). Project context and past-job choices live in the user's memory, history in LESSONS.md.
