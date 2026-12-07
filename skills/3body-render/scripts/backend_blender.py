@@ -193,6 +193,7 @@ def _world(scene, mood, hdri=None):
         env = nodes.new("ShaderNodeTexEnvironment")
         env.image = bpy.data.images.load(str(hdri), check_existing=True)
         links.new(env.outputs["Color"], bg.inputs["Color"])
+    light.sky_fill(w.node_tree, bg, mood)
     scene.world = w
     return light.aim_sky(w, env, mood) if hdri else None
 
@@ -372,6 +373,7 @@ def run(spec_path):
             if z is None:
                 raise ValueError(f"view {view['name']!r}: no ground under the eye for eye_height_m")
             cam_spec["eye"] = [cam_spec["eye"][0], cam_spec["eye"][1], z + cam_spec["eye_height_m"]]
+        under = _z(ground, *cam_spec["eye"][:2])  # measured, so the trace proves the eye height
         frame = rc.camera_frame(cam_spec, aspect, view.get("vertical_correction", True))
         cam = _camera(scene, view, frame, aspect, mood)
         clk.lap("lights_camera")
@@ -382,6 +384,7 @@ def run(spec_path):
         trace = rc.trace(spec, bpy.app.version_string, {"view": view["name"], "frame": frame, "light": mood,
                                                         "scene": made, "image": str(png), **device, **library,
                                                         "vertical_drift_px": drift,
+                                                        "eye_above_ground_m": under and round(frame["eye"][2] - under, 3),
                                                         "reused_import": reused, "context_style": style,
                                                         **blocked.get(view["name"], {}), "exposure_ev": scene.view_settings.exposure,
                                                         **{k: view[k] for k in ("exposure_trim",) if k in view}}, sha)

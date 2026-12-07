@@ -64,3 +64,44 @@ def test_panels_stand_behind_each_opening_and_face_out():
     p = out[0]
     assert p["at"] == pytest.approx((9.5, 1, 1.5)) and p["face"] == pytest.approx((1, 0, 0))
     assert sorted(p["size"]) == pytest.approx([2, 3])
+
+
+def test_backlit_facade_gets_sky_fill_and_stronger_windows_without_a_second_sun():
+    mood = rs.load_data()["moods"]["golden-hour"]
+    assert mood["sky_fill"] > mood["sky_strength"]  # surfaces get more sky than the camera sees
+    assert mood["interior"]["w_per_m2"] >= 150
+
+
+class _Socket(list):
+    default_value = None
+
+
+class _Node:
+    def __init__(self, kind):
+        self.kind, self.operation = kind, None
+        self.inputs = {k: _Socket() for k in (0, "Strength", "To Min", "To Max")}
+        self.outputs = {k: (kind, k) for k in (0, "Is Camera Ray", "Value", "Result")}
+
+
+class _Tree:
+    def __init__(self):
+        self.made, self.linked = [], []
+        self.nodes, self.links = self, self
+
+    def new(self, a, b=None):
+        if b is None:
+            node = _Node(a)
+            self.made.append(node)
+            return node
+        self.linked.append((a, b))
+
+
+def test_sky_fill_splits_camera_rays_from_light_rays():
+    tree, bg = _Tree(), _Node("bg")
+    assert light.sky_fill(tree, bg, {"sky_strength": 0.5, "sky_fill": 1.4}) == 1.4
+    kinds = [n.kind for n in tree.made]
+    assert kinds == ["ShaderNodeLightPath", "ShaderNodeMapRange"]
+    assert (tree.made[0].outputs["Is Camera Ray"], tree.made[1].inputs[0]) in tree.linked
+    assert any(dst is bg.inputs["Strength"] for _, dst in tree.linked)
+    flat = _Tree()
+    assert light.sky_fill(flat, bg, {"sky_strength": 0.5}) is None and flat.made == []

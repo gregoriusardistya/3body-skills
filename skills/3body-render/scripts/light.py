@@ -1,7 +1,7 @@
 """Light story of a view: sky aligned with the sun, and warm light behind the openings.
 
 Pure parts work without Blender; the parts marked [bpy] run inside Blender (backend_blender calls them).
-All numbers come from the mood preset (data/moods.json: hdri_align, interior); no layer or asset id is here.
+All numbers come from the mood preset (data/moods.json: hdri_align, sky_fill, interior); no layer or asset id is here.
 
     hdri_rotation(u, azimuth_deg) -> Z turn of the sky mapping that puts its sun (image column u, 0..1)
         at the model azimuth (clockwise from +Y) of the sun lamp
@@ -82,6 +82,19 @@ def panels(verts, polys, centre, rule):
         out.append({"at": tuple(c[i] - out_n[i] * rule["depth_m"] for i in range(3)),
                     "face": tuple(out_n), "size": size, "area": area})
     return sorted(out, key=lambda p: -p["area"])[:rule["max_lights"]]
+
+
+def sky_fill(tree, background, mood):
+    """Light surfaces with mood sky_fill while the camera still sees sky_strength: a backlit facade stays
+    readable and the clouds do not clip. The sun lamp does not change."""
+    fill = mood.get("sky_fill")
+    if fill is None:
+        return None
+    path, pick = tree.nodes.new("ShaderNodeLightPath"), tree.nodes.new("ShaderNodeMapRange")
+    pick.inputs["To Min"].default_value, pick.inputs["To Max"].default_value = fill, mood.get("sky_strength", 1.0)
+    tree.links.new(path.outputs["Is Camera Ray"], pick.inputs[0])
+    tree.links.new(pick.outputs["Result"], background.inputs["Strength"])
+    return fill
 
 
 # ---- [bpy] parts ----

@@ -1,4 +1,5 @@
 """Wiring of the surface materials. A fake bpy records the nodes and links, so the test needs no Blender."""
+import json
 import sys
 import types
 from pathlib import Path
@@ -151,3 +152,11 @@ def test_only_displaced_meshes_near_the_camera_are_diced():
     assert n == 1 and not far.modifiers and not plain.modifiers and not huge.modifiers
     mod = near.modifiers[0]
     assert mod.use_adaptive_subdivision and mod.subdivision_type == "SIMPLE" and mod.adaptive_pixel_size == 2.0
+
+
+def test_paved_ground_relief_has_real_depth():
+    """A deep height map reads as waves in low sun: asphalt is 2-4 mm, laid stone under 10 mm."""
+    mats = json.loads((Path(__file__).resolve().parents[1] / "skills" / "3body-render" / "data" / "materials.json")
+                      .read_text(encoding="utf-8"))
+    assert 0.002 <= mats["asphalt"]["relief_m"] <= 0.004 and mats["asphalt"]["grain"]["height_m"] <= 0.003
+    assert mats["stone-paving"]["relief_m"] <= 0.01

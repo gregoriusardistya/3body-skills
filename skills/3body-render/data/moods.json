@@ -1,5 +1,5 @@
 {
- "_doc": "Mood presets. sun elevation/azimuth (deg, azimuth from north clockwise) are defaults when the spec has no sun override (lat/lon/datetime). Strengths are relative; each backend maps them to its own units.",
+ "_doc": "Mood presets. sun elevation/azimuth (deg, azimuth from north clockwise) are defaults when the spec has no sun override (lat/lon/datetime). Strengths are relative; each backend maps them to its own units. sky_fill = sky strength for light on surfaces; sky_strength stays what the camera sees (a shadow lift for backlit facades).",
  "clear-noon": {
   "sky": "sun",
   "sun": {
@@ -29,6 +29,7 @@
    "kelvin": 3200
   },
   "sky_strength": 0.6,
+  "sky_fill": 2.4,
   "exposure_ev": 0.3,
   "haze": 0.025,
   "haze_anisotropy": 0.35,
@@ -37,7 +38,7 @@
   "interior": {
    "presets": ["glass-clear"],
    "kelvin": 2700,
-   "w_per_m2": 60,
+   "w_per_m2": 180,
    "depth_m": 0.6,
    "min_area_m2": 0.4,
    "max_lights": 64
