@@ -9,6 +9,7 @@ import math
 import time
 from pathlib import Path
 
+import gate  # noqa: E402
 import metrics  # noqa: E402
 import light  # noqa: E402
 import planting  # noqa: E402
@@ -291,6 +292,7 @@ def run(spec_path):
     bad = rs.check(spec)
     if bad:
         raise ValueError("render_spec faults:\n" + "\n".join(bad))
+    gate.require(spec)  # every door to a final ends here; the card is read from the spec as written
     data = rs.load_data(project=spec.get("project"))  # tune.py look fields live in project.data
     spec = rs.normalize(spec, data)
     if spec["engine"] != "blender":

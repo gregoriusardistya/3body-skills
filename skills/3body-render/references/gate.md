@@ -1,6 +1,6 @@
 # Final gate and grade
 
-`quality: final` renders only when every rule passes. `blender_render` runs the gate. Before a final from another path, run `py -3 scripts/gate.py final spec.json` (exit 1: do not render).
+`quality: final` renders only when every rule passes. `blender_render` and the Blender backend run the gate; a refused final gives one line for each rule. For a different engine, run `py -3 scripts/gate.py final spec.json` first (exit 1: do not render).
 
 ## Spec keys
 | Key | Rule |

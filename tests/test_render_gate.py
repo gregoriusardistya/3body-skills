@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "3body-render" / "scripts"))
@@ -155,3 +156,38 @@ def test_grade_lifts_blacks_keeps_range_and_original(tmp_path):
     Image.fromarray((a * 255).astype(np.uint8)).save(p)
     before = p.read_bytes()
     assert Path(grade.file(p)).name == "final-a-graded.png" and p.read_bytes() == before
+
+
+def _backend(monkeypatch):
+    """backend_blender with stand-in Blender modules: the gate must stop `run` before it touches a scene."""
+    import importlib
+    from unittest.mock import MagicMock
+    for name in ("bpy", "bpy_extras", "bpy_extras.object_utils", "mathutils", "mathutils.bvhtree"):
+        monkeypatch.setitem(sys.modules, name, MagicMock())
+    monkeypatch.delitem(sys.modules, "backend_blender", raising=False)
+    bb = importlib.import_module("backend_blender")
+    monkeypatch.setitem(sys.modules, "backend_blender", bb)
+    monkeypatch.setattr(bb, "_new_scene", lambda: (_ for _ in ()).throw(AssertionError("scene built")))
+    return bb
+
+
+def test_backend_refuses_a_final_without_an_approved_card(tmp_path, monkeypatch):
+    s = {**ready(tmp_path), "version": 1, "engine": "blender", "model": str(tmp_path / "m.glb"), "purpose": "presentation"}
+    s["output"].update(width=800, height=1200)
+    del s["approved_card"]
+    write(tmp_path, s, picture())
+    (tmp_path / "m.glb").write_bytes(b"x")
+    (tmp_path / "s.json").write_text(json.dumps(s), encoding="utf-8")
+    with pytest.raises(ValueError, match="final gate") as e:
+        _backend(monkeypatch).run(str(tmp_path / "s.json"))
+    assert "card" in str(e.value) and "preview" in str(e.value)  # a report per rule
+
+
+def test_render_code_reloads_every_script_the_backend_imports():
+    import re
+    import blender_client as bc
+    src = (Path(be.__file__).parent / "backend_blender.py").read_text(encoding="utf-8")
+    local = {m for m in re.findall(r"^import (\w+)", src, re.M) if (Path(be.__file__).parent / f"{m}.py").is_file()}
+    code = bc.render_code("s.json")
+    loaded = set(re.findall(r"\w+", code.split("for m in (")[1].split("): importlib")[0]))
+    assert local | {"gate", "grade"} <= loaded

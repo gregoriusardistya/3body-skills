@@ -165,6 +165,14 @@ def preflight(spec):
     return {"ok": all(r["ok"] for r in rules), "rules": rules}
 
 
+def require(spec):
+    """Stop a `quality: final` render that does not pass; the error has one line per rule."""
+    g = preflight(spec)
+    if not g["ok"]:
+        raise ValueError("final gate:\n" + "\n".join(
+            f"{'pass' if r['ok'] else 'FAIL'} {r['rule']}: {r['value']} (need {r['need']})" for r in g["rules"]))
+
+
 def main(argv):
     if not argv or argv[0] not in ("card", "final", "check") or len(argv) != (3 if argv[0] == "check" else 2):
         print(__doc__)
