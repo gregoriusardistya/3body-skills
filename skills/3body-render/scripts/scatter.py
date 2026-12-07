@@ -4,7 +4,6 @@ with a Geometry Nodes "Instance on Points" modifier, not one object per plant.
 top_surface() gives the same answer as a ray down at each point (the highest triangle wins), so a road, a roof
 or water above a lawn keeps the point free. Seed, density, heights and variant picks follow the spec rules."""
 import math
-import random
 from fnmatch import fnmatchcase
 
 import numpy as np
@@ -67,7 +66,7 @@ def top_surface(tris, pts, cell=1.0):
 
 def surface(tris, names, rules, seed, clear):
     """Instances for the scatter rules. names[i] is the layer of triangle i."""
-    rng, out = random.Random(seed), []
+    out = []
     if not rules or not len(tris):
         return out
     normal = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
@@ -80,6 +79,7 @@ def surface(tris, names, rules, seed, clear):
         on = np.array([any(fnmatchcase(name, g) for g in r["on"]) for name in layers])
         for i in np.flatnonzero((tri >= 0) & flat[tri] & on[layer[tri]]):
             x, y = pts[i]
+            rng = planting.point_rng(seed, x, y, n)
             h = rng.uniform(*r["height_m"])
             pick, turn = rng.choice(r["ids"]), rng.uniform(0, 2 * math.pi)
             if clear and h > 1.5 and planting.blocks_view(x, y, h, *clear):
@@ -88,11 +88,30 @@ def surface(tris, names, rules, seed, clear):
     return out
 
 
+def ground(inst, tris, names, keep_off, reach=1.0):
+    """Put each moved plant on the surface below its new point. Remove it where that surface is a keep_off layer
+    (road, paving, water), is missing, or is more than `reach` m from the model height (roof, wall top, drop)."""
+    moved = [it for it in inst if it.get("moved")]
+    if not moved:
+        return inst
+    z, tri = top_surface(tris, np.array([it["at"][:2] for it in moved]))
+    gone = set()
+    for it, h, i in zip(moved, z, tri):
+        if i < 0 or abs(h - it["at"][2]) > reach or any(fnmatchcase(names[i], g) for g in keep_off):
+            gone.add(id(it))
+        else:
+            it["at"] = [*it["at"][:2], float(h)]
+    return [it for it in inst if id(it) not in gone]
+
+
 def groups(inst, variants, seed):
-    """{id: [(instance, variant index)]}. variants: {id: number of variants}."""
-    rng, out = random.Random(seed), {}
+    """{id: [(instance, variant index)]}. variants: {id: number of variants n}. The sources of an asset are n near
+    variants and then n far variants (LOD), so a far instance takes index + n."""
+    out = {}
     for it in inst:
-        out.setdefault(it["id"], []).append((it, rng.randrange(variants[it["id"]])))
+        n = variants[it["id"]]
+        k = planting.point_rng(seed, *it["at"][:2], f"variant|{it['id']}").randrange(n)
+        out.setdefault(it["id"], []).append((it, k + n if it.get("far") else k))
     return out
 
 
@@ -170,6 +189,22 @@ def points(target, name, sources, rows):
     obj = bpy.data.objects.new(me.name, me)
     obj.modifiers.new("plants", "NODES").node_group = _modifier_group(me.name, holder)
     target.objects.link(obj)
+
+
+def release():
+    """[bpy] Free the linked meshes that no plant uses (other variants, LODs, assets of the round before),
+    with their objects and the collections that held them, so a later link loads them complete again."""
+    import bpy
+    local = [o for o in bpy.data.objects if not o.library]
+    need = {o.data for o in local if o.type == "MESH"}
+    for o in local:
+        if o.instance_collection:
+            need |= {c.data for c in o.instance_collection.all_objects if c.type == "MESH"}
+    drop = {m for m in bpy.data.meshes if m.library and m not in need}
+    objs = [o for o in bpy.data.objects if o.library and o.type == "MESH" and o.data in drop]
+    gone = set(objs)
+    cols = [c for c in bpy.data.collections if c.library and gone & set(c.all_objects)]
+    bpy.data.batch_remove(list(drop) + objs + cols)
 
 
 def purge(prefix):

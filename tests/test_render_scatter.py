@@ -51,12 +51,41 @@ def test_surface_leaves_covered_and_steep_places_free_and_is_seeded():
     assert sc.surface(steep, ["Land", "Land"], [RULE], 3, None) == []
 
 
-def test_groups_keep_the_variant_order_of_one_shared_seed():
-    inst = [{"id": i, "at": [n, 0, 0], "height": 1.0, "turn": 0.0} for n, i in enumerate("abab")]
-    groups = sc.groups(inst, {"a": 3, "b": 5}, seed=7)
-    rng = random.Random(7)
-    want = [rng.choice(range(3 if i["id"] == "a" else 5)) for i in inst]
-    assert [v for _, v in groups["a"]] == want[0::2] and [v for _, v in groups["b"]] == want[1::2]
+def test_a_removed_point_does_not_change_the_other_plants():
+    """One shared random sequence gave a different front bed after 3 more points (round 10)."""
+    tris = np.array(quad(0, 0, 10, 10, 1.0) + quad(0, 0, 5, 10, 1.1), float)
+    full = sc.surface(tris[:2], ["Land", "Land"], [RULE], 3, None)
+    part = sc.surface(tris, ["Land", "Land", "Road", "Road"], [RULE], 3, None)
+    assert 0 < len(part) < len(full) and all(i in full for i in part)
+    few = sc.groups(part, {"g": 3, "h": 5}, 7)
+    many = sc.groups(full, {"g": 3, "h": 5}, 7)
+    assert all(row in many[a] for a, rows in few.items() for row in rows)
+
+
+def test_groups_put_a_far_instance_on_the_far_variant():
+    inst = [{"id": "a", "at": [n, 0, 0], "height": 1.0, "turn": 0.0} for n in range(40)]
+    near = [v for _, v in sc.groups(inst, {"a": 3}, 7)["a"]]
+    far = [v for _, v in sc.groups([dict(i, far=True) for i in inst], {"a": 3}, 7)["a"]]
+    assert set(near) == {0, 1, 2} and far == [v + 3 for v in near]
+
+
+def test_release_removes_only_the_linked_meshes_that_no_plant_uses(monkeypatch):
+    import types
+
+    class ID(types.SimpleNamespace):
+        __hash__ = object.__hash__
+    used, spare, own = ID(library="L"), ID(library="L"), ID(library=None)
+
+    def obj(data, library=None, instance_collection=None):
+        return ID(type="MESH", data=data, library=library, instance_collection=instance_collection)
+    linked_used, linked_spare = obj(used, "L"), obj(spare, "L")
+    col = ID(library="L", all_objects=[linked_used, linked_spare])
+    gone = []
+    data = types.SimpleNamespace(objects=[obj(used), obj(own), linked_used, linked_spare], meshes=[used, spare, own],
+                                 collections=[col], batch_remove=gone.extend)
+    monkeypatch.setitem(sys.modules, "bpy", types.SimpleNamespace(data=data))
+    sc.release()
+    assert sorted(map(id, gone)) == sorted(map(id, [spare, linked_spare, col]))
 
 
 def test_library_asset_instances_are_not_expanded_to_triangles(monkeypatch):
@@ -79,3 +108,15 @@ class _Array(list):
 
     def foreach_get(self, _, out):
         out[:] = list(iter(self))
+
+
+def test_a_moved_plant_follows_the_ground_and_leaves_the_road_free():
+    """The spread moved plants onto the asphalt and kept the height of the proxy."""
+    tris = np.array(quad(0, 0, 5, 10, 1.0) + quad(5, 0, 10, 10, 1.2) + quad(0, 8, 5, 10, 6.0), float)
+    names = ["Land", "Land", "Road", "Road", "Roof", "Roof"]
+
+    def plant(x, y, moved=True):
+        return {"id": "g", "at": [x, y, 0.8], "height": 1.0, "turn": 0.0, "moved": moved}
+    inst = [plant(2, 5), plant(7, 5), plant(2, 9), plant(20, 5), plant(7, 6, moved=False)]
+    out = sc.ground(inst, tris, names, ["Road*"])
+    assert [i["at"] for i in out] == [[2, 5, 1.0], [7, 6, 0.8]]

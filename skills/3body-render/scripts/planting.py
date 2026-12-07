@@ -1,11 +1,14 @@
 """Replace proxy planting with library assets. The model gives positions and heights (rhino_export.export_live
 writes them); the spec gives, per layer glob, which library assets stand there. No asset ids in the plugin.
+A plant that `spread_m` moves takes the height of the surface below it and is removed on a `keep_off` layer.
 
 spec["planting"] = {"placements": <json>, "layers": {glob: {"ids": [asset id], "per": 1, "spread_m": 0,
-"height_scale": 1, "max_height_m": None}}, "seed": 0, "clear_eye_m": 2,
+"height_scale": 1, "max_height_m": None}}, "seed": 0, "clear_eye_m": 2, "lod_far_m": 40, "keep_off": [layer glob],
 "scatter": [{"on": [layer glob], "ids": [...], "per_m2": n, "height_m": [lo, hi], "area": [x0, y0, x1, y1], "sink_m": 0}]}
 `scatter` puts assets on the surface of the `on` layers (grass that stands out of the lawn, a tree line on the hills):
-a point counts only when the first surface under it is one of those layers, so roads, paving and water stay free."""
+a point counts only when the first surface under it is one of those layers, so roads, paving and water stay free.
+Each random value comes from the seed and the position of the plant, so one point more or less does not change the
+other plants. A plant farther than `lod_far_m` from each camera uses the least detailed LOD of its asset."""
 import json
 import math
 import random
@@ -14,21 +17,25 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 
 
-LOOSE_PARTS = ("branch", "leaves", "needle", "twig", "dead", "flattened", "geometry_nodes", "_geometry_")
+LOOSE_PARTS = ("branch", "leaves", "needle", "twig", "trunk", "dead", "flattened", "geometry_nodes", "_geometry_")
 
 
-def pick_variants(names):
-    """An asset file is a set: variants side by side, each in several LODs, plus loose parts. Return one name
-    per variant (its most detailed LOD). Placing the whole set at one point makes dark blobs and rows."""
+def lod_pairs(names):
+    """An asset file is a set: variants side by side, each in several LODs, plus loose parts. Return
+    (most detailed name, least detailed name) per variant. Placing the whole set at one point makes dark blobs."""
     whole = [n for n in names if not any(p in n.lower() for p in LOOSE_PARTS)]
     whole = [n for n in whole if not (n.endswith("_geo") and n[:-4] in whole)] or list(names)
-    best = {}
+    lods = {}
     for n in sorted(whole):
         m = re.fullmatch(r"(.*)_LOD(\d)", n)
         base, lod = (m.group(1), int(m.group(2))) if m else (n, 0)
-        if base not in best or lod < best[base][0]:
-            best[base] = (lod, n)
-    return sorted(n for _, n in best.values())
+        lods.setdefault(base, {})[lod] = n
+    return sorted((v[min(v)], v[max(v)]) for v in lods.values())
+
+
+def pick_variants(names):
+    """One name per variant: its most detailed LOD."""
+    return [near for near, _ in lod_pairs(names)]
 
 
 def variants_of(col):
@@ -36,6 +43,30 @@ def variants_of(col):
     meshes = {o.name: o for o in col.objects if o.type == "MESH"} or {o.name: o for o in col.all_objects
                                                                        if o.type == "MESH"}
     return [meshes[n] for n in pick_variants(list(meshes))]
+
+
+def sources_for(entry, collection_of, need):
+    """[bpy] (near variants, far variants) of one asset. need: (a near plant exists, a far plant exists).
+    An asset with LODs links only the objects that the plants use: a full tree set holds millions of polygons.
+    An asset without LODs links its collection, as before."""
+    import bpy
+    names = []
+    with bpy.data.libraries.load(entry["blend_path"], link=True) as (src, dst):
+        if any(re.search(r"_LOD\d$", n) for n in src.objects):
+            pairs = [(n if need[0] else f, f if need[1] else n) for n, f in lod_pairs(list(src.objects))]
+            names = sorted({n for pair in pairs for n in pair})
+            dst.objects = list(names)
+    if not names:
+        found = variants_of(collection_of(entry)[0])
+        return found, found
+    got = dict(zip(names, dst.objects))
+    return [got[n] for n, _ in pairs], [got[f] for _, f in pairs]
+
+
+def mark_far(inst, eyes, far_m):
+    """Set instance["far"]: the plant is farther than far_m from each camera eye (plan view)."""
+    for it in inst:
+        it["far"] = min(math.dist(it["at"][:2], e) for e in eyes) > far_m
 
 
 def unit_matrix(src):
@@ -80,14 +111,20 @@ def blocks_view(x, y, h, eye, target, radius):
     return h > 2.5 and 0 < t < 0.7 and off < radius + 0.6 * h
 
 
+def point_rng(seed, x, y, salt=""):
+    """The random sequence of one point: the same position gives the same values in each round."""
+    return random.Random(f"{seed}|{salt}|{x:.3f}|{y:.3f}")
+
+
 def plan(placements, rules, seed=0, keep_clear=None):
     """[{id, at, height, turn}] for each mapped placement. keep_clear: (eye xy, target xy, radius m)."""
-    rng, out = random.Random(seed), []
+    out = []
     for p in placements:
         r = rule_for(rules, p["layer"])
         if not r:
             continue
-        for _ in range(r.get("per", 1)):
+        for k in range(r.get("per", 1)):
+            rng = point_rng(seed, *p["at"][:2], f"{p['layer']}|{k}")
             d = r.get("spread_m", 0.0)
             x, y, z = p["at"]
             x, y = x + rng.uniform(-d, d), y + rng.uniform(-d, d)
@@ -96,7 +133,7 @@ def plan(placements, rules, seed=0, keep_clear=None):
             pick, turn = rng.choice(r["ids"]), rng.uniform(0, 2 * math.pi)
             if keep_clear and blocks_view(x, y, h, *keep_clear):
                 continue
-            out.append({"id": pick, "at": [x, y, z], "height": h, "turn": turn})
+            out.append({"id": pick, "at": [x, y, z], "height": h, "turn": turn, "moved": d > 0})
     return out
 
 
@@ -126,9 +163,11 @@ def apply(scene, spec, catalogue, collection_of, parent_name, lap=lambda name: N
     cam = spec["views"][0]["camera"]
     clear = (tuple(cam["eye"][:2]), tuple(cam["target"][:2]), cfg.get("clear_eye_m", 2.0))
     scatter.purge(parent_name)
-    inst = scatter.surface(*scatter.scene_triangles(), cfg.get("scatter", []), cfg.get("seed", 0), clear)
+    tris, names = scatter.scene_triangles()
+    inst = scatter.surface(tris, names, cfg.get("scatter", []), cfg.get("seed", 0), clear)
     lap("planting_raycast")
-    inst += plan(placements, cfg["layers"], cfg.get("seed", 0), clear)
+    inst += scatter.ground(plan(placements, cfg["layers"], cfg.get("seed", 0), clear), tris, names,
+                           cfg.get("keep_off", []))
     lap("planting_plan")
     ids = {i["id"] for i in inst}
     entries = {i: catalogue.get(i) if catalogue else None for i in ids}
@@ -137,9 +176,16 @@ def apply(scene, spec, catalogue, collection_of, parent_name, lap=lambda name: N
         raise ValueError(f"planting: assets not in the library: {missing}")
     col_out = bpy.data.collections.new(parent_name)
     scene.collection.children.link(col_out)
-    sources = {a: [(o, unit_matrix(o)) for o in variants_of(collection_of(entries[a])[0])] for a in sorted(ids)}
-    rows = scatter.groups(inst, {a: len(v) for a, v in sources.items()}, cfg.get("seed", 0))
+    mark_far(inst, [tuple(v["camera"]["eye"][:2]) for v in spec["views"]], cfg.get("lod_far_m", 40.0))
+    sources, counts = {}, {}
+    for a in sorted(ids):
+        far = {i["far"] for i in inst if i["id"] == a}
+        near_set, far_set = sources_for(entries[a], collection_of, (False in far, True in far))
+        counts[a] = len(near_set)
+        sources[a] = [(o, unit_matrix(o)) for o in near_set + far_set]
+    rows = scatter.groups(inst, counts, cfg.get("seed", 0))
     for aid, found in rows.items():
         scatter.points(col_out, aid, sources[aid], found)
+    scatter.release()
     lap("planting_instance")
     return {aid: len(found) for aid, found in rows.items()}

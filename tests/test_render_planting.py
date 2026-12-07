@@ -53,3 +53,19 @@ def test_one_variant_per_plant_no_lods_no_loose_parts():
 
 def test_pick_variants_keeps_a_single_plain_object():
     assert pl.pick_variants(["Grass Molinia"]) == ["Grass Molinia"]
+
+
+def test_lod_pairs_give_the_most_and_the_least_detailed_object_of_each_variant():
+    names = ["pine_a_LOD0", "pine_a_LOD1", "pine_a_LOD2", "pine_b_LOD1", "pine_trunk_a", "pine_trunk_LOD0", "grass_c"]
+    assert pl.lod_pairs(names) == [("grass_c", "grass_c"), ("pine_a_LOD0", "pine_a_LOD2"), ("pine_b_LOD1", "pine_b_LOD1")]
+
+
+def test_a_removed_placement_does_not_move_the_other_plants():
+    rules = {"Land::*": {"ids": ["g", "h"], "per": 3, "spread_m": 1.0}}
+    assert all(i in pl.plan(P, rules, seed=4) for i in pl.plan(P[1:], rules, seed=4))
+
+
+def test_far_is_measured_from_the_nearest_camera():
+    inst = [{"at": [30, 0, 0]}, {"at": [90, 0, 0]}, {"at": [190, 0, 0]}]
+    pl.mark_far(inst, [(0, 0), (200, 0)], 40)
+    assert [i["far"] for i in inst] == [False, True, False]
