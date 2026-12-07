@@ -127,9 +127,12 @@ def check_planting(cfg):
     bad = [] if Path(str(cfg.get("placements"))).is_file() else ["planting.placements file does not exist"]
     bad += [f"planting.layers[{g!r}] needs ids" for g, r in cfg["layers"].items()
             if not (isinstance(r, dict) and r.get("ids"))]
-    need = ("on", "ids", "per_m2", "height_m", "area")
-    return bad + [f"planting.scatter[{i}] needs {', '.join(need)}" for i, r in enumerate(cfg.get("scatter", []))
-                  if not (isinstance(r, dict) and all(r.get(k) for k in need))]
+    faults = []
+    for i, r in enumerate(cfg.get("scatter", [])):  # "points" gives exact places in place of area and density
+        need = ("on", "ids", "height_m") + (() if isinstance(r, dict) and r.get("points") else ("per_m2", "area"))
+        if not (isinstance(r, dict) and all(r.get(k) for k in need)):
+            faults.append(f"planting.scatter[{i}] needs {', '.join(need)}")
+    return bad + faults
 
 
 def _vec3(v):

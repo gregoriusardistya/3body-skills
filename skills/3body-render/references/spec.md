@@ -72,7 +72,7 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
 | `sun.tz` | Hour offset -12..14 (WIB = 7). |
 | `materials` | {layer path: preset in `data/materials.json`}. A layer that is not listed renders as `clay`. |
 | `extras` | Words from `data/extras.json`. Nothing that is not in the model is added unless its word is here. |
-| `planting` | Optional. Replaces proxy planting with library assets: `placements` (the .plants.json of `rhino_export.export_live`) and `layers` {layer glob: `ids`, `per`, `spread_m`, `height_scale`, `max_height_m`}; `scatter` [{`on`, `ids`, `per_m2`, `height_m`, `area`, `sink_m`}] for grass on the lawn or a tree line on the hills; `seed`, `clear_eye_m`. |
+| `planting` | Optional. Replaces proxy planting with library assets: `placements` (the .plants.json of `rhino_export.export_live`) and `layers` {layer glob: `ids`, `per`, `spread_m`, `height_scale`, `max_height_m`}; `scatter` [{`on`, `ids`, `per_m2`, `height_m`, `area`, `sink_m`}] for grass on the lawn or a tree line on the hills. Site dressing in `scatter`: `faces` + `slope_deg` + `lean_deg` put plants on banks and risers; `near` {`layers`, `within_m`} makes a verge along a road edge; `points` sets a framing tree. A `faces` or `near` rule that puts no plant is a fault; `seed`, `clear_eye_m`. |
 | `quality` | `preview` (default, low samples) or `final`. |
 | `scene` | Optional geometry that is not in the model. Each part needs its word in `extras`. |
 | `scene.ground_layers` | Terrain layers that the scene parts stand on. Required when a scene part is present. |

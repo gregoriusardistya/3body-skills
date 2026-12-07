@@ -67,5 +67,11 @@ def test_a_removed_placement_does_not_move_the_other_plants():
 
 def test_far_is_measured_from_the_nearest_camera():
     inst = [{"at": [30, 0, 0]}, {"at": [90, 0, 0]}, {"at": [190, 0, 0]}]
-    pl.mark_far(inst, [(0, 0), (200, 0)], 40)
+    pl.mark_far(inst, [((0, 0), (100, 0), None), ((200, 0), (100, 0), None)], 40)
     assert [i["far"] for i in inst] == [False, True, False]
+
+
+def test_a_plant_outside_the_picture_needs_no_detail_unless_it_is_close():
+    inst = [{"at": [30, 0, 0]}, {"at": [0, 30, 0]}, {"at": [0, 6, 0]}, {"at": [-30, 0, 0], "height": 8}]
+    pl.mark_far(inst, [((0, 0), (100, 0), 40)], 40)
+    assert [i["far"] for i in inst] == [False, True, False, True]

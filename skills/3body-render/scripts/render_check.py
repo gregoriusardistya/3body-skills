@@ -28,6 +28,17 @@ def check(png, trace=None):
     return check_hist(Image.open(png).convert("L").histogram(), trace)
 
 
+MAGENTA_MAX = 0.01  # share of the picture; Blender paints a missing texture magenta
+
+
+def magenta(px):
+    """Fault list for pixels (N, 3 or 4) in 0..1 (numpy): red and blue well above green."""
+    r, g, b = px[:, 0], px[:, 1], px[:, 2]
+    low = (r < b).choose(b, r)
+    share = float(((low > 0.35) & (g < 0.75 * low)).mean())
+    return [f"missing texture: {share:.1%} magenta pixels (limit {MAGENTA_MAX:.0%})"] if share > MAGENTA_MAX else []
+
+
 def check_hist(hist, trace):
     """Same limits on a 256-bin grey histogram. Returns the dict of check()."""
     faults, n = [], sum(hist)

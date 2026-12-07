@@ -19,6 +19,7 @@
   {"name": "render_core.py", "kind": "library", "purpose": "Engine-free maths: camera frame with shift lens, sun, layer-to-material plan", "example": "import render_core as rc; rc.camera_frame(cam, aspect)"},
   {"name": "vegetation.py", "kind": "library", "purpose": "Engine-free tree, ground cover, path and ground smoothing placement from scene", "example": "import vegetation; vegetation.build(scene, data, keep_out, drop)"},
   {"name": "surfaces.py", "kind": "library", "purpose": "Textured materials (height, macro variation, wear) and adaptive subdivision near the camera", "example": "spec preset data: relief_m, displace, macro, wear"},
+  {"name": "textures.py", "kind": "library", "purpose": "Save RAM: use 8-bit copies of 16-bit maps and limit plant maps to 2048 px", "example": "import textures; textures.shrink()"},
   {"name": "stages.py", "kind": "library", "purpose": "Time per render stage, peak RAM and plant count for the trace", "example": "import stages; clk = stages.Stages(); clk.lap(\"materials\")"},
   {"name": "metrics.py", "kind": "library", "purpose": "Write one render event per image to the usage log", "example": "import metrics; metrics.log_render(trace, seconds, check)"}
 ]

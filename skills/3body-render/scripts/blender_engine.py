@@ -293,7 +293,10 @@ def check_png(png, trace):
     px = np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)
     bpy.data.images.remove(img)
     grey = (px[:, 0] * 0.299 + px[:, 1] * 0.587 + px[:, 2] * 0.114).clip(0, 1)
-    return render_check.check_hist(np.bincount((grey * 255 + 0.5).astype(int), minlength=256).tolist(), trace)
+    out = render_check.check_hist(np.bincount((grey * 255 + 0.5).astype(int), minlength=256).tolist(), trace)
+    out["faults"] += render_check.magenta(px)
+    out["ok"] = not out["faults"]
+    return out
 
 
 def exposure_trim(scene, png, view, state, band):

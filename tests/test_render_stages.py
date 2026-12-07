@@ -64,3 +64,16 @@ def test_planting_apply_reports_its_three_stages(tmp_path, monkeypatch):
     seen = []
     pl.apply(types.SimpleNamespace(collection=types.SimpleNamespace(children=link)), spec, None, None, "x", seen.append)
     assert seen == ["planting_raycast", "planting_plan", "planting_instance"]
+
+
+def test_each_stage_records_its_ram(monkeypatch):
+    ram = iter([(100, 100), (900, 1200), (500, 1200), (700, 1300)])
+    monkeypatch.setattr(sg, "ram_mb", lambda: next(ram))
+    s = clock(0, 1, 2, 3, 4, 5)
+    s.lap("hash")
+    s.lap("import_glb")
+    s.render_begin()
+    s.on_stats("Sample 1/4")
+    s.render_end()
+    assert s.ram["import_glb"] == {"ram_mb": 900, "peak_mb": 1200}
+    assert s.ram["cycles_sync"]["ram_mb"] == 500 and s.ram["render_samples"]["peak_mb"] == 1300

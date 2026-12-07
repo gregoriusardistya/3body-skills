@@ -5,10 +5,15 @@ A plant that `spread_m` moves takes the height of the surface below it and is re
 spec["planting"] = {"placements": <json>, "layers": {glob: {"ids": [asset id], "per": 1, "spread_m": 0,
 "height_scale": 1, "max_height_m": None}}, "seed": 0, "clear_eye_m": 2, "lod_far_m": 40, "keep_off": [layer glob],
 "scatter": [{"on": [layer glob], "ids": [...], "per_m2": n, "height_m": [lo, hi], "area": [x0, y0, x1, y1], "sink_m": 0}]}
+Optional scatter fields: "slope_deg": [lo, hi] (0 flat, 90 vertical; default 0..53), "faces": true (spread by real
+area over the faces, for banks and risers), "lean_deg" (with faces: tip to the outward side, over 90 hangs down),
+"near": {"layers": [glob], "within_m": w, "dz_m": 0.6, "fade": 0..1} (a strip along the edge to those layers,
+thinner away from it), "points": [[x, y]]
+(exact places in place of area and per_m2, for a tree that frames the picture).
 `scatter` puts assets on the surface of the `on` layers (grass that stands out of the lawn, a tree line on the hills):
 a point counts only when the first surface under it is one of those layers, so roads, paving and water stay free.
 Each random value comes from the seed and the position of the plant, so one point more or less does not change the
-other plants. A plant farther than `lod_far_m` from each camera uses the least detailed LOD of its asset."""
+other plants. A plant farther than `lod_far_m` from each camera, or outside each picture, uses the least detailed LOD."""
 import json
 import math
 import random
@@ -63,10 +68,37 @@ def sources_for(entry, collection_of, need):
     return [got[n] for n, _ in pairs], [got[f] for _, f in pairs]
 
 
-def mark_far(inst, eyes, far_m):
-    """Set instance["far"]: the plant is farther than far_m from each camera eye (plan view)."""
+def usable(near_set, far_set, aid):
+    """[bpy] Drop the preview planes of an asset file (1 or 2 faces: height 0 makes them kilometres wide).
+    A material with an image node without an image renders magenta: that asset is a fault."""
+    keep = [i for i, o in enumerate(near_set) if len(o.data.polygons) > 2 and len(far_set[i].data.polygons) > 2]
+    near_set, far_set = [near_set[i] for i in keep], [far_set[i] for i in keep]
+    if not keep:
+        raise ValueError(f"planting: asset {aid} has no usable variant")
+    mats = {s.material for o in near_set + far_set for s in o.material_slots if s.material and s.material.node_tree}
+    bad = sorted(m.name for m in mats for n in m.node_tree.nodes
+                 if n.type == "TEX_IMAGE" and n.image is None and any(out.is_linked for out in n.outputs))
+    if bad:
+        raise ValueError(f"planting: asset {aid} has materials without an image: {sorted(set(bad))}")
+    return near_set, far_set
+
+
+def mark_far(inst, cameras, far_m, close_m=10.0, margin_deg=8.0):
+    """Set instance["far"]: no camera needs the full detail of the plant. For each camera (eye, target, lens_mm)
+    the plant is farther than far_m, or it is past close_m and its crown is fully outside the picture."""
+    views = [(e[:2], math.atan2(t[1] - e[1], t[0] - e[0]), math.atan(18.0 / mm) if mm else math.pi)
+             for e, t, mm in cameras]  # 18 mm: half of the 36 mm sensor width
+
+    def needs(it, eye, aim, half):
+        d = math.dist(it["at"][:2], eye)
+        if d > far_m:
+            return False
+        if d <= close_m:
+            return True
+        off = abs((math.atan2(it["at"][1] - eye[1], it["at"][0] - eye[0]) - aim + math.pi) % (2 * math.pi) - math.pi)
+        return off - math.atan2(0.4 * it.get("height", 0.0), d) <= half + math.radians(margin_deg)
     for it in inst:
-        it["far"] = min(math.dist(it["at"][:2], e) for e in eyes) > far_m
+        it["far"] = not any(needs(it, *v) for v in views)
 
 
 def unit_matrix(src):
@@ -151,7 +183,7 @@ def grid_points(area, per_m2, seed=0):
             for i in range(nx) for j in range(ny)][:MAX_SCATTER]
 
 
-def apply(scene, spec, catalogue, collection_of, parent_name, lap=lambda name: None):
+def apply(scene, spec, catalogue, collection_of, parent_name, lap=lambda name: None, report=None):
     """[bpy] Link each asset once and make one point object per asset (scatter.points). collection_of(entry) -> (collection, native height, base z).
     Return {id: count}; an unknown id is a fault. lap(name) records the time of each of the three stages."""
     import bpy
@@ -164,8 +196,10 @@ def apply(scene, spec, catalogue, collection_of, parent_name, lap=lambda name: N
     clear = (tuple(cam["eye"][:2]), tuple(cam["target"][:2]), cfg.get("clear_eye_m", 2.0))
     scatter.purge(parent_name)
     tris, names = scatter.scene_triangles()
-    inst = scatter.surface(tris, names, cfg.get("scatter", []), cfg.get("seed", 0), clear)
+    inst = scatter.surface(tris, names, cfg.get("scatter", []), cfg.get("seed", 0), clear, cfg.get("keep_off", []))
     lap("planting_raycast")
+    if report is not None:
+        report.update(scatter.summary(inst))
     inst += scatter.ground(plan(placements, cfg["layers"], cfg.get("seed", 0), clear), tris, names,
                            cfg.get("keep_off", []))
     lap("planting_plan")
@@ -176,11 +210,12 @@ def apply(scene, spec, catalogue, collection_of, parent_name, lap=lambda name: N
         raise ValueError(f"planting: assets not in the library: {missing}")
     col_out = bpy.data.collections.new(parent_name)
     scene.collection.children.link(col_out)
-    mark_far(inst, [tuple(v["camera"]["eye"][:2]) for v in spec["views"]], cfg.get("lod_far_m", 40.0))
+    mark_far(inst, [(v["camera"]["eye"], v["camera"]["target"], v["camera"].get("lens_mm")) for v in spec["views"]],
+             cfg.get("lod_far_m", 40.0))
     sources, counts = {}, {}
     for a in sorted(ids):
         far = {i["far"] for i in inst if i["id"] == a}
-        near_set, far_set = sources_for(entries[a], collection_of, (False in far, True in far))
+        near_set, far_set = usable(*sources_for(entries[a], collection_of, (False in far, True in far)), a)
         counts[a] = len(near_set)
         sources[a] = [(o, unit_matrix(o)) for o in near_set + far_set]
     rows = scatter.groups(inst, counts, cfg.get("seed", 0))

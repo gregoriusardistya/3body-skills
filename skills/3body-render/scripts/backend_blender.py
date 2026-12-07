@@ -15,6 +15,7 @@ import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
 import stages as sg  # noqa: E402
 import surfaces as sf  # noqa: E402
+import textures as tx  # noqa: E402
 import asset_library as al  # noqa: E402
 import blender_engine as be  # noqa: E402
 import polyhaven as ph  # noqa: E402
@@ -277,6 +278,7 @@ def _settings(scene, spec, mood):
     r.image_settings.file_format = "PNG"
     scene.cycles.samples = spec["output"].get("samples") or SAMPLES[spec["quality"]]
     scene.cycles.use_denoising = True
+    r.use_lock_interface = True  # no second copy of the meshes for the viewport during the render
     scene.view_settings.view_transform, scene.view_settings.exposure = "AgX", mood.get("exposure_ev", 0.0)
 
 
@@ -335,10 +337,13 @@ def run(spec_path):
     _add_meshes(scene, meshes, plan, cache, textures)
     placed = _place(scene, made.pop("instances", []), used, data, spec["views"][0]["camera"]["target"]) if used else {}
     clk.lap("vegetation")
-    planted = planting.apply(scene, spec, catalogue, _lib_collection, ASSETS + " planting", clk.lap)
-    library = {"asset_library": lib, "asset_roles": al.role_ids(used), "assets_used": al.licences(used),
+    dressing = {}
+    planted = planting.apply(scene, spec, catalogue, _lib_collection, ASSETS + " planting", clk.lap, dressing)
+    library = {"dressing": dressing, "asset_library": lib, "asset_roles": al.role_ids(used), "assets_used": al.licences(used),
                "asset_instances": {**placed, **planted}, "asset_fallback": fallback,
                "instances": sg.plant_count({**placed, **planted}, used.get("people", {}).get("id"))}
+    library["textures_8bit"] = tx.shrink()
+    clk.lap("textures")
     eye, near = spec["views"][0]["camera"]["eye"], data["framing"][spec.get("purpose", "presentation")]["dicing"]
     scene.cycles.offscreen_dicing_scale, scene.cycles.max_subdivisions = near["offscreen_scale"], near["max_subdivisions"]
     diced = sf.dice([o for o in scene.objects if o.type == "MESH"], eye, near)
@@ -409,7 +414,8 @@ def run(spec_path):
                 return start() and None
             check = be.check_png(png, trace)
             clk.lap("check")
-            trace.update(timing={**clk.t, "render": trace["render_seconds"], "check": clk.stages["check"]}, stages=clk.stages, ram_mb=sg.peak_ram_mb())
+            trace.update(timing={**clk.t, "render": trace["render_seconds"], "check": clk.stages["check"]}, stages=clk.stages, ram_mb=sg.peak_ram_mb(),
+                         ram_stages=clk.ram)
             trace.update(check_ok=check["ok"], check_faults=check["faults"], **{k: check[k] for k in ("mean_luminance", "black_clip", "white_clip")})
             metrics.log_render(trace, trace["render_seconds"], check)
             png.with_name(png.stem + ".trace.json").write_text(json.dumps(trace, indent=1, default=str), encoding="utf-8")

@@ -16,6 +16,7 @@ class Stages(be.Clock):
     def __init__(self, now=time.time):
         super().__init__(now)
         self.stages, self.began, self.sampled = {}, None, None
+        self.ram = {}  # stage: {"ram_mb": working set at its end, "peak_mb": process peak until then}
 
     def _add(self, d, key, seconds):
         d[key] = round(d.get(key, 0.0) + seconds, 2)
@@ -24,6 +25,7 @@ class Stages(be.Clock):
         """name None: start the next lap without a record."""
         n = self.now()
         if name:
+            self._mem(name)
             self._add(self.stages, name, n - self.last)
             step = STEP.get(name, "setup")
             if step:
@@ -43,9 +45,16 @@ class Stages(be.Clock):
     def on_stats(self, *args):
         if self.sampled is None and any(isinstance(a, str) and "Sample " in a for a in args):
             self.sampled = self.now()
+            self._mem("cycles_sync")  # ctypes only: safe on the render thread
+
+    def _mem(self, name):
+        now, peak = ram_mb()
+        if peak is not None:
+            self.ram[name] = {"ram_mb": now, "peak_mb": peak}
 
     def render_end(self):
         end = self.now()
+        self._mem("render" if self.sampled is None else "render_samples")
         if self.sampled is None:
             self._add(self.stages, "render", end - self.began)
         else:
@@ -55,8 +64,13 @@ class Stages(be.Clock):
 
 def peak_ram_mb():
     """Peak working set of this process since it started (Windows). None on other systems."""
+    return ram_mb()[1]
+
+
+def ram_mb():
+    """(working set, peak working set) of this process in MB; (None, None) on other systems."""
     if sys.platform != "win32":
-        return None
+        return None, None
     from ctypes import wintypes
 
     class Counters(ctypes.Structure):
@@ -68,7 +82,7 @@ def peak_ram_mb():
     kernel.GetCurrentProcess.restype = wintypes.HANDLE
     kernel.K32GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
     ok = kernel.K32GetProcessMemoryInfo(kernel.GetCurrentProcess(), ctypes.byref(c), c.cb)
-    return round(c.peak_ws / 1048576) if ok else None
+    return (round(c.ws / 1048576), round(c.peak_ws / 1048576)) if ok else (None, None)
 
 
 def plant_count(asset_instances, people_id=None):
