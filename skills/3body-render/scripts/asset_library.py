@@ -18,7 +18,8 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 CATALOGUE = Path("_katalog") / "catalog.jsonl"
-IMAGE_ROLES = {"diff": ("_diff", "_color."), "rough": ("_rough",), "nor": ("_nor_gl", "_normalgl")}
+IMAGE_ROLES = {"diff": ("_diff", "_color."), "rough": ("_rough",),
+               "nor": ("_nor_gl", "_normalgl", "_nor_1k", "_nor_2k", "_nor_4k"), "disp": ("_disp", "_displacement")}
 
 
 def roles(root=DATA):
@@ -143,7 +144,7 @@ def role_ids(used):
 
 
 def image_roles(names):
-    """{diff, rough, nor}: image names of a PBR material by their suffix (diffuse counts as diff)."""
+    """{diff, rough, nor, disp}: image names of a PBR material by their suffix (diffuse counts as diff)."""
     out = {}
     for n in names:
         for role, keys in IMAGE_ROLES.items():

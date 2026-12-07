@@ -51,8 +51,15 @@ class Bridge:
         self.token = token or secrets.token_hex(16)
         self.jobs = queue.Queue()
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.sock.bind((HOST, port))
+        # SO_REUSEADDR on Windows lets a second Blender share the port; its token then fails at random
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            self.sock.bind((HOST, port))
+        except OSError:  # another Blender has the port: take a free one, the bridge file names it
+            self.sock.bind((HOST, 0))
         self.sock.listen(4)
         self.port = self.sock.getsockname()[1]
         threading.Thread(target=self._serve, daemon=True).start()

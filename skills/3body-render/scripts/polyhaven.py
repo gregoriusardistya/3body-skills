@@ -19,7 +19,7 @@ HOSTS = {"api.polyhaven.com", "dl.polyhaven.org"}
 RESOLUTIONS = ("1k", "2k", "4k")
 ID_RE = re.compile(r"^[a-z0-9_]+$")
 # map name in the Poly Haven "files" JSON for a texture -> our short name
-TEXTURE_MAPS = {"diff": "Diffuse", "rough": "Rough", "nor": "nor_gl"}
+TEXTURE_MAPS = {"diff": "Diffuse", "rough": "Rough", "nor": "nor_gl", "disp": "Displacement"}
 
 
 def cache_dir():
@@ -30,7 +30,7 @@ def pick(files, kind, res):
     """Return {name: {"url", "md5"}} for one asset from its /files JSON. Pure; raises KeyError if res is absent."""
     if kind == "hdri":
         return {"hdri": files["hdri"][res]["hdr"]}
-    return {k: files[v][res]["jpg"] for k, v in TEXTURE_MAPS.items()}
+    return {k: files[v][res]["jpg"] for k, v in TEXTURE_MAPS.items() if k != "disp" or v in files}  # not all have height
 
 
 def _get(url):

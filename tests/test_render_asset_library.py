@@ -111,7 +111,7 @@ def test_licences_and_role_ids_for_the_trace(lib):
 
 def test_image_roles():
     assert al.image_roles(["x_rough.png", "x_nor_gl.png", "x_disp.png", "x_diffuse.png"]) == {
-        "diff": "x_diffuse.png", "rough": "x_rough.png", "nor": "x_nor_gl.png"}
+        "diff": "x_diffuse.png", "rough": "x_rough.png", "nor": "x_nor_gl.png", "disp": "x_disp.png"}
 
 
 def test_module_never_writes():

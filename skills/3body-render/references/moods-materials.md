@@ -19,6 +19,8 @@ A mood gives sky type, sun elevation, azimuth (from north, clockwise), strength 
 `materials` in the spec maps a Rhino layer path to a preset: `{"MASSA": "concrete-exposed"}`. A layer that is not mapped renders as `clay`. Read the layer names from the model (Blender: object names start with the layer path) before you write the map.
 Each preset has `base_color` (sRGB hex), `roughness` and `metallic` 0..1, and optional `transmission` and `ior` for glass and water.
 Textures: `assets.textures` maps a preset to a Poly Haven CC0 texture id (`polyhaven.py` downloads and checks it).
+Surface fields of a textured preset: `tile_m` is the real size of one tile. `relief_m` is the depth of the height map; with `displace` true the meshes near the camera get true displacement, else bump. Keep `relief_m` of grass and soil at 0.02 m or less: a deeper value turns the colour dark. `macro` breaks the repeat, `wear` adds dirt, `grain` adds fine bump.
+Dicing limits are in `data/framing.json` (`dicing`). A mesh larger than `max_area_m2` keeps bump only.
 
 ## 3. Trees and extras
 - `data/trees.json`: tree types for `scene.trees` (height, trunk radius, lean, crown_fraction, branches, leaf_size_m, bark preset).

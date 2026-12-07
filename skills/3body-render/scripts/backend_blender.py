@@ -14,6 +14,7 @@ import planting  # noqa: E402
 import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
 import stages as sg  # noqa: E402
+import surfaces as sf  # noqa: E402
 import asset_library as al  # noqa: E402
 import blender_engine as be  # noqa: E402
 import polyhaven as ph  # noqa: E402
@@ -103,62 +104,6 @@ def _keep_out(objs, layers, margin=2.0):
     return boxes
 
 
-def _textured(m, maps, tile_m, tint_hex, tint_fac):
-    """Poly Haven maps on a Principled BSDF. Box projection in world position: no UV map is needed."""
-    n, links = m.node_tree.nodes, m.node_tree.links
-    bsdf = n["Principled BSDF"]
-    mp = n.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (1 / tile_m,) * 3
-    links.new(n.new("ShaderNodeNewGeometry").outputs["Position"], mp.inputs["Vector"])
-
-    def tex(key, colour):
-        t = n.new("ShaderNodeTexImage")
-        img = maps[key]  # a library image (already in the file) or a Poly Haven file path
-        t.image = img if isinstance(img, bpy.types.Image) else bpy.data.images.load(str(img), check_existing=True)
-        t.image.colorspace_settings.name = "sRGB" if colour else "Non-Color"
-        t.projection, t.projection_blend = "BOX", 0.25
-        links.new(mp.outputs["Vector"], t.inputs["Vector"])
-        return t.outputs["Color"]
-    tint = n.new("ShaderNodeMix")  # multiply the photo by the preset colour: keeps moss green, not bare brown
-    tint.data_type, tint.blend_type = "RGBA", "MULTIPLY"
-    tint.inputs["Factor"].default_value = maps.get("tint", tint_fac)  # a library role may set its own tint
-    tint.inputs["B"].default_value = (*rc.hex_rgb(tint_hex), 1)
-    links.new(tex("diff", True), tint.inputs["A"])
-    links.new(tint.outputs["Result"], bsdf.inputs["Base Color"])
-    if "rough" in maps:  # some library materials have no roughness or normal map
-        links.new(tex("rough", False), bsdf.inputs["Roughness"])
-    if "nor" in maps:
-        nm = n.new("ShaderNodeNormalMap")
-        links.new(tex("nor", False), nm.inputs["Color"])
-        links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
-
-
-def _material(name, pbr, cache, textures):
-    if name in cache:
-        return cache[name]
-    m = bpy.data.materials.new(f"MAT_{name}")
-    m.use_nodes = True
-    p = m.node_tree.nodes["Principled BSDF"].inputs
-    p["Base Color"].default_value = (*rc.hex_rgb(pbr["base_color"]), 1)
-    p["Roughness"].default_value, p["Metallic"].default_value = pbr["roughness"], pbr.get("metallic", 0.0)
-    if pbr.get("transmission"):
-        p["Transmission Weight"].default_value, p["IOR"].default_value = pbr["transmission"], pbr.get("ior", 1.5)
-    if name in textures:
-        _textured(m, textures[name], pbr.get("tile_m", 3.0), pbr["base_color"], pbr.get("tint", 0.0))
-    cache[name] = m
-    return m
-
-
-def _assign(objs, plan, cache, textures):
-    names = {id(v): k for k, v in plan.items()}
-    for o in objs:
-        pbr = rc.material_for_layer(plan, _layer(o))
-        if pbr is None:  # keep the imported material
-            continue
-        o.data.materials.clear()
-        o.data.materials.append(_material(names[id(pbr)], pbr, cache, textures))
-
-
 def _add_meshes(scene, meshes, plan, cache, textures):
     col = bpy.data.collections.new(rc.GENERATED)
     scene.collection.children.link(col)
@@ -167,27 +112,10 @@ def _add_meshes(scene, meshes, plan, cache, textures):
         me.from_pydata(vs, [], fs)
         o = bpy.data.objects.new(f"{layer}|x", me)
         col.objects.link(o)
-        _assign([o], plan, cache, textures)
+        sf.assign([o], plan, cache, textures)
 
 
 ASSETS = rc.GENERATED + " assets"  # starts with GENERATED, so _new_scene removes it with the other extras
-
-
-def _lib_images(entry):
-    """Append only the images of a library material .blend (packed maps come along in memory; the file is
-    not written). Return {diff, rough, nor: Image}. Images appended before are reused by their asset id."""
-    have = {i.get("asset_role"): i for i in bpy.data.images if i.get("asset_id") == entry["id"]}
-    if {"diff", "rough", "nor"} <= set(have):
-        return have
-    with bpy.data.libraries.load(entry["blend_path"], link=False) as (src, dst):
-        dst.images = list(al.image_roles(src.images).values())
-    roles = al.image_roles([i.name for i in dst.images])
-    out = {}
-    for img in dst.images:
-        role = next(r for r, n in roles.items() if n == img.name)
-        img["asset_id"], img["asset_role"] = entry["id"], role
-        out[role] = img
-    return out
 
 
 def _lib_collection(entry):
@@ -380,12 +308,12 @@ def run(spec_path):
     res = assets.get("res", "2k")
     used, fallback, lib = _library(spec, sc)
     # the user's library first; Poly Haven only for the gaps
-    fetched = {k: {**_lib_images(e), **({"tint": e["tint"]} if "tint" in e else {})}
+    fetched = {k: {**sf.lib_images(e), **({"tint": e["tint"]} if "tint" in e else {})}
                for k, e in used.get("materials", {}).items()}
     catalogue = al.load(al.settings(assets.get("library"))["root"])
     for k, v in (assets.get("textures") or {}).items():  # a library id first, else a Poly Haven id
         e = catalogue.get(v) if catalogue else None
-        fetched[k] = _lib_images(e) if e else ph.ensure("texture", v, res)
+        fetched[k] = sf.lib_images(e) if e else ph.ensure("texture", v, res)
     hdri = used["hdri"]["file_path"] if used.get("hdri") else (
         ph.ensure("hdri", assets["hdri"], res)["hdri"] if assets.get("hdri") else None)
     if catalogue and catalogue.get(assets.get("hdri")):  # a named library sky wins over the mood role
@@ -394,9 +322,9 @@ def run(spec_path):
     textures = {layer: fetched[p] for layer, pbr in plan.items() for p, m in data["materials"].items()
                 if m is pbr and p in fetched}
     clk.lap("load_assets")
-    _assign(objs, plan, cache, textures)
+    sf.assign(objs, plan, cache, textures)
     style = be.style_context(objs, ctx["roles"], data, spec.get("purpose", "presentation"), _layer,
-                             lambda pbr: _material("context-muted", pbr, cache, {}))
+                             lambda pbr: sf.material("context-muted", pbr, cache, {}))
     clk.lap("materials")
     blocked = be.reframe(spec, ctx, data, be.bvh_clear(objs, ctx["roles"], ctx["subject_box"], _layer),
                          lambda x, y: _z(ground, x, y))
@@ -411,6 +339,11 @@ def run(spec_path):
     library = {"asset_library": lib, "asset_roles": al.role_ids(used), "assets_used": al.licences(used),
                "asset_instances": {**placed, **planted}, "asset_fallback": fallback,
                "instances": sg.plant_count({**placed, **planted}, used.get("people", {}).get("id"))}
+    eye, near = spec["views"][0]["camera"]["eye"], data["framing"][spec.get("purpose", "presentation")]["dicing"]
+    scene.cycles.offscreen_dicing_scale, scene.cycles.max_subdivisions = near["offscreen_scale"], near["max_subdivisions"]
+    diced = sf.dice([o for o in scene.objects if o.type == "MESH"], eye, near)
+    library["diced_meshes"] = diced
+    clk.lap("dicing")
     _world(scene, mood, hdri)
     _fog(scene, mood, tuple(spec['views'][0]['camera']['target']))
     _sun(scene, mood)
