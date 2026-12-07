@@ -2,8 +2,8 @@
 
     card(spec) -> {"id", mood, camera, sun, north, materials}     the user approves it: spec.approved_card = id
     composition(rgb, trace, spec, view) / tone(rgb, reference)  -> [{"rule", "ok", "value", "need"}]
-    round_report({"png", "trace", "spec"}) -> {"ok", "rules"}   each preview round
-    preflight(spec) -> {"ok", "rules"}   final only: card, and the newest preview round of each view
+    round_report({"png", "trace", "spec"}) -> {"ok", "rules"}   each preview round; rule `regression` against the round before
+    preflight(spec) -> {"ok", "rules"}   first preview round: the spec rules; final: card and the newest preview round
     py -3 gate.py card <spec.json> | final <spec.json> | check <round.png> <spec.json>
 Limits are below. The tone limits come from tone statistics of architecture visualisations [inferred]."""
 import hashlib
@@ -20,6 +20,8 @@ import look
 LENS_MM = {"eye": (24, 35), "interior": (18, 24), "aerial": (24, 35, 50), "detail": (50, 85, 135)}  # views[].kind
 EYE_M = (1.6, 1.7)
 UNIFORM_MAX, UNIFORM_STEP, UNIFORM_COLS = 0.25, 0.03, 100
+DENOISE_COLS = 400  # the median runs at this width, so that render noise does not split a surface
+DROP_MAX = 0.30     # largest loss of subject luminance against the round before
 THIRD_TOL = 0.08  # share of the frame height from a third line
 DRIFT_MAX_PX = 0.5
 TONE = {"black": ("luma_p05", 0.07, 0.25), "white": ("luma_p95", 0.72, 0.95), "saturation": ("saturation", 0.06, 0.35)}
@@ -44,13 +46,20 @@ def load(path):
         return px
 
 
+def _shrink(a, k):
+    h, w = a.shape[0] // k, a.shape[1] // k
+    return a[:h * k, :w * k, :3].reshape(h, k, w, k, 3).mean((1, 3))
+
+
 def uniform_area(rgb):
     """Largest share of the frame in one even surface. A region that touches the top edge is sky: left out."""
     a = np.asarray(rgb, np.float32)
     a = a / 255 if np.asarray(rgb).dtype == np.uint8 else a
-    k = max(1, a.shape[1] // UNIFORM_COLS)
-    h, w = a.shape[0] // k, a.shape[1] // k
-    s = a[:h * k, :w * k, :3].reshape(h, k, w, k, 3).mean((1, 3))
+    a = _shrink(a, max(1, a.shape[1] // DENOISE_COLS))
+    pad = np.pad(a, ((2, 2), (2, 2), (0, 0)), "edge")
+    a = np.median(np.lib.stride_tricks.sliding_window_view(pad, (5, 5), (0, 1)), (-2, -1))
+    s = _shrink(a, max(1, a.shape[1] // UNIFORM_COLS))
+    h, w = s.shape[:2]
     right = (np.abs(np.diff(s, axis=1)).max(2) < UNIFORM_STEP).tolist()
     down = (np.abs(np.diff(s, axis=0)).max(2) < UNIFORM_STEP).tolist()
     seen, best = [[False] * w for _ in range(h)], 0
@@ -130,29 +139,90 @@ def check(png, trace, spec):
     return composition(rgb, trace, spec, trace["view"]) + tone(rgb, spec.get("reference"))
 
 
+def subject_luma(rgb, trace):
+    """Median luminance of the middle of the frame just above the horizon: where a level camera has the subject."""
+    a = np.asarray(rgb)
+    a = a.astype(np.float32) / 255 if a.dtype == np.uint8 else a
+    h, w = a.shape[:2]
+    y = min(h, max(h // 5, int(h * (0.5 + (trace.get("frame") or {}).get("shift_y", 0) / 2))))
+    return float(np.median(a[y - h // 5:y, w // 4:3 * w // 4, :3] @ np.array([0.299, 0.587, 0.114], np.float32)))
+
+
+def _better(old, new):
+    """Names of the number rules that moved toward their target."""
+    want = {n: (lo + hi) / 2 for n, (_, lo, hi) in TONE.items()} | {"uniform_area": 0, "vertical_drift": 0}
+    was = {r["rule"]: r["value"] for r in old}
+    return [r["rule"] for r in new if r["rule"] in want and None not in (r["value"], was.get(r["rule"]))
+            and abs(r["value"] - want[r["rule"]]) < abs(was[r["rule"]] - want[r["rule"]]) - 0.005]
+
+
+def regression(item, rules):
+    """Compare with the newest earlier round of the view. A better number with a much darker subject is a fault.
+    Writes trace gate.regression. Returns the rules to add (none without an earlier round of the same lens)."""
+    png, trace = Path(item["png"]), item["trace"]
+    m = re.match(r"round(\d+)", png.name)
+    found = m and _newest(png.parent, trace["view"], below=int(m[1]))
+    if not found or not found[0].is_file() or found[1].get("frame", {}).get("lens_mm") != trace["frame"].get("lens_mm"):
+        return []
+    was, now = subject_luma(load(found[0]), found[1]), subject_luma(load(png), trace)
+    drop = round(1 - now / was, 3) if was else 0.0
+    better = _better(check(found[0], found[1], item["spec"]), rules)
+    res = {"flag": drop > DROP_MAX and bool(better), "against": found[0].name, "drop": drop, "improved": better}
+    trace.setdefault("gate", {})["regression"] = res
+    f = png.with_suffix(".trace.json")
+    if f.is_file():
+        f.write_text(json.dumps({**json.loads(f.read_text(encoding="utf-8")), "gate": trace["gate"]}, indent=1), encoding="utf-8")
+    return [_rule("regression", not res["flag"], drop,
+                  f"subject luminance loses <= {DROP_MAX:.0%} against {found[0].name} (better there: {', '.join(better) or 'none'})")]
+
+
 def round_report(item):
     """One finished preview {"png", "trace", "spec"}; a picture that cannot be read is a failed rule."""
     try:
         rules = check(item["png"], item["trace"], item["spec"])
+        rules += regression(item, rules)
     except (OSError, KeyError, RuntimeError, StopIteration) as e:
         rules = [_rule("readable", False, str(e)[:200], "preview PNG and trace")]
     return {"ok": all(r["ok"] for r in rules), "rules": rules}
 
 
-def _newest(folder, view):
+def _newest(folder, view, below=None):
     best = (-1, None)
     for f in Path(folder).glob("round*.trace.json"):
         m = re.match(r"round(\d+)", f.name)
-        if m and int(m[1]) > best[0]:
+        if m and int(m[1]) > best[0] and (below is None or int(m[1]) < below):
             t = json.loads(f.read_text(encoding="utf-8"))
             if t.get("view") == view:
                 best = (int(m[1]), (f.with_name(f.name.replace(".trace.json", ".png")), t))
     return best[1]
 
 
+def spec_rules(spec):
+    """The rules that the spec alone answers, before a render."""
+    rules = []
+    for c in card(spec)["camera"]:
+        kind, mm = c["kind"], c["lens_mm"]
+        if mm is not None:  # a named model view has its lens in the model; round_report judges it
+            rules.append(_rule("lens", mm in LENS_MM.get(kind, ()), mm, f"{kind}: {LENS_MM.get(kind)} mm"))
+        if kind == "eye":
+            h = c.get("eye_height_m")
+            rules.append(_rule("eye_height", h is not None and EYE_M[0] <= h <= EYE_M[1], h, f"eye_height_m {EYE_M}"))
+    if spec.get("sun"):
+        north = card(spec)["north"]
+        rules.append(_rule("north_source", north != "not set", north, "site.north_deg or project.north_deg"))
+    ref = spec.get("reference")
+    rules.append(_rule("reference", bool(ref) and Path(ref).is_file(), ref, "spec.reference is an image file"))
+    return rules
+
+
 def preflight(spec):
     if spec.get("quality") != "final":
-        return {"ok": True, "rules": []}
+        folder = (spec.get("output") or {}).get("dir")
+        if not folder or any(_newest(folder, v["name"]) for v in spec.get("views", [])):
+            return {"ok": True, "rules": []}
+        rules, why = spec_rules(spec), str(spec.get("gate_override") or "").strip()
+        ok = all(r["ok"] for r in rules)
+        return {"ok": ok or bool(why), "rules": rules, **({"override": why} if why and not ok else {})}
     cid = card(spec)["id"]
     rules = [_rule("card", spec.get("approved_card") == cid, spec.get("approved_card"),
                    f"the user approves `gate.py card`; then approved_card = {cid}")]
@@ -166,10 +236,11 @@ def preflight(spec):
 
 
 def require(spec):
-    """Stop a `quality: final` render that does not pass; the error has one line per rule."""
+    """Stop a render that does not pass preflight; the error has one line per rule."""
     g = preflight(spec)
     if not g["ok"]:
-        raise ValueError("final gate:\n" + "\n".join(
+        head = "final gate" if spec.get("quality") == "final" else 'preview gate (fix, or set spec gate_override: "<reason>")'
+        raise ValueError(head + ":\n" + "\n".join(
             f"{'pass' if r['ok'] else 'FAIL'} {r['rule']}: {r['value']} (need {r['need']})" for r in g["rules"]))
 
 

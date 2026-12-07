@@ -103,8 +103,61 @@ def test_latest_round_decides(tmp_path):
     assert "uniform_area" in bad(gate.preflight(s)["rules"])
 
 
-def test_preview_spec_needs_no_gate(tmp_path):
-    assert gate.preflight({**spec(tmp_path), "quality": "preview"}) == {"ok": True, "rules": []}
+def test_first_preview_round_runs_the_spec_rules(tmp_path):
+    s = {**spec(tmp_path, lens=40, eye_h=None), "quality": "preview", "sun": {"lat": -6.8}}
+    r = gate.preflight(s)
+    assert not r["ok"] and bad(r["rules"]) == {"lens", "eye_height", "reference", "north_source"}
+    with pytest.raises(ValueError, match="gate_override"):
+        gate.require(s)
+    o = gate.preflight({**s, "gate_override": "massing study"})
+    assert o["ok"] and o["override"] == "massing study" and bad(o["rules"])
+    assert not gate.preflight({**s, "quality": "final", "gate_override": "x"})["ok"]  # a final has no override
+    write(tmp_path, s, picture())  # a later round: round_report judges it
+    assert gate.preflight(s) == {"ok": True, "rules": []}
+
+
+def test_good_first_preview_passes(tmp_path):
+    s = {**ready(tmp_path), "quality": "preview"}
+    assert gate.preflight(s)["ok"], bad(gate.preflight(s)["rules"])
+
+
+def test_noise_does_not_split_an_even_surface():
+    rng = np.random.default_rng(3)
+    a = picture(flat_from=0.6).astype(float)
+    a[180:] += rng.normal(0, 10, a[180:].shape)  # render noise on the flat surface
+    assert gate.uniform_area(a.clip(0, 255).astype(np.uint8)) > 0.3
+
+
+def darker(img):
+    a = img.copy()
+    a[100:200] = (a[100:200] * 0.5).astype(np.uint8)  # the subject, just above the horizon
+    return a
+
+
+def test_darker_subject_for_a_better_number_is_a_regression(tmp_path):
+    s = ready(tmp_path)
+    write(tmp_path, s, picture(), n=1)
+    write(tmp_path, s, darker(picture(flat_from=0.97)), n=2)  # less even surface, dark subject
+    f = tmp_path / "round2.trace.json"
+    r = gate.round_report({"png": str(tmp_path / "round2.png"), "trace": json.loads(f.read_text()), "spec": s})
+    assert "regression" in bad(r["rules"])
+    got = json.loads(f.read_text())["gate"]["regression"]
+    assert got["against"] == "round1.png" and got["drop"] > 0.3 and "uniform_area" in got["improved"]
+
+
+GOLDEN = Path("P:/Arsitektur/SEMESTER 5/SPA 5/_render-3body/golden")  # owner's rounds; absent on other machines
+
+
+@pytest.mark.skipif(not (GOLDEN / "round30.png").is_file(), reason="no golden rounds here")
+def test_golden_rounds(tmp_path):
+    u = {n: gate.uniform_area(gate.load(GOLDEN / f"round{n}.png")) for n in (26, 30)}
+    assert abs(u[26] - u[30]) <= 0.02 and min(u.values()) > gate.UNIFORM_MAX
+    for n in (24, 25):
+        for ext in ("png", "trace.json"):
+            (tmp_path / f"round{n}.{ext}").write_bytes((GOLDEN / f"round{n}.{ext}").read_bytes())
+    t = json.loads((tmp_path / "round25.trace.json").read_text(encoding="utf-8"))
+    r = gate.round_report({"png": str(tmp_path / "round25.png"), "trace": t, "spec": t["spec"]})
+    assert "regression" in bad(r["rules"])
 
 
 def test_render_wait_refuses_a_failing_final(tmp_path):

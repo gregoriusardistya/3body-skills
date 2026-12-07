@@ -2,11 +2,14 @@
 
 `quality: final` renders only when every rule passes. `blender_render` and the Blender backend run the gate; a refused final gives one line for each rule. For a different engine, run `py -3 scripts/gate.py final spec.json` first (exit 1: do not render).
 
+The first preview round of a view folder runs the spec rules before the render: lens, eye_height (`eye_height_m`), north_source (with `sun`) and reference. The Blender backend refuses a spec that fails.
+
 ## Spec keys
 | Key | Rule |
 |---|---|
 | reference | Path of the reference image. Required for a final. |
 | approved_card | The id from `gate.py card`, set only after the user approves the card. |
+| gate_override | Reason text. A first preview renders with failed spec rules; the trace keeps the spec. No effect on a final. |
 | views[].kind | `eye` (default), `interior`, `aerial`, `detail`. Picks the lens and eye rules. |
 
 ## Rules
@@ -22,6 +25,12 @@ The gate reads the newest `round<N>` of each view in `output.dir`. Its card must
 | north_source | With a sun: north from `project.north_deg` or the model, not an assumption. |
 | black, white, saturation | After the grade: 5th percentile 0.07–0.25, 95th 0.72–0.95, saturation 0.06–0.35. |
 | reference | The image exists; the report gives the changes toward it. |
+
+## Regression
+Each preview round is compared with the earlier round of the same view and lens. The rule `regression` fails when a number rule moved toward its target and the subject luminance (middle of the frame above the horizon) fell by more than 30 %. The trace keeps `gate.regression`. A gate number is a fence, not a target: go back and change something else.
+
+## Broken picture
+`render_check` sets `check_ok` false and lists `check.broken`: magenta over 0.1 %, NaN or black pixels, plant instances on a road or paving layer (trace `plants_on`), and an object larger than 3 times the median of its category (trace `sizes`). The engine does not write `plants_on` and `sizes` yet: look at the image for these two.
 
 Not measured: the position of the main vertical edge. Trees give false edges. Look at the image: put that edge or the entrance near a vertical third line.
 
