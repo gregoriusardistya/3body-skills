@@ -158,8 +158,27 @@ def host_looks(pngs):
         return None
 
 
+def _gate(send, name, arg):
+    """gate.<name>(arg) in this process, or in Blender when this host has no numpy and Pillow (the MCP server)."""
+    try:
+        import numpy, PIL  # noqa: F401
+        import gate
+        return getattr(gate, name)(arg)
+    except ImportError:
+        r = send(f"import importlib, gate\nresult = importlib.reload(gate).{name}({arg!r})", timeout=300)
+        if not r.get("ok"):
+            return {"ok": False, "rules": [], "error": (r.get("error") or "")[-300:]}
+        return r["result"]
+
+
 def render_wait(spec_path, send, code, timeout_s=900):
     """blender_render(wait=true): start the render, wait in this process, return the short trace."""
+    f = Path(spec_path)
+    spec = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    if spec.get("quality") == "final":
+        g = _gate(send, "preflight", spec)
+        if not g["ok"]:
+            return {"ok": False, "error": "final gate", "gate": g}
     t0 = time.time()
     r = send(code)
     if not r.get("ok"):
@@ -172,7 +191,19 @@ def render_wait(spec_path, send, code, timeout_s=900):
     if looks is None:  # no Pillow on this host: ask Blender, with a short limit so the wait cannot hang
         lk = send(f"import blender_engine as be\nresult = [be.look_numbers(p) for p in {[t['image'] for t in full]!r}]", timeout=120)
         looks = lk["result"] if lk.get("ok") else [None] * len(full)
-    return short_trace(full, looks, time.time() - t0, w["timed_out"])
+    out = short_trace(full, looks, time.time() - t0, w["timed_out"])
+    if spec.get("quality") == "final":
+        try:
+            import grade
+            out["graded"] = [grade.file(t["image"]) for t in full]
+        except ImportError:
+            out["warnings"].append("not graded: run grade.py on the final PNG")
+    elif spec:  # every round: the gate rules that fail now, and the changes toward the reference
+        for v, t in zip(out["views"], full):
+            rules = _gate(send, "round_report", {"png": t.get("image"), "trace": t, "spec": spec}).get("rules", [])
+            v["gate_failed"] = [{k: x[k] for k in ("rule", "value")} for x in rules if not x["ok"]]
+            v["reference_changes"] = next((x["changes"] for x in rules if "changes" in x), None)
+    return out
 
 
 # ---- [bpy] parts: called inside Blender by backend_blender ----

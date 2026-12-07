@@ -32,4 +32,5 @@ Set it to false only for a deliberate worm's-eye or bird's-eye view.
 Divide the frame into three by three. Put the main vertical edge or the entrance on a vertical third line and the horizon on a horizontal third line. Put a person or a tree at a crossing point, not at the centre.
 
 ## 6. Check after the render
+The rules of sections 1–5 that a machine can measure are a gate on the final render: references/gate.md.
 `py -3 scripts/render_check.py <view>.png` reads luminance, clipped pixels and drift. Then look at the image: the entrance is visible, no object cuts the main volume, the people are to scale.

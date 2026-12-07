@@ -19,6 +19,7 @@ The same spec gives the same image on any engine. Design knowledge (moods, mater
    - Rhino: `backend_rhino.run(spec, doc)` in your own Rhino slot.
 5. Without MCP, wait in the same turn: poll `bpy.app.is_job_running('RENDER')` every 10 s (max 15 min), then confirm the PNG and its trace exist.
 6. Check: `py -3 scripts/render_check.py <view>.png`; with a reference, `py -3 scripts/look.py compare <view>.png <ref>` gives the next changes. Stop when no change is left or after 2 rounds without gain. Look at the final image only.
+   - Final gate: set `reference`; `blender_render` lists `gate_failed` each round (CLI: `gate.py check`). Show `gate.py card spec.json`; after the user says yes, set `approved_card`. A final that fails a rule is refused. Rules: references/gate.md.
 7. Compare rounds: `node ../../scripts/usage.mjs report --since 7 --skill 3body-render`.
 
 ## Rules

@@ -18,5 +18,8 @@ py -3 scripts/tune.py "<the user's words>" --model <project>/_render-3body/site.
 3. With a reference: `tune.py "" --model site.glb --ref ref.jpg` → `mood` and `look.kelvin` from the image, tagged `[reference]`.
 4. User value over the reference: `tune.py "" --ref ref.jpg --set mood=overcast` → `mood overcast [user]`.
 
+## Approval
+Before the final, show `py -3 scripts/gate.py card spec.json` (mood, camera, sun, north, materials). The user approves it; then set `"approved_card": "<id>"`. A change of any of these gives a new id.
+
 ## Rounds
 After each preview: `py -3 scripts/look.py compare <round>.png <ref>`. Each change names a field and a signed delta (exposure EV, kelvin, sun elevation, haze) or a new mood. Apply it with `--set`, render again. Stop when no change is left, or after 2 rounds without gain (at most 4 previews).

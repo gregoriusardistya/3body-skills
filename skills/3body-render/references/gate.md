@@ -1,0 +1,29 @@
+# Final gate and grade
+
+`quality: final` renders only when every rule passes. `blender_render` runs the gate. Before a final from another path, run `py -3 scripts/gate.py final spec.json` (exit 1: do not render).
+
+## Spec keys
+| Key | Rule |
+|---|---|
+| reference | Path of the reference image. Required for a final. |
+| approved_card | The id from `gate.py card`, set only after the user approves the card. |
+| views[].kind | `eye` (default), `interior`, `aerial`, `detail`. Picks the lens and eye rules. |
+
+## Rules
+The gate reads the newest `round<N>` of each view in `output.dir`. Its card must equal the card of the final spec.
+
+| Rule | Pass |
+|---|---|
+| lens | eye 24 or 35 mm; interior 18 or 24; aerial 24, 35 or 50; detail 50, 85 or 135. |
+| eye_height | eye views: 1.6–1.7 m above the ground layers, measured in the trace. Set `eye_height_m`. |
+| horizon_third | eye views: horizon within 0.08 of a third line of the frame height. Move `target` z. |
+| vertical_drift | 0.5 px or less. |
+| uniform_area | The largest even surface (sky not counted) is less than 25 % of the frame. |
+| north_source | With a sun: north from `project.north_deg` or the model, not an assumption. |
+| black, white, saturation | After the grade: 5th percentile 0.07–0.25, 95th 0.72–0.95, saturation 0.06–0.35. |
+| reference | The image exists; the report gives the changes toward it. |
+
+Not measured: the position of the main vertical edge. Trees give false edges. Look at the image: put that edge or the entrance near a vertical third line.
+
+## Grade
+`grade.py` writes `<name>-graded.png` (soft curve, warm highlights, cool shadows, lifted blacks, fine grain). The render file stays. `blender_render` grades each final.
