@@ -11,7 +11,8 @@ The same spec gives the same image on any engine. Design knowledge (moods, mater
 0. Tune: `py -3 scripts/tune.py "<the user's words>" --model <glb> [--ref <image>] [--context <layer>] -o spec.json`. Show the summary, ask its questions (at most 3). How: references/prompting.md.
 1. Spec: write `spec.json` with the keys in references/spec.md. Camera: references/camera-composition.md. Presets: references/moods-materials.md.
 2. Check: `py -3 scripts/render_spec.py check spec.json`. Fix each FAULT; never render a failing spec.
-3. Model: Blender reads the .glb from `rhino_export.py` (object name = layer path). Rhino reads the .3dm in its own units.
+3. Model: Blender reads the .glb from `rhino_export.py` (object name = layer path). Rhino reads the .3dm in its own units. From the owner's open Rhino, use `rhino_export.export_live(doc, out, plants=[globs])`: visible layers only, the doc is not changed; proxy plants become positions for the `planting` key.
+   - A view the user marks on a screenshot: cast a ray from the same viewport through that pixel to the ground, eye = hit + 1.6 m, give an explicit camera with its own view name (framing does not move it).
 4. Engine, Blender first:
    - Plugin MCP server: `blender_launch`, then ONE call `blender_render(spec_path)`: it waits and returns a short JSON trace (device, seconds, image, look numbers, warnings); do not poll. `blender_scene`, `blender_screenshot`, `blender_run` only to inspect a fault.
    - Without MCP: `py -3 scripts/blender_client.py launch`, then `... render spec.json`.
@@ -29,6 +30,7 @@ The same spec gives the same image on any engine. Design knowledge (moods, mater
 - A preview writes `round<N>.png` (`output.round`), a final `final-<tag>.png` (`output.tag`). A final is never written over.
 - Assets: the user's library first (`scripts/asset_library.py`, read only; root and ids from the spec, env `BODY3_ASSETS` or `<LOCALAPPDATA>/3body/assets.json`; references/asset-library.md), Poly Haven only for gaps. No machine path or asset id in the plugin. The trace lists `asset_roles`, `assets_used` (id, licence) and `asset_fallback`.
 - Never close the owner's Blender or Rhino; close only a Blender you launched.
+- A render over about 2 minutes (a final) runs in a background shell; never block the turn on it. If a wait does not return, look for the PNG and trace before any new render.
 - Label claims measured, inferred or guess; take seconds, device and scores from the trace.
 
 Hands off to: 3body-rhino-gh (geometry, named views), 3body-drafter (sheets with a render), 3body-thinker (costly look choices). Learning loop: README.md.

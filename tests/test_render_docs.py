@@ -9,7 +9,7 @@ sys.path.insert(0, str(SKILL / "scripts"))
 import render_spec as rs  # noqa: E402
 
 DOC = (SKILL / "references" / "spec.md").read_text(encoding="utf-8")
-TOP = {"version", "engine", "model", "output", "views", "mood", "sun", "materials", "extras", "quality", "scene", "assets",
+TOP = {"planting", "version", "engine", "model", "output", "views", "mood", "sun", "materials", "extras", "quality", "scene", "assets",
        "purpose", "project"}
 
 
@@ -33,7 +33,7 @@ def test_example_passes_check(tmp_path):
     spec = example()
     model = tmp_path / "site.glb"
     model.write_bytes(b"x")
-    spec["model"] = str(model)
+    spec["model"] = spec["planting"]["placements"] = str(model)
     assert rs.check(spec) == []
 
 

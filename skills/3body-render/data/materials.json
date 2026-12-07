@@ -1,5 +1,9 @@
 {
  "_doc": "PBR presets for the layer->material map. base_color sRGB hex; roughness, metallic, transmission 0..1; ior for glass/water.",
+ "shingle-dark": {"base_color": "#4a443e", "roughness": 0.8, "metallic": 0.0, "tile_m": 2.0, "tint": 0.75},
+ "shingle-cedar": {"base_color": "#b28a64", "roughness": 0.75, "metallic": 0.0, "tile_m": 2.0, "tint": 0.45},
+ "asphalt": {"base_color": "#4b4a48", "roughness": 0.85, "metallic": 0.0, "tile_m": 3.0, "tint": 0.3},
+ "stone-paving": {"base_color": "#b9b2a6", "roughness": 0.7, "metallic": 0.0, "tile_m": 2.0, "tint": 0.25},
  "clay": {
   "base_color": "#d9d6d0",
   "roughness": 0.85,

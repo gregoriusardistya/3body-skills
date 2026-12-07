@@ -6,6 +6,7 @@ Block instances are exploded so each piece keeps its own layer. Curves, points a
 Blender reads the layer path back from the object name (text before '|').
 export() also writes <out stem>.probe.json (project.py); probe(doc, model, out) writes only the probe from a
 doc that already holds the model (no glb, the doc is not changed)."""
+import json
 import math
 from pathlib import Path
 
@@ -82,3 +83,68 @@ def export(doc, model, out):
     if not doc.ExportSelected(str(out)):
         raise RuntimeError(f"Rhino could not export {out}")
     return {"objects": n, "glb": str(out), "units": str(doc.ModelUnitSystem), "probe": str(probe(doc, model, out))}
+
+
+def export_live(doc, out, plants=(), skip=()):
+    """Copy the visible objects of an open doc into a headless doc and export that: the open doc is not changed.
+    Layers that match a `plants` glob are not exported; their position and height go to <out stem>.plants.json
+    (planting.py). Layers that match a `skip` glob are left out."""
+    from fnmatch import fnmatchcase
+    tmp = Rhino.RhinoDoc.CreateHeadless(None)
+    tmp.ModelUnitSystem = doc.ModelUnitSystem
+    scale = Rhino.RhinoMath.UnitScale(doc.ModelUnitSystem, Rhino.UnitSystem.Meters)
+    index, placed, n = {}, [], [0]
+
+    def layer_index(path):
+        if path not in index:
+            index[path] = tmp.Layers.FindByFullPath(path, -1)
+            parent = None
+            for part in path.split("::"):
+                full = part if parent is None else f"{parent[0]}::{part}"
+                i = tmp.Layers.FindByFullPath(full, -1)
+                if i < 0:
+                    layer = Rhino.DocObjects.Layer()
+                    layer.Name = part
+                    if parent:
+                        layer.ParentLayerId = tmp.Layers[parent[1]].Id
+                    i = tmp.Layers.Add(layer)
+                parent = (full, i)
+            index[path] = parent[1]
+        return index[path]
+
+    def add(g, path):
+        a = Rhino.DocObjects.ObjectAttributes()
+        a.LayerIndex, a.Name = layer_index(path), f"{path}|{n[0]}"
+        tmp.Objects.Add(g, a)
+        n[0] += 1
+
+    try:
+        for o in doc.Objects.GetObjectList(Rhino.DocObjects.ObjectEnumeratorSettings()):
+            layer = doc.Layers[o.Attributes.LayerIndex]
+            path = layer.FullPath
+            if not (o.Visible and layer.IsVisible) or any(fnmatchcase(path, g) for g in skip):
+                continue
+            if any(fnmatchcase(path, g) for g in plants):
+                b = o.Geometry.GetBoundingBox(True)
+                c = b.Center
+                placed.append({"layer": path, "at": [c.X * scale, c.Y * scale, b.Min.Z * scale],
+                               "height": (b.Max.Z - b.Min.Z) * scale})
+            elif o.ObjectType == Rhino.DocObjects.ObjectType.InstanceReference:
+                pieces, attrs, xforms = o.Explode(True)
+                for g, a, x in zip(pieces, attrs, xforms):
+                    if g.ObjectType in RENDERABLE:
+                        g = g.Geometry.Duplicate()
+                        g.Transform(x)
+                        add(g, doc.Layers[a.LayerIndex].FullPath)
+            elif o.ObjectType in RENDERABLE:
+                add(o.Geometry.Duplicate(), path)
+        for o in tmp.Objects.GetObjectList(Rhino.DocObjects.ObjectEnumeratorSettings()):
+            o.Select(True)
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        if not tmp.ExportSelected(str(out)):
+            raise RuntimeError(f"Rhino could not export {out}")
+    finally:
+        tmp.Dispose()
+    side = Path(out).with_suffix(".plants.json")
+    side.write_text(json.dumps(placed), encoding="utf-8")
+    return {"objects": n[0], "plants": len(placed), "glb": str(out), "placements": str(side)}

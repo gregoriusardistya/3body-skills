@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import metrics  # noqa: E402
+import planting  # noqa: E402
 import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
 import asset_library as al  # noqa: E402
@@ -36,8 +37,7 @@ def _new_scene():
     if old:
         bpy.data.scenes.remove(old)
     for col in [c for c in bpy.data.collections if c.name.startswith(rc.GENERATED)]:
-        for o in list(col.objects):
-            bpy.data.objects.remove(o)
+        bpy.data.batch_remove(list(col.objects))  # one by one took minutes with thousands of plants
         bpy.data.collections.remove(col)
     scene = bpy.data.scenes.new(SCENE)
     bpy.context.window.scene = scene
@@ -124,10 +124,12 @@ def _textured(m, maps, tile_m, tint_hex, tint_fac):
     tint.inputs["B"].default_value = (*rc.hex_rgb(tint_hex), 1)
     links.new(tex("diff", True), tint.inputs["A"])
     links.new(tint.outputs["Result"], bsdf.inputs["Base Color"])
-    links.new(tex("rough", False), bsdf.inputs["Roughness"])
-    nm = n.new("ShaderNodeNormalMap")
-    links.new(tex("nor", False), nm.inputs["Color"])
-    links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    if "rough" in maps:  # some library materials have no roughness or normal map
+        links.new(tex("rough", False), bsdf.inputs["Roughness"])
+    if "nor" in maps:
+        nm = n.new("ShaderNodeNormalMap")
+        links.new(tex("nor", False), nm.inputs["Color"])
+        links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
 
 
 def _material(name, pbr, cache, textures):
@@ -210,7 +212,7 @@ def _place(scene, inst, used, data, target):
     import random
     col_out = bpy.data.collections.new(ASSETS)
     scene.collection.children.link(col_out)
-    cache, count = {}, {}
+    cache, count, variants = {}, {}, {}
     for it in inst:
         entry = used["people"] if it["kind"] == "person" else used["trees"][it["species"]]
         if entry["id"] not in cache:
@@ -223,10 +225,13 @@ def _place(scene, inst, used, data, target):
         else:  # a realistic figure keeps its own size and looks toward the target (its front is -Y)
             s, sink = 1.0, 0.0
             turn = math.atan2(target[0] - it["at"][0], -(target[1] - it["at"][1]))
-        e = bpy.data.objects.new(f"{ASSETS}::{entry['id']}", None)
-        e.instance_type, e.instance_collection = "COLLECTION", col
         x, y, z = it["at"]
-        e.location, e.rotation_euler, e.scale = (x, y, z - base * s - sink), (0, 0, turn), (s, s, s)
+        if it["kind"] == "tree":  # one variant of the asset set, not the whole set
+            e = planting.instance(col, rng, (x, y, z - sink), s * native, turn, f"{ASSETS}::{entry['id']}", variants)
+        else:
+            e = bpy.data.objects.new(f"{ASSETS}::{entry['id']}", None)
+            e.instance_type, e.instance_collection = "COLLECTION", col
+            e.location, e.rotation_euler, e.scale = (x, y, z - base * s - sink), (0, 0, turn), (s, s, s)
         col_out.objects.link(e)
         count[entry["id"]] = count.get(entry["id"], 0) + 1
     return count
@@ -374,9 +379,14 @@ def run(spec_path):
     # the user's library first; Poly Haven only for the gaps
     fetched = {k: {**_lib_images(e), **({"tint": e["tint"]} if "tint" in e else {})}
                for k, e in used.get("materials", {}).items()}
-    fetched.update({k: ph.ensure("texture", v, res) for k, v in (assets.get("textures") or {}).items() if k not in fetched})
+    catalogue = al.load(al.settings(assets.get("library"))["root"])
+    for k, v in (assets.get("textures") or {}).items():  # a library id first, else a Poly Haven id
+        e = catalogue.get(v) if catalogue else None
+        fetched[k] = _lib_images(e) if e else ph.ensure("texture", v, res)
     hdri = used["hdri"]["file_path"] if used.get("hdri") else (
         ph.ensure("hdri", assets["hdri"], res)["hdri"] if assets.get("hdri") else None)
+    if catalogue and catalogue.get(assets.get("hdri")):  # a named library sky wins over the mood role
+        hdri = catalogue.get(assets["hdri"])["file_path"]
     # the plan is keyed by layer; the spec names textures by material preset, so match on the preset's dict
     textures = {layer: fetched[p] for layer, pbr in plan.items() for p, m in data["materials"].items()
                 if m is pbr and p in fetched}
@@ -393,7 +403,8 @@ def run(spec_path):
     _add_meshes(scene, meshes, plan, cache, textures)
     placed = _place(scene, made.pop("instances", []), used, data, spec["views"][0]["camera"]["target"]) if used else {}
     library = {"asset_library": lib, "asset_roles": al.role_ids(used), "assets_used": al.licences(used),
-               "asset_instances": placed, "asset_fallback": fallback}
+               "asset_instances": {**placed, **planting.apply(scene, spec, catalogue, _lib_collection, ASSETS + " planting")},
+               "asset_fallback": fallback}
     _world(scene, mood, hdri)
     _fog(scene, mood, tuple(spec['views'][0]['camera']['target']))
     _sun(scene, mood)

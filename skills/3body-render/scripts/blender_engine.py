@@ -48,6 +48,8 @@ class Clock:
 
 def trim_ev(median, band):
     """EV that moves the median luminance to the middle of band; 0 inside the band."""
+    if median < 0.02:  # an unreadable or black frame is a fault, not a dark picture: trimming would wash it out
+        return 0.0
     if median is None or band[0] <= median <= band[1]:
         return 0.0
     ev = TRIM_GAMMA * math.log2(sum(band) / 2 / max(median, 1e-3))
@@ -147,6 +149,15 @@ def short_trace(traces, looks, wall_s, timed_out=False):
             "warnings": sorted(set(warns))}
 
 
+def host_looks(pngs):
+    """look numbers read in this process (no bridge round trip). None when a PNG cannot be read here."""
+    try:
+        import look
+        return [{k: v for k, v in look.analyze(str(p)).items() if k in LOOK_KEYS} for p in pngs]
+    except Exception:
+        return None
+
+
 def render_wait(spec_path, send, code, timeout_s=900):
     """blender_render(wait=true): start the render, wait in this process, return the short trace."""
     t0 = time.time()
@@ -157,8 +168,10 @@ def render_wait(spec_path, send, code, timeout_s=900):
     traces = [Path(p).with_name(Path(p).stem + ".trace.json") for p in pngs]
     w = wait_traces(traces, since=t0 - 1, timeout_s=timeout_s)
     full = [json.loads(Path(p).read_text(encoding="utf-8")) for p in w["done"]]
-    lk = send(f"import blender_engine as be\nresult = [be.look_numbers(p) for p in {[t['image'] for t in full]!r}]")
-    looks = lk["result"] if lk.get("ok") else [None] * len(full)
+    looks = host_looks([t["image"] for t in full])
+    if looks is None:  # no Pillow on this host: ask Blender, with a short limit so the wait cannot hang
+        lk = send(f"import blender_engine as be\nresult = [be.look_numbers(p) for p in {[t['image'] for t in full]!r}]", timeout=120)
+        looks = lk["result"] if lk.get("ok") else [None] * len(full)
     return short_trace(full, looks, time.time() - t0, w["timed_out"])
 
 
@@ -250,8 +263,10 @@ def reframe(spec, ctx, data, clear, ground_z):
             c["eye"] = [c["eye"][0], c["eye"][1], (z if z is not None else box[2]) + c["eye_height_m"]]
         warns = (["blocked_view"] if share > fm.BLOCKED_MAX else []) + (
             ["hero_is_aerial"] if rec.get("hero_fallback") == "aerial" else [])
-        out[v["name"]] = {"blocked": share, "turn_deg": turn, **rec, "warnings": warns, "fill_band": fr["fill"],
-                          "fill": fm.fill_of(c, v.get("vertical_correction", True), box)}
+        fill = fm.fill_of(c, v.get("vertical_correction", True), box)
+        out[v["name"]] = {"blocked": share, "turn_deg": turn, **rec, "warnings": warns}
+        if fill != float("inf"):  # an eye inside the subject box (a fixed view on the site) has no fill to check
+            out[v["name"]].update(fill=fill, fill_band=fr["fill"])
     return out
 
 

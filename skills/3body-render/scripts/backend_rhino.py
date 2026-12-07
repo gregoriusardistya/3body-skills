@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent)]
 import metrics  # noqa: E402
 import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
@@ -326,4 +326,4 @@ def run(spec_path, doc, import_model=True):
 
 if __name__ == "__main__" and os.environ.get("RENDER_SPEC"):
     import scriptcontext
-    run(os.environ["RENDER_SPEC"], scriptcontext.doc)
+    traces = run(os.environ["RENDER_SPEC"], scriptcontext.doc)

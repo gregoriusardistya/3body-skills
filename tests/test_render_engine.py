@@ -202,3 +202,7 @@ def test_clear_drops_samples_buried_under_context():
         return 1.0 if end in buried else None
     assert be.make_clear(BOX, cast)(EYE, TGT) == 0.0  # S3b live: 5/9 blocked at every eye before this rule
     assert be.make_clear(BOX, lambda o, d, dist: 1.0)(EYE, TGT) == 1.0  # every point buried: nothing to see
+
+
+def test_a_black_read_never_trims_the_exposure():
+    assert be.trim_ev(0.0, [0.3, 0.6]) == 0.0

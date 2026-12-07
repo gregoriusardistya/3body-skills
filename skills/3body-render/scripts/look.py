@@ -150,5 +150,6 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     res = analyze(a[1]) if a[:1] == ["analyze"] and len(a) == 2 else compare(a[1], a[2]) if a[:1] == ["compare"] and len(a) == 3 else None
     if res is None:
-        sys.exit(__doc__)
+        print("usage: look.py analyze <image> | compare <render> <target>")
+        sys.exit(0 if a[:1] in (["--help"], ["-h"]) else 2)
     print(json.dumps(res))

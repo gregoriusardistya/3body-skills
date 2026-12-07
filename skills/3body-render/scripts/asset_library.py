@@ -18,7 +18,7 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 CATALOGUE = Path("_katalog") / "catalog.jsonl"
-IMAGE_ROLES = {"diff": ("_diff",), "rough": ("_rough",), "nor": ("_nor_gl",)}
+IMAGE_ROLES = {"diff": ("_diff", "_color."), "rough": ("_rough",), "nor": ("_nor_gl", "_normalgl")}
 
 
 def roles(root=DATA):

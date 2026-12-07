@@ -101,7 +101,7 @@ def check_assets(assets, data):
     bad = [f"assets.{k} is unknown" for k in set(assets) - ASSET_KEYS]
     ids = ([("hdri", assets["hdri"])] if "hdri" in assets else []) + list((assets.get("textures") or {}).items())
     bad += [f"assets id {i!r} must be lower-case letters, digits and _" for _, i in ids
-            if not (isinstance(i, str) and re.fullmatch(r"[a-z0-9_]+", i))]
+            if not (isinstance(i, str) and re.fullmatch(r"[A-Za-z0-9_]+", i))]
     bad += [f"assets.textures key {m!r} is not in materials.json" for m in (assets.get("textures") or {})
             if m not in data["materials"]]
     lib = assets.get("library")
@@ -116,6 +116,20 @@ def check_assets(assets, data):
     if assets.get("res", "2k") not in ("1k", "2k", "4k"):
         bad.append("assets.res must be 1k, 2k or 4k")
     return bad
+
+
+def check_planting(cfg):
+    """planting {placements, layers {glob: {ids, per?, spread_m?, height_scale?, max_height_m?}}} (planting.py)."""
+    if cfg is None:
+        return []
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("layers"), dict):
+        return ["planting needs placements and layers"]
+    bad = [] if Path(str(cfg.get("placements"))).is_file() else ["planting.placements file does not exist"]
+    bad += [f"planting.layers[{g!r}] needs ids" for g, r in cfg["layers"].items()
+            if not (isinstance(r, dict) and r.get("ids"))]
+    need = ("on", "ids", "per_m2", "height_m", "area")
+    return bad + [f"planting.scatter[{i}] needs {', '.join(need)}" for i, r in enumerate(cfg.get("scatter", []))
+                  if not (isinstance(r, dict) and all(r.get(k) for k in need))]
 
 
 def _vec3(v):
@@ -210,6 +224,7 @@ def check(spec, data=None):
             for x in spec.get("extras", []) if x not in data["extras"]]
     bad += _scene(spec, data)
     bad += check_assets(spec.get("assets") or {}, data)
+    bad += check_planting(spec.get("planting"))
     if spec.get("quality", "preview") not in QUALITIES:
         bad.append(f"quality must be one of {QUALITIES}")
     return bad

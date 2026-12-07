@@ -23,6 +23,7 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
   "materials": {"MASSA": "concrete-exposed", "KONTUR": "forest-floor"},
   "extras": ["trees", "vegetation", "people", "path", "ground-texture"],
   "quality": "preview",
+  "planting": {"placements": "<project>/_render-3body/site.plants.json", "layers": {"Land::Trees*": {"ids": ["<asset id>"], "per": 1}}},
   "scene": {
     "ground_layers": ["KONTUR"],
     "trees": {"species": ["birch", "eucalyptus"], "area": [-66, -42, 95, 95], "spacing_m": 6, "at": [[-50.2, -32.5]], "seed": 11},
@@ -71,6 +72,7 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
 | `sun.tz` | Hour offset -12..14 (WIB = 7). |
 | `materials` | {layer path: preset in `data/materials.json`}. A layer that is not listed renders as `clay`. |
 | `extras` | Words from `data/extras.json`. Nothing that is not in the model is added unless its word is here. |
+| `planting` | Optional. Replaces proxy planting with library assets: `placements` (the .plants.json of `rhino_export.export_live`) and `layers` {layer glob: `ids`, `per`, `spread_m`, `height_scale`, `max_height_m`}; `scatter` [{`on`, `ids`, `per_m2`, `height_m`, `area`, `sink_m`}] for grass on the lawn or a tree line on the hills; `seed`, `clear_eye_m`. |
 | `quality` | `preview` (default, low samples) or `final`. |
 | `scene` | Optional geometry that is not in the model. Each part needs its word in `extras`. |
 | `scene.ground_layers` | Terrain layers that the scene parts stand on. Required when a scene part is present. |
