@@ -123,9 +123,9 @@ def _surface(scene, rules, seed, clear):
     return out
 
 
-def apply(scene, spec, catalogue, collection_of, parent_name):
+def apply(scene, spec, catalogue, collection_of, parent_name, lap=lambda name: None):
     """[bpy] Link each asset once and instance it. collection_of(entry) -> (collection, native height, base z).
-    Return {id: count}; an unknown id is a fault."""
+    Return {id: count}; an unknown id is a fault. lap(name) records the time of each of the three stages."""
     import bpy
     cfg = spec.get("planting")
     if not cfg:
@@ -134,7 +134,9 @@ def apply(scene, spec, catalogue, collection_of, parent_name):
     cam = spec["views"][0]["camera"]
     clear = (tuple(cam["eye"][:2]), tuple(cam["target"][:2]), cfg.get("clear_eye_m", 2.0))
     inst = _surface(scene, cfg.get("scatter", []), cfg.get("seed", 0), clear)  # before any instance exists
+    lap("planting_raycast")
     inst += plan(placements, cfg["layers"], cfg.get("seed", 0), clear)
+    lap("planting_plan")
     ids = {i["id"] for i in inst}
     entries = {i: catalogue.get(i) if catalogue else None for i in ids}
     missing = sorted(i for i, e in entries.items() if e is None)
@@ -150,4 +152,5 @@ def apply(scene, spec, catalogue, collection_of, parent_name):
         col_out.objects.link(instance(cols[aid], rng, it["at"], it["height"], it["turn"],
                                       f"{parent_name}::{aid}", variants))
         count[aid] = count.get(aid, 0) + 1
+    lap("planting_instance")
     return count

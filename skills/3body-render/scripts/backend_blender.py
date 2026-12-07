@@ -13,6 +13,7 @@ import metrics  # noqa: E402
 import planting  # noqa: E402
 import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
+import stages as sg  # noqa: E402
 import asset_library as al  # noqa: E402
 import blender_engine as be  # noqa: E402
 import polyhaven as ph  # noqa: E402
@@ -362,17 +363,19 @@ def run(spec_path):
     if spec["engine"] != "blender":
         raise ValueError("backend_blender renders engine 'blender' only")
     spec["output"]["size"] = (spec["output"]["width"], spec["output"]["height"])
-    clk, scene = be.Clock(), _new_scene()
+    clk, scene = sg.Stages(), _new_scene()
+    clk.lap("clear_scene")
     sha = pj.sha256(spec["model"])  # once per round; project.sha256 keeps it while the file is unchanged
     clk.lap("hash")
     objs, reused = _import(scene, spec["model"], sha)
-    clk.lap("import_or_reuse")
+    clk.lap("import_glb")
     be.remember(objs)  # a reused import gets its own materials back
     _probe(spec["model"], objs)
     ctx = pj.resolve(spec["model"], spec)
     sc = spec.get("scene") or {}
     ground = _ground(objs, sc.get("ground_layers") or [n for n, r in ctx["roles"].items() if r == "context"])
     plan, cache, mood = rc.material_plan(spec, data), {}, rc.lights(spec, data)
+    clk.lap("ground_bvh")
     assets = spec.get("assets") or {}
     res = assets.get("res", "2k")
     used, fallback, lib = _library(spec, sc)
@@ -390,21 +393,24 @@ def run(spec_path):
     # the plan is keyed by layer; the spec names textures by material preset, so match on the preset's dict
     textures = {layer: fetched[p] for layer, pbr in plan.items() for p, m in data["materials"].items()
                 if m is pbr and p in fetched}
+    clk.lap("load_assets")
     _assign(objs, plan, cache, textures)
     style = be.style_context(objs, ctx["roles"], data, spec.get("purpose", "presentation"), _layer,
                              lambda pbr: _material("context-muted", pbr, cache, {}))
-    clk.lap("setup")
+    clk.lap("materials")
     blocked = be.reframe(spec, ctx, data, be.bvh_clear(objs, ctx["roles"], ctx["subject_box"], _layer),
                          lambda x, y: _z(ground, x, y))
-    clk.lap("bvh")
+    clk.lap("reframe_bvh")
     keep = _keep_out(objs, (sc.get("trees") or {}).get("keep_clear", []))
     instanced = {"trees": set(used.get("trees", {})), "people": "people" in used} if used else None
     meshes, made = vg.build(sc, data, keep, lambda x, y: _z(ground, x, y), rc.GENERATED, instanced) if sc else ([], {})
     _add_meshes(scene, meshes, plan, cache, textures)
     placed = _place(scene, made.pop("instances", []), used, data, spec["views"][0]["camera"]["target"]) if used else {}
+    clk.lap("vegetation")
+    planted = planting.apply(scene, spec, catalogue, _lib_collection, ASSETS + " planting", clk.lap)
     library = {"asset_library": lib, "asset_roles": al.role_ids(used), "assets_used": al.licences(used),
-               "asset_instances": {**placed, **planting.apply(scene, spec, catalogue, _lib_collection, ASSETS + " planting")},
-               "asset_fallback": fallback}
+               "asset_instances": {**placed, **planted}, "asset_fallback": fallback,
+               "instances": sg.plant_count({**placed, **planted}, used.get("people", {}).get("id"))}
     _world(scene, mood, hdri)
     _fog(scene, mood, tuple(spec['views'][0]['camera']['target']))
     _sun(scene, mood)
@@ -425,18 +431,22 @@ def run(spec_path):
             cam_spec["eye"] = [cam_spec["eye"][0], cam_spec["eye"][1], z + cam_spec["eye_height_m"]]
         frame = rc.camera_frame(cam_spec, aspect, view.get("vertical_correction", True))
         cam = _camera(scene, view, frame, aspect, mood)
+        clk.lap("lights_camera")
+        drift = _drift(scene, cam, frame)
+        clk.lap("depsgraph_update")
         png = rc.output_path(spec, view["name"])  # a preview never writes over a final (LESSONS #259)
         scene.render.filepath = str(png)
         trace = rc.trace(spec, bpy.app.version_string, {"view": view["name"], "frame": frame, "light": mood,
                                                         "scene": made, "image": str(png), **device, **library,
-                                                        "vertical_drift_px": _drift(scene, cam, frame),
+                                                        "vertical_drift_px": drift,
                                                         "reused_import": reused, "context_style": style,
                                                         **blocked.get(view["name"], {}), "exposure_ev": scene.view_settings.exposure,
                                                         **{k: view[k] for k in ("exposure_trim",) if k in view}}, sha)
-        clk.lap("setup")
+        clk.lap("trace")
         t0 = time.time()
 
         def unhook():
+            clk.unwatch(bpy.app.handlers.render_stats)
             for hs in (bpy.app.handlers.render_complete, bpy.app.handlers.render_cancel):
                 for h in [h for h in hs if h in (done, cancelled)]:
                     hs.remove(h)
@@ -448,7 +458,7 @@ def run(spec_path):
                 json.dumps(trace, indent=1, default=str), encoding="utf-8") and None, first_interval=0.5)
 
         def done(*_):
-            unhook()
+            clk.render_end()
             r = scene.render
             trace.update(render_seconds=round(time.time() - t0, 1), samples=scene.cycles.samples,
                          width=r.resolution_x, height=r.resolution_y)
@@ -458,13 +468,15 @@ def run(spec_path):
             bpy.app.timers.register(finish, first_interval=0.5)
 
         def finish():
+            unhook()  # handler lists change on the main thread only
             clk.lap(None)  # the render time is render_seconds, not setup
             if spec["quality"] != "final" and be.exposure_trim(scene, png, view, trim, band):
                 view["exposure_trim"]["first_render_s"] = trace["render_seconds"]
                 queue.insert(0, view)  # the trace is written after the trimmed render only
                 return start() and None
             check = be.check_png(png, trace)
-            trace["timing"] = {**clk.t, "render": trace["render_seconds"], "check": round(clk.now() - clk.last, 2)}
+            clk.lap("check")
+            trace.update(timing={**clk.t, "render": trace["render_seconds"], "check": clk.stages["check"]}, stages=clk.stages, ram_mb=sg.peak_ram_mb())
             trace.update(check_ok=check["ok"], check_faults=check["faults"], **{k: check[k] for k in ("mean_luminance", "black_clip", "white_clip")})
             metrics.log_render(trace, trace["render_seconds"], check)
             png.with_name(png.stem + ".trace.json").write_text(json.dumps(trace, indent=1, default=str), encoding="utf-8")
@@ -479,6 +491,7 @@ def run(spec_path):
         if device["device"] == "GPU" and scene.cycles.device != "GPU":
             raise RuntimeError(f"GPU was selected but scene.cycles.device is {scene.cycles.device!r}")
         with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):
+            clk.render_begin(bpy.app.handlers.render_stats)
             bpy.ops.render.render("INVOKE_DEFAULT", write_still=True)
         return trace
 
