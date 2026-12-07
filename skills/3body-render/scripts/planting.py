@@ -31,26 +31,35 @@ def pick_variants(names):
     return sorted(n for _, n in best.values())
 
 
-def instance(col, rng, at, height, turn, name, cache):
-    """[bpy] A copy (shared mesh) of one variant of the linked collection, scaled to height, standing at `at`."""
-    import bpy
+def variants_of(col):
+    """[bpy] The variant objects of a linked asset collection."""
+    meshes = {o.name: o for o in col.objects if o.type == "MESH"} or {o.name: o for o in col.all_objects
+                                                                       if o.type == "MESH"}
+    return [meshes[n] for n in pick_variants(list(meshes))]
+
+
+def unit_matrix(src):
+    """[bpy] The matrix that puts a variant on the origin, centred, with height 1."""
     from mathutils import Matrix, Vector
-    if col.name_full not in cache:
-        meshes = {o.name: o for o in col.objects if o.type == "MESH"} or {o.name: o for o in col.all_objects
-                                                                           if o.type == "MESH"}
-        cache[col.name_full] = [meshes[n] for n in pick_variants(list(meshes))]
-    src = rng.choice(cache[col.name_full])
     _, rot, scale = src.matrix_world.decompose()
     own = Matrix.LocRotScale(None, rot, scale)
     pts = [own @ Vector(c) for c in src.bound_box]
     lo, hi = min(p.z for p in pts), max(p.z for p in pts)
-    s = height / max(hi - lo, 0.02)
     cx, cy = (min(p.x for p in pts) + max(p.x for p in pts)) / 2, (min(p.y for p in pts) + max(p.y for p in pts)) / 2
+    return Matrix.Scale(1 / max(hi - lo, 0.02), 4) @ Matrix.Translation((-cx, -cy, -lo)) @ own
+
+
+def instance(col, rng, at, height, turn, name, cache):
+    """[bpy] A copy (shared mesh) of one variant of the linked collection, scaled to height, standing at `at`."""
+    from mathutils import Matrix
+    if col.name_full not in cache:
+        cache[col.name_full] = variants_of(col)
+    src = rng.choice(cache[col.name_full])
     e = src.copy()
     e.name, e.parent = name, None
     e.hide_render = e.hide_viewport = False
-    stand = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Scale(s, 4)
-    e.matrix_world = stand @ Matrix.Translation((-cx, -cy, -lo)) @ own
+    stand = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Scale(height, 4)
+    e.matrix_world = stand @ unit_matrix(src)
     return e
 
 
@@ -105,35 +114,19 @@ def grid_points(area, per_m2, seed=0):
             for i in range(nx) for j in range(ny)][:MAX_SCATTER]
 
 
-def _surface(scene, rules, seed, clear):
-    """[bpy] Instances for the scatter rules, on the first surface under each grid point."""
-    import bpy
-    from mathutils import Vector
-    deps, rng, out = bpy.context.evaluated_depsgraph_get(), random.Random(seed), []
-    for n, r in enumerate(rules):
-        for x, y in grid_points(r["area"], r["per_m2"], seed + n):
-            hit, at, normal, _, obj, _ = scene.ray_cast(deps, Vector((x, y, 1000)), Vector((0, 0, -1)))
-            if not hit or normal.z < 0.6 or not any(fnmatchcase(obj.name.split("|")[0], g) for g in r["on"]):
-                continue
-            h = rng.uniform(*r["height_m"])
-            pick, turn = rng.choice(r["ids"]), rng.uniform(0, 2 * math.pi)
-            if clear and h > 1.5 and blocks_view(x, y, h, *clear):
-                continue
-            out.append({"id": pick, "at": [x, y, at.z - r.get("sink_m", 0.0)], "height": h, "turn": turn})
-    return out
-
-
 def apply(scene, spec, catalogue, collection_of, parent_name, lap=lambda name: None):
-    """[bpy] Link each asset once and instance it. collection_of(entry) -> (collection, native height, base z).
+    """[bpy] Link each asset once and make one point object per asset (scatter.points). collection_of(entry) -> (collection, native height, base z).
     Return {id: count}; an unknown id is a fault. lap(name) records the time of each of the three stages."""
     import bpy
+    import scatter
     cfg = spec.get("planting")
     if not cfg:
         return {}
     placements = json.loads(Path(cfg["placements"]).read_text(encoding="utf-8"))
     cam = spec["views"][0]["camera"]
     clear = (tuple(cam["eye"][:2]), tuple(cam["target"][:2]), cfg.get("clear_eye_m", 2.0))
-    inst = _surface(scene, cfg.get("scatter", []), cfg.get("seed", 0), clear)  # before any instance exists
+    scatter.purge(parent_name)
+    inst = scatter.surface(*scatter.scene_triangles(), cfg.get("scatter", []), cfg.get("seed", 0), clear)
     lap("planting_raycast")
     inst += plan(placements, cfg["layers"], cfg.get("seed", 0), clear)
     lap("planting_plan")
@@ -144,13 +137,9 @@ def apply(scene, spec, catalogue, collection_of, parent_name, lap=lambda name: N
         raise ValueError(f"planting: assets not in the library: {missing}")
     col_out = bpy.data.collections.new(parent_name)
     scene.collection.children.link(col_out)
-    cols, variants, count, rng = {}, {}, {}, random.Random(cfg.get("seed", 0))
-    for it in inst:
-        aid = it["id"]
-        if aid not in cols:
-            cols[aid] = collection_of(entries[aid])[0]
-        col_out.objects.link(instance(cols[aid], rng, it["at"], it["height"], it["turn"],
-                                      f"{parent_name}::{aid}", variants))
-        count[aid] = count.get(aid, 0) + 1
+    sources = {a: [(o, unit_matrix(o)) for o in variants_of(collection_of(entries[a])[0])] for a in sorted(ids)}
+    rows = scatter.groups(inst, {a: len(v) for a, v in sources.items()}, cfg.get("seed", 0))
+    for aid, found in rows.items():
+        scatter.points(col_out, aid, sources[aid], found)
     lap("planting_instance")
-    return count
+    return {aid: len(found) for aid, found in rows.items()}

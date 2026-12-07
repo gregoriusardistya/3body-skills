@@ -56,7 +56,9 @@ def test_planting_apply_reports_its_three_stages(tmp_path, monkeypatch):
     bpy = types.SimpleNamespace(data=types.SimpleNamespace(collections=types.SimpleNamespace(
         new=lambda n: types.SimpleNamespace(objects=link))))
     monkeypatch.setitem(sys.modules, "bpy", bpy)
-    monkeypatch.setattr(pl, "_surface", lambda *a: [])
+    import scatter
+    for name, fake in (("purge", lambda *a: None), ("scene_triangles", lambda: ([], [])), ("surface", lambda *a: [])):
+        monkeypatch.setattr(scatter, name, fake)
     spec = {"planting": {"placements": str(tmp_path / "p.json"), "layers": {}},
             "views": [{"camera": {"eye": [0, 0, 0], "target": [1, 1, 1]}}]}
     seen = []
