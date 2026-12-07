@@ -25,12 +25,23 @@
   "sun": {
    "elevation_deg": 8,
    "azimuth_deg": 255,
-   "strength": 0.8,
+   "strength": 3.0,
    "kelvin": 3200
   },
   "sky_strength": 0.6,
-  "exposure_ev": 0.5,
-  "haze": 0.2
+  "exposure_ev": 0.3,
+  "haze": 0.025,
+  "haze_anisotropy": 0.35,
+  "fog_color": "#f1d6b8",
+  "hdri_align": true,
+  "interior": {
+   "presets": ["glass-clear"],
+   "kelvin": 2700,
+   "w_per_m2": 60,
+   "depth_m": 0.6,
+   "min_area_m2": 0.4,
+   "max_lights": 64
+  }
  },
  "blue-hour": {
   "sky": "sun",

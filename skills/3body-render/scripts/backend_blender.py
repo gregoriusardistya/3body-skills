@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import metrics  # noqa: E402
+import light  # noqa: E402
 import planting  # noqa: E402
 import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
@@ -193,6 +194,7 @@ def _world(scene, mood, hdri=None):
         env.image = bpy.data.images.load(str(hdri), check_existing=True)
         links.new(env.outputs["Color"], bg.inputs["Color"])
     scene.world = w
+    return light.aim_sky(w, env, mood) if hdri else None
 
 
 def _fog(scene, mood, centre):
@@ -349,7 +351,10 @@ def run(spec_path):
     diced = sf.dice([o for o in scene.objects if o.type == "MESH"], eye, near)
     library["diced_meshes"] = diced
     clk.lap("dicing")
-    _world(scene, mood, hdri)
+    library["sky_turn_deg"] = _world(scene, mood, hdri)
+    box = ctx["subject_box"]
+    library["interior_lights"] = light.interior(scene, objs, mood, plan, data["materials"],
+                                                box and [(box[i] + box[i + 3]) / 2 for i in range(3)], _layer)
     _fog(scene, mood, tuple(spec['views'][0]['camera']['target']))
     _sun(scene, mood)
     _settings(scene, spec, mood)

@@ -4,7 +4,7 @@
     py -3 render_spec.py normalize spec.json [-o out.json]   defaults filled, lens names resolved to mm
 
 Keys: version, engine (rhino|blender), model, output {dir, width, height, format?}, views [{name, camera,
-vertical_correction?}], mood, purpose?, project?, sun? {lat, lon, datetime, tz}, materials {layer: preset}, extras [], quality?, scene?, assets? {hdri, res, textures {preset: id}}.
+vertical_correction?}], mood, purpose?, project?, sun? {lat, lon, datetime, tz}, site? {north_deg}, materials {layer: preset}, extras [], quality?, scene?, assets? {hdri, res, textures {preset: id}}.
 camera.source: "named_view" (+ name, taken from the model) or "explicit" (+ eye, target, lens | lens_mm).
 Presets (moods, materials, lenses, extras) are data in ../data; this file holds no design knowledge."""
 import argparse
@@ -218,6 +218,8 @@ def check(spec, data=None):
         bad.append(f"purpose {spec['purpose']!r} is not in framing.json ({', '.join(data['framing'])})")
     if "project" in spec:
         bad += pj.check_project(spec["project"])
+    if "site" in spec:
+        bad += check_site(spec["site"])
     if "sun" in spec:
         bad += _sun(spec["sun"]) if isinstance(spec["sun"], dict) else ["sun must be an object"]
     for layer, mat in (spec.get("materials") or {}).items():
@@ -231,6 +233,13 @@ def check(spec, data=None):
     if spec.get("quality", "preview") not in QUALITIES:
         bad.append(f"quality must be one of {QUALITIES}")
     return bad
+
+
+def check_site(site):
+    """site {north_deg}: degrees from model +Y to true north, counter-clockwise."""
+    if not isinstance(site, dict) or set(site) - {"north_deg"}:
+        return ["site must be an object with north_deg only"]
+    return [] if isinstance(site.get("north_deg", 0), (int, float)) else ["site.north_deg must be a number"]
 
 
 def normalize(spec, data=None):

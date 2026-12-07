@@ -14,6 +14,8 @@ All design knowledge for a render is data in `skills/3body-render/data/`. The sc
 | `forest-mist` | Uniform sky, dense mist, no direct sun, depth of field. |
 | `forest-sun` | Sun at 30°, light haze that glows toward the sun, depth of field. |
 A mood gives sky type, sun elevation, azimuth (from north, clockwise), strength and colour temperature, exposure in EV, haze and background. A `sun` block in the spec (lat, lon, datetime, tz) replaces the default sun angles with the real position.
+`site.north_deg` (degrees from model +Y to true north, counter-clockwise) turns the sun into the model frame. Read it from the CAD model or ask the user. Without it, model +Y is north and the trace marks this as an assumption. Do not choose an azimuth to make a picture.
+`hdri_align` turns the HDRI so that its sun meets the sun lamp: choose a sky with its sun near the same elevation. `interior` puts a warm light behind each wall opening whose material preset is in `presets`.
 
 ## 2. Map materials (`data/materials.json`)
 `materials` in the spec maps a Rhino layer path to a preset: `{"MASSA": "concrete-exposed"}`. A layer that is not mapped renders as `clay`. Read the layer names from the model (Blender: object names start with the layer path) before you write the map.

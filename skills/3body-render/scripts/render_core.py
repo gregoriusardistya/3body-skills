@@ -44,12 +44,19 @@ def camera_frame(cam, aspect, vertical_correction=True):
 
 
 def lights(spec, data):
-    """Mood preset with the sun override (lat/lon/datetime) applied; colour and strength stay from the preset."""
+    """Mood preset with the sun override (lat/lon/datetime) applied; colour and strength stay from the preset.
+    The sun azimuth is turned from compass to model frame with site.north_deg (else project.north_deg):
+    degrees from model +Y to north, counter-clockwise. azimuth_deg is then clockwise from model +Y."""
     mood = dict(data["moods"][spec["mood"]])
     sun = dict(mood["sun"]) if mood.get("sun") else None
     if sun is not None and "sun" in spec:
         s = spec["sun"]
         sun["elevation_deg"], sun["azimuth_deg"] = sun_position(s["lat"], s["lon"], s["datetime"], s.get("tz", 0))
+    north = (spec.get("site") or {}).get("north_deg", (spec.get("project") or {}).get("north_deg"))
+    mood["north"] = {"deg": north or 0.0, "source": "assumption: model +Y is north" if north is None else "spec"}
+    if sun is not None:
+        sun["compass_azimuth_deg"] = sun["azimuth_deg"]
+        sun["azimuth_deg"] = round((sun["azimuth_deg"] - (north or 0.0)) % 360, 3)
     mood["sun"] = sun
     return mood
 
