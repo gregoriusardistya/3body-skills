@@ -20,7 +20,10 @@ import time
 from pathlib import Path
 
 import framing as fm
+from blender_bridge import scripts_hash
 
+MAX_ROUNDS = 3  # preview rounds per view; spec output.max_rounds overrides
+HOLD_EXPOSURE = False  # render_code sets it: an exposure in the spec is never trimmed
 CONTEXT_STYLES = ("muted", "keep", "hidden")
 LOOK_KEYS = ("luma_median", "contrast", "saturation", "kelvin", "subject_fill", "sky_share")
 HEIGHTS = (0.4, 0.65, 0.9)  # sample heights as a share of the subject box: low points sit in the terrain
@@ -171,27 +174,87 @@ def _gate(send, name, arg):
         return r["result"]
 
 
-def render_wait(spec_path, send, code, timeout_s=900):
-    """blender_render(wait=true): start the render, wait in this process, return the short trace."""
+def _ledger(spec):
+    return Path(spec["output"]["dir"]) / "rounds.json"
+
+
+def _used(ledger):
+    return json.loads(ledger.read_text(encoding="utf-8")) if ledger.is_file() else {}
+
+
+def round_budget(spec, override):
+    """{view: index of this preview round}. ValueError when a view is past output.max_rounds without a reason.
+    The count lives in <output.dir>/rounds.json. A final has no budget."""
+    out = spec.get("output") or {}
+    if spec.get("quality") == "final" or not out.get("dir"):
+        return {}
+    used, limit = _used(_ledger(spec)), out.get("max_rounds", MAX_ROUNDS)
+    rounds = {v["name"]: used.get(v["name"], 0) + 1 for v in spec.get("views", [])}
+    over = sorted(n for n, i in rounds.items() if i > limit)
+    if over and not (override or "").strip():
+        raise ValueError(f"round budget: view {', '.join(over)} had {limit} preview rounds (output.max_rounds). "
+                         'Stop and report, or run: blender_client.py render <spec> --override "<reason>"')
+    return rounds
+
+
+def stamp(path, process, rounds, override):
+    """Add the process and round keys to a written trace. RAM of a used Blender is not a measurement: drop it."""
+    t = json.loads(Path(path).read_text(encoding="utf-8"))
+    t.update(process)
+    if t.get("view") in rounds:
+        t["round_index"] = rounds[t["view"]]
+    if override:
+        t["override"] = override
+    if not process.get("fresh_process"):
+        t.pop("ram_mb", None)
+        t.pop("ram_stages", None)
+    Path(path).write_text(json.dumps(t, indent=1, default=str), encoding="utf-8")
+    return t
+
+
+def explicit_exposure(spec_path):
+    """True when the spec itself sets the exposure of its mood (tune.py field look.exposure_ev)."""
+    spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
+    moods = ((spec.get("project") or {}).get("data") or {}).get("moods") or {}
+    return "exposure_ev" in (moods.get(spec.get("mood")) or {})
+
+
+def render_wait(spec_path, send, code, timeout_s=900, override=None, info=None):
+    """blender_render(wait=true): start the render, wait in this process, return the short trace.
+    info (a dict) gets "images" as soon as the render starts, so a caller with its own time limit can name them."""
     f = Path(spec_path)
     spec = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
     if spec.get("quality") == "final":
         g = _gate(send, "preflight", spec)
         if not g["ok"]:
             return {"ok": False, "error": "final gate", "gate": g}
+    try:
+        rounds = round_budget(spec, override)
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
     t0 = time.time()
     r = send(code)
     if not r.get("ok"):
         return {"ok": False, "error": (r.get("error") or "")[-600:]}
     pngs = r["result"]["images"]
+    if info is not None:
+        info["images"] = pngs
+    if rounds:  # count a round only when Blender started it
+        ledger = _ledger(spec)
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        ledger.write_text(json.dumps({**_used(ledger), **rounds}), encoding="utf-8")
     traces = [Path(p).with_name(Path(p).stem + ".trace.json") for p in pngs]
     w = wait_traces(traces, since=t0 - 1, timeout_s=timeout_s)
-    full = [json.loads(Path(p).read_text(encoding="utf-8")) for p in w["done"]]
+    process = {k: r["result"].get(k) for k in ("pid", "fresh_process")}
+    full = [stamp(p, {**process, "scripts_hash": scripts_hash()}, rounds, override) for p in w["done"]]
     looks = host_looks([t["image"] for t in full])
     if looks is None:  # no Pillow on this host: ask Blender, with a short limit so the wait cannot hang
         lk = send(f"import blender_engine as be\nresult = [be.look_numbers(p) for p in {[t['image'] for t in full]!r}]", timeout=120)
         looks = lk["result"] if lk.get("ok") else [None] * len(full)
     out = short_trace(full, looks, time.time() - t0, w["timed_out"])
+    out["fresh_process"] = process["fresh_process"]
+    for v, t in zip(out["views"], full):
+        v["round_index"] = t.get("round_index")
     if spec.get("quality") == "final":
         try:
             import grade
@@ -333,7 +396,7 @@ def check_png(png, trace):
 def exposure_trim(scene, png, view, state, band):
     """One correction per preview round: a median luminance outside band trims scene exposure and the view
     renders once more. Return True for the second render. The record goes to view["exposure_trim"]."""
-    if state.get("done"):
+    if HOLD_EXPOSURE or state.get("done"):
         return False
     m = look_numbers(png).get("luma_median")
     ev = trim_ev(m, band)

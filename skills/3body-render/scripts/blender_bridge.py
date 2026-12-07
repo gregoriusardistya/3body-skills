@@ -9,6 +9,7 @@ every change. Pattern after ahujasid/blender-mcp (MIT): socket thread + timer qu
 Request:  one JSON line {"token": str, "code": str}. The code may set `result` (JSON-serialisable).
 Response: one JSON line {"ok": bool, "result": any, "stdout": str, "error": str}."""
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -27,6 +28,14 @@ STDOUT_MAX = 4000  # importers print 100+ KB of log; keep only the tail
 
 def bridge_file():
     return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "3body" / "blender-bridge.json"
+
+
+def scripts_hash(root=None):
+    """Short hash of the plugin scripts. A Blender that started with another hash can hold old modules."""
+    h = hashlib.sha256()
+    for p in sorted(Path(root or Path(__file__).resolve().parent).glob("*.py")):
+        h.update(p.name.encode() + b"\0" + p.read_bytes() + b"\0")
+    return h.hexdigest()[:16]
 
 
 def execute(code, namespace):
@@ -67,7 +76,8 @@ class Bridge:
     def publish(self, path=None):
         path = path or bridge_file()
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"host": HOST, "port": self.port, "token": self.token}), encoding="utf-8")
+        path.write_text(json.dumps({"host": HOST, "port": self.port, "token": self.token, "pid": os.getpid(),
+                                    "scripts_hash": scripts_hash()}), encoding="utf-8")
         return path
 
     def _serve(self):
