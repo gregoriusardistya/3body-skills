@@ -23,6 +23,7 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
   "materials": {"MASSA": "concrete-exposed", "KONTUR": "forest-floor"},
   "extras": ["trees", "vegetation", "people", "path", "ground-texture"],
   "quality": "preview",
+  "site": {"north_deg": 0, "plate": {"path": "<project>/_render-3body/site-360.jpg", "rotation_deg": 300}},
   "planting": {"placements": "<project>/_render-3body/site.plants.json", "layers": {"Land::Trees*": {"ids": ["<asset id>"], "per": 1}}},
   "scene": {
     "ground_layers": ["KONTUR"],
@@ -88,3 +89,5 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
 | `assets.library` | The user's own asset library first (`asset_library.py`, read only, catalogue format in references/asset-library.md); Poly Haven fills only the gaps. Roles and queries: `data/assets.json`. A role without an asset keeps the procedural asset; the trace lists it in `asset_fallback`, and the used ids and licences in `assets_used`. |
 | `assets.library.root` | Library folder that holds `_katalog/catalog.jsonl`. Without it: env `BODY3_ASSETS`, then `<LOCALAPPDATA>/3body/assets.json` `root`; with none, every role keeps its procedural asset. |
 | `assets.library.ids` | {role: asset id}; roles are the keys of `roles` in `data/assets.json`. Wins over the user config ids and the query. |
+| `site` | `{north_deg?, plate?}`. `north_deg`: degrees from model +Y to true north, counter-clockwise. |
+| `site.plate` | `{path, rotation_deg?, strength?}`: a 360° equirectangular site photo behind the model. Only the camera sees it; the light stays from the sky and the sun. The photo sky is cut and the land is graded warm. `rotation_deg` is the compass bearing of the image centre column. Use a photo with 20 px per degree or more (7200 px wide); a smaller one looks soft in a final. |

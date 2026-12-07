@@ -236,10 +236,20 @@ def check(spec, data=None):
 
 
 def check_site(site):
-    """site {north_deg}: degrees from model +Y to true north, counter-clockwise."""
-    if not isinstance(site, dict) or set(site) - {"north_deg"}:
-        return ["site must be an object with north_deg only"]
-    return [] if isinstance(site.get("north_deg", 0), (int, float)) else ["site.north_deg must be a number"]
+    """site {north_deg?, plate? {path, rotation_deg?, strength?}}: north_deg is from model +Y to true north,
+    counter-clockwise. plate: see plate.py."""
+    if not isinstance(site, dict) or set(site) - {"north_deg", "plate"}:
+        return ["site must be an object with north_deg and plate only"]
+    bad = [] if isinstance(site.get("north_deg", 0), (int, float)) else ["site.north_deg must be a number"]
+    if "plate" in site:
+        p = site["plate"]
+        if not isinstance(p, dict) or set(p) - {"path", "rotation_deg", "strength"}:
+            return bad + ["site.plate must be an object with path, rotation_deg, strength only"]
+        if not Path(str(p.get("path"))).is_file():
+            bad.append(f"site.plate.path not found: {p.get('path')}")
+        bad += [f"site.plate.{k} must be a number" for k in ("rotation_deg", "strength")
+                if k in p and not isinstance(p[k], (int, float))]
+    return bad
 
 
 def normalize(spec, data=None):

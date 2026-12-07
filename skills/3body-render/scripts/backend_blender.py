@@ -13,6 +13,7 @@ import gate  # noqa: E402
 import metrics  # noqa: E402
 import light  # noqa: E402
 import planting  # noqa: E402
+import plate  # noqa: E402
 import render_core as rc  # noqa: E402
 import render_spec as rs  # noqa: E402
 import stages as sg  # noqa: E402
@@ -355,6 +356,9 @@ def run(spec_path):
     library["diced_meshes"] = diced
     clk.lap("dicing")
     library["sky_turn_deg"] = _world(scene, mood, hdri)
+    site = spec.get("site") or {}
+    if site.get("plate"):
+        library["plate"] = plate.add(scene.world, site["plate"], site.get("north_deg", 0), mood.get("exposure_ev", 0.0))
     box = ctx["subject_box"]
     library["interior_lights"] = light.interior(scene, objs, mood, plan, data["materials"],
                                                 box and [(box[i] + box[i + 3]) / 2 for i in range(3)], _layer)
