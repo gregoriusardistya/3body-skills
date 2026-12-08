@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True  # no cache files in the skill folder
 sys.path.insert(0, str(HERE))
 from blender_bridge import bridge_file, scripts_hash  # noqa: E402
 
@@ -85,9 +86,9 @@ def render_code(spec_path):
     return (f"import sys; sys.dont_write_bytecode = True; sys.path.insert(0, {str(HERE)!r})\n"
             "import importlib, render_core, render_spec, project, framing, look, vegetation, asset_library\n"
             "import blender_engine, backend_blender, render_check, planting, scatter, stages, textures, surfaces\n"
-            "import light, metrics, polyhaven, grade, gate, plate\n"
+            "import light, metrics, polyhaven, grade, gate, plate, people, passes\n"
             "for m in (render_core, render_spec, project, framing, look, vegetation, asset_library, render_check, planting, scatter,\n"
-            "          blender_engine, stages, textures, surfaces, light, metrics, polyhaven, grade, gate, plate,\n"
+            "          blender_engine, stages, textures, surfaces, light, metrics, polyhaven, grade, gate, plate, people, passes,\n"
             "          backend_blender): importlib.reload(m)\n"
             f"blender_engine.HOLD_EXPOSURE = blender_engine.explicit_exposure({str(spec_path)!r})\n"
             "import os; _fresh = '_3body_rendered' not in globals(); _3body_rendered = True\n"  # the namespace lives as long as Blender

@@ -9,6 +9,7 @@ from pathlib import Path
 if __name__ == "__main__" and sys.argv[1:2] in (["-h"], ["--help"]):
     print(__doc__)
     sys.exit(0)
+sys.dont_write_bytecode = True  # no cache files in the skill folder
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blender_client as bc  # noqa: E402
 import blender_engine as be  # noqa: E402

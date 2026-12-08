@@ -15,6 +15,8 @@ from datetime import datetime
 from pathlib import Path
 
 import asset_library as al  # noqa: E402
+import passes
+import people
 import project as pj  # noqa: E402
 
 DATA = Path(__file__).resolve().parents[1] / "data"
@@ -230,6 +232,7 @@ def check(spec, data=None):
     bad += _scene(spec, data)
     bad += check_assets(spec.get("assets") or {}, data)
     bad += check_planting(spec.get("planting"))
+    bad += people.check(spec.get("people")) + passes.check(out.get("passes"))
     if spec.get("quality", "preview") not in QUALITIES:
         bad.append(f"quality must be one of {QUALITIES}")
     return bad

@@ -8,13 +8,14 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
   "version": 1,
   "engine": "blender",
   "model": "<project>/_render-3body/site.glb",
-  "output": {"dir": "<project>/_render-3body/blender-preview", "width": 1400, "height": 1000, "format": "png", "round": 1, "samples": 128},
+  "output": {"dir": "<project>/_render-3body/blender-preview", "width": 1400, "height": 1000, "format": "png", "round": 1, "samples": 128, "passes": ["beauty", "alpha"]},
   "views": [
     {"name": "approach-south",
      "camera": {"source": "explicit", "eye": [-55, -38.5, 0], "target": [27, 3, 12], "lens": "natural-35", "eye_height_m": 1.7},
      "vertical_correction": true},
     {"name": "plaza", "camera": {"source": "named_view", "name": "Eks 01"}}
   ],
+  "people": [{"asset": "<people>/walking-back.png", "kind": "cutout", "at": [-20, -22], "height_m": 1.68, "face": "camera", "activity": "walks", "license": "<licence text>"}],
   "mood": "forest-sun",
   "purpose": "presentation",
   "project": {"context": ["Neighborhood::*"], "ignore": ["Tmp*"], "north_deg": 0,
@@ -51,6 +52,8 @@ One spec describes one render job for any engine. `scripts/render_spec.py check`
 | `output.width` | Integer 256..16000 px. |
 | `output.height` | Integer 256..16000 px. |
 | `output.format` | `png` (default), `exr` or `jpg`. |
+| `output.passes` | List of `beauty`, `alpha`, `depth`, `mist` (Blender). Files `<image stem>.<pass>.png` (`depth` is `.exr`, metres); the trace lists them in `passes`. `alpha`, `depth` and `mist` come from a short second render with a transparent film and no fog. |
+| `people` | List of figures, one object each, feet on the surface; a cutout gets a contact shadow disc. `{asset, kind, at or along, height_m, face, activity, license}`. `kind` `3d`: `asset` is a library id; each 3D variant stands once. `cutout`: `asset` is a PNG path (absolute or below the library root); the plane turns to the camera. `license` is necessary. `at` [x, y], or `along` {`layer`, `count`, `spacing_m`, `side` left or right of the view, `offset_m` inside the edge}. `face` `camera` or heading in degrees from +X (3D only). A figure closer than 2 m or over the entrance is a fault. Trace: `people`, `bbox_by_category`. |
 | `views` | List with one or more views. Each name is unique. |
 | `views[].name` | File name of the view. |
 | `views[].camera` | `source` is `named_view` (+ `name` of a Rhino named view) or `explicit` (+ `eye`, `target`, `lens` or `lens_mm`). The checker refuses a camera without a source. |

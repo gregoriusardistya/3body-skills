@@ -75,3 +75,12 @@ def test_render_code_reloads_and_calls_backend(tmp_path):
     code = bc.render_code(tmp_path / "s.json")
     assert "backend_blender.run(" in code and "importlib.reload" in code
     compile(code, "x", "exec")
+
+
+def test_second_bridge_takes_another_port(bridge):
+    b, _ = bridge
+    other = bb.Bridge({}, port=b.port)
+    try:
+        assert other.port != b.port
+    finally:
+        other.close()

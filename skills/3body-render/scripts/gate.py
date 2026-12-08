@@ -4,7 +4,7 @@
     composition(rgb, trace, spec, view) / tone(rgb, reference)  -> [{"rule", "ok", "value", "need"}]
     round_report({"png", "trace", "spec"}) -> {"ok", "rules"}   each preview round; rule `regression` against the round before
     preflight(spec) -> {"ok", "rules"}   first preview round: the spec rules; final: card and the newest preview round
-    py -3 gate.py card <spec.json> | final <spec.json> | check <round.png> <spec.json>
+    Usage: py -3 gate.py card <spec.json> | final <spec.json> | check <round.png> <spec.json>
 Limits are below. The tone limits come from tone statistics of architecture visualisations [inferred]."""
 import hashlib
 import json

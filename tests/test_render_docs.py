@@ -10,7 +10,7 @@ import render_spec as rs  # noqa: E402
 
 DOC = (SKILL / "references" / "spec.md").read_text(encoding="utf-8")
 TOP = {"planting", "version", "engine", "model", "output", "views", "mood", "sun", "materials", "extras", "quality", "scene", "assets",
-       "purpose", "project", "site"}
+       "purpose", "project", "site", "people"}
 
 
 def example():

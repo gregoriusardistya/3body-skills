@@ -5,7 +5,7 @@ Usage:
 The limits are below. A frame that is too dark, too bright, mostly clipped, or not vertical is a fault.
 A trace with "fill" and "fill_band" (framing.json fill, written by the engine) also fails when fill is outside the band.
 A broken picture fails and goes to "broken" (trace check.broken): magenta, NaN or black pixels, and, when the trace has
-them, "plants_on" {layer: plant instances} on a road or paving layer and "sizes" {category: {name: largest bbox side m}}."""
+them, "plants_on" {layer: plant instances} on a road or paving layer and "bbox_by_category" {category: {name: largest bbox side m}} (old name "sizes")."""
 import json
 import re
 import statistics
@@ -60,7 +60,7 @@ def scene_faults(trace):
     """Broken scene facts in the trace. A trace without "plants_on" or "sizes" is not judged on them."""
     out = [f"broken: {n} plant instances on {layer}" for layer, n in (trace.get("plants_on") or {}).items()
            if n and PAVED.search(layer)]
-    for kind, sizes in (trace.get("sizes") or {}).items():
+    for kind, sizes in {**(trace.get("sizes") or {}), **(trace.get("bbox_by_category") or {})}.items():
         mid = statistics.median(sizes.values()) if len(sizes) >= 3 else 0
         out += [f"broken: {kind} {name} is {v:g} m, more than {SIZE_MAX:g}x the median {mid:g} m"
                 for name, v in sizes.items() if mid and v > SIZE_MAX * mid]

@@ -11,6 +11,8 @@ from pathlib import Path
 
 import gate  # noqa: E402
 import metrics  # noqa: E402
+import passes  # noqa: E402
+import people  # noqa: E402
 import light  # noqa: E402
 import planting  # noqa: E402
 import plate  # noqa: E402
@@ -349,6 +351,7 @@ def run(spec_path):
                "asset_instances": {**placed, **planted}, "asset_fallback": fallback,
                "instances": sg.plant_count({**placed, **planted}, used.get("people", {}).get("id"))}
     library["textures_8bit"] = tx.shrink()
+    library["plants_on"] = people.plants_on(ASSETS + " planting", objs, _layer)
     clk.lap("textures")
     eye, near = spec["views"][0]["camera"]["eye"], data["framing"][spec.get("purpose", "presentation")]["dicing"]
     scene.cycles.offscreen_dicing_scale, scene.cycles.max_subdivisions = near["offscreen_scale"], near["max_subdivisions"]
@@ -371,6 +374,8 @@ def run(spec_path):
     queue = list(spec["views"])
     aspect = spec["output"]["width"] / spec["output"]["height"]
 
+    persons = []
+
     def start():
         view = queue.pop(0)
         cam_spec = dict(view["camera"])
@@ -382,6 +387,9 @@ def run(spec_path):
         under = _z(ground, *cam_spec["eye"][:2])  # measured, so the trace proves the eye height
         frame = rc.camera_frame(cam_spec, aspect, view.get("vertical_correction", True))
         cam = _camera(scene, view, frame, aspect, mood)
+        if not persons:  # people stand once, for the first view
+            persons.append(people.add(scene, spec, objs, _layer, cam, frame, catalogue, al.settings(assets.get("library"))["root"],
+                                      _lib_collection, ASSETS + " people"))
         clk.lap("lights_camera")
         drift = _drift(scene, cam, frame)
         clk.lap("depsgraph_update")
@@ -389,6 +397,7 @@ def run(spec_path):
         scene.render.filepath = str(png)
         trace = rc.trace(spec, bpy.app.version_string, {"view": view["name"], "frame": frame, "light": mood,
                                                         "scene": made, "image": str(png), **device, **library,
+                                                        "people": persons[0][0], "bbox_by_category": persons[0][1],
                                                         "vertical_drift_px": drift,
                                                         "eye_above_ground_m": under and round(frame["eye"][2] - under, 3),
                                                         "reused_import": reused, "context_style": style,
@@ -431,6 +440,10 @@ def run(spec_path):
             trace.update(timing={**clk.t, "render": trace["render_seconds"], "check": clk.stages["check"]}, stages=clk.stages, ram_mb=sg.peak_ram_mb(),
                          ram_stages=clk.ram)
             trace.update(check_ok=check["ok"], check_faults=check["faults"], **{k: check[k] for k in ("mean_luminance", "black_clip", "white_clip")})
+            if spec["output"].get("passes"):
+                trace["passes"] = passes.render(scene, png, spec["output"]["passes"], math.dist(frame["eye"], frame["target"]),
+                                                hide=[o for o in scene.objects if o.name.startswith("FOG")])
+                clk.lap("passes")
             metrics.log_render(trace, trace["render_seconds"], check)
             png.with_name(png.stem + ".trace.json").write_text(json.dumps(trace, indent=1, default=str), encoding="utf-8")
             if queue:

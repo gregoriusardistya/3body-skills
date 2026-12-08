@@ -30,7 +30,7 @@ The gate reads the newest `round<N>` of each view in `output.dir`. Its card must
 Each preview round is compared with the earlier round of the same view and lens. The rule `regression` fails when a number rule moved toward its target and the subject luminance (middle of the frame above the horizon) fell by more than 30 %. The trace keeps `gate.regression`. A gate number is a fence, not a target: go back and change something else.
 
 ## Broken picture
-`render_check` sets `check_ok` false and lists `check.broken`: magenta over 0.1 %, NaN or black pixels, plant instances on a road or paving layer (trace `plants_on`), and an object larger than 3 times the median of its category (trace `sizes`). The engine does not write `plants_on` and `sizes` yet: look at the image for these two.
+`render_check` sets `check_ok` false and lists `check.broken`: magenta over 0.1 %, NaN or black pixels, plant instances on a road or paving layer (trace `plants_on`), and an object larger than 3 times the median of its category (trace `bbox_by_category`). The Blender engine writes `plants_on` for plants of 0.15 m or more that stand 0.5 m or more inside the paving and `bbox_by_category` for people only: look at the image for other objects.
 
 Not measured: the position of the main vertical edge. Trees give false edges. Look at the image: put that edge or the entrance near a vertical third line.
 

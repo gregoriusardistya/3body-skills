@@ -2,7 +2,7 @@
 highlight roll-off, fine grain. No pixel clips. The original file is not changed. numpy; Pillow for files.
 
     apply(rgb float 0..1) -> graded float        file(png) -> path of <name>-graded.png
-    py -3 grade.py <image.png>"""
+    Usage: py -3 grade.py <image.png>"""
 import sys
 from pathlib import Path
 
