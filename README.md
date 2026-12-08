@@ -11,6 +11,7 @@ Seven interconnected skills plus a usage tracker. This file is the single home o
 | `3body-drafter` | ISO drawing sets (style work on hold, see `docs/REWORK-2026-12.md`) | brief + model → PDF/DXF sheets |
 | `3body-cost-estimator` | WBS/QTO/BOQ/AHSP cost | model + spec → BOQ, RAB (`estimate.json`) |
 | `3body-faraday` | Bambu Lab print optimisation via Faraday | goal + filament + model → preset, measured time/grams |
+| `3body-photomontage` | Hero photomontage on the 3body-render engine: people, site photo, layered composite | render passes + site photo → hero PNG, layers, licences |
 
 Spatial programming (adjacency, zoning, room lists) is outside this plugin; the former `1st-body-thinker` is archived in `3BODY LABS/_arsip/skills-1st-body-thinker-2026-12-01/`.
 
