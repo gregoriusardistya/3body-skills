@@ -9,6 +9,8 @@
 
 A 3D asset stands one time. A cutout is a PNG with a transparent background. The engine puts the people in the render with a contact shadow.
 
+Place people with intent. Each figure stands on a walkable surface (paving, road, plaza) and walks along that surface toward a real destination (the entrance, a path, a seat). A figure never stands in water, in planting, or on a stair edge, and never walks toward water, planting or a wall.
+
 ## Passes
 The engine writes `<tag>.<pass>.png|exr` and lists them in the trace `passes`. Depth is a float EXR in metres (a 16-bit PNG is read as millimetres). Mist is 0 at the camera and 1 far away.
 
@@ -32,4 +34,4 @@ The engine writes `<tag>.<pass>.png|exr` and lists them in the trace `passes`. D
 | camera | The camera is level. |
 | rounds | 3 composite rounds for one render. Then `--override "<reason>"`. |
 
-Not checked: cutout light and style, floating figures on stairs, the match of the photo perspective. Look at the image.
+Not checked: surface under the feet and walking direction (look at each figure), cutout light and style, floating figures on stairs, the match of the photo perspective. Look at the image.
