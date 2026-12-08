@@ -1,10 +1,13 @@
-Copyright (c) 2026 3BODY LABS. All rights reserved.
+Copyright (c) 2026 Gregorius Ardistya. All rights reserved.
 
-This plugin (skills, agents, evals, documentation) is proprietary. No permission is
-granted to copy, modify, redistribute or sublicense it without written permission
-from the owner.
+This plugin (skills, agents, evals, scripts, and documentation) is proprietary and
+confidential. No permission is granted to copy, modify, redistribute, or sublicense
+it without prior written permission from the copyright holder.
 
-Third-party material keeps its own licence. The QGIS guides under
-skills/3body-peta/references/qgis/ come from Impertio-Studio/QGIS-Claude-Skill-Package
-and are MIT licensed (Copyright (c) 2026 OpenAEC Foundation); their licence text is in
-skills/3body-peta/references/qgis/LICENSE.
+Maintained by 3BODY LABS (a division of 3BODY).
+3BODY and 3BODY LABS are trademarks of the copyright holder.
+
+Third-party material retains its own licence and copyright. See
+THIRD_PARTY_NOTICES.md for the complete list of third-party components and
+applicable licences (including the MIT-licensed QGIS guides under
+skills/3body-peta/references/qgis/LICENSE).

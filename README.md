@@ -1,6 +1,8 @@
-# 3BODY LABS skills (v0.4)
+# 3BODY LABS — Skills & Agent Suite (v0.4)
 
-Seven interconnected skills plus a usage tracker. This file is the single home of the network map, the run chain, shared rules and the learning loop; each SKILL.md carries only one `Hands off to:` line and one `Close every run:` line.
+`3body-labs` is maintained by **3BODY LABS** · Status: **Active**
+
+Ten interconnected architectural skills, eight specialised agents, and a usage tracker. This file is the single home of the network map, the run chain, shared rules, the learning loop, and brand/legal attribution; each `SKILL.md` carries only one `Hands off to:` line and one `Close every run:` line.
 
 | Skill | Role | Typical input → output (owned contract) |
 |---|---|---|
@@ -8,12 +10,14 @@ Seven interconnected skills plus a usage tracker. This file is the single home o
 | `3body-peta` | Site and GIS evidence: GEE/geemap + QGIS/PyQGIS (19 on-demand guides) | location/DEM → slope, contours, land cover, site layers for Rhino |
 | `3body-rhino-gh` | Intent → 3D in live Rhino/GH; GSB/KDB tests; GH canvas tidy (`references/gh-tidy.md`) | spec → model, captures, margins; messy canvas → grouped, readable canvas |
 | `3body-structure-analysis` | Structure and construction logic | massing → members, joints, `structure_brief.json` |
-| `3body-drafter` | ISO drawing sets (style work on hold, see `docs/REWORK-2026-12.md`) | brief + model → PDF/DXF sheets |
+| `3body-drafter` | ISO drawing sets (DXF polylines, Rhino 8 Model Space + Layout Tabs, layered PDF/SVG) | brief + model → PDF/DXF sheets, `handoff.json` |
+| `3body-affinity` | Sheet layout & finishing in Affinity from a checked drafter handoff | `handoff.json` → template frame, callout column, PNG/PDF export |
+| `3body-render` | Engine-free architectural rendering via Blender Cycles or Rhino Cycles on GPU | model + `render_spec.json` → GPU render, exposure/vertical check |
+| `3body-photomontage` | Hero photomontage on the `3body-render` engine: people, site photo, layered composite | render passes + site photo → hero PNG, layers, asset licences |
 | `3body-cost-estimator` | WBS/QTO/BOQ/AHSP cost | model + spec → BOQ, RAB (`estimate.json`) |
-| `3body-faraday` | Bambu Lab print optimisation via Faraday | goal + filament + model → preset, measured time/grams |
-| `3body-photomontage` | Hero photomontage on the 3body-render engine: people, site photo, layered composite | render passes + site photo → hero PNG, layers, licences |
+| `3body-faraday` | Bambu Lab print optimisation via 3BODY Faraday | goal + filament + model → preset, measured time/grams |
 
-Spatial programming (adjacency, zoning, room lists) is outside this plugin; the former `1st-body-thinker` is archived in `3BODY LABS/_arsip/skills-1st-body-thinker-2026-12-01/`.
+Spatial programming (adjacency, zoning, room lists) is outside this plugin and handled by **3BODY Euler**.
 
 ## Run chain
 ```
@@ -51,7 +55,7 @@ node scripts/usage.mjs report --since 7 --skill 3body-render   # adds renders: c
 Hooks never block a session.
 
 ## Learning loop
-1. Before a task: run `node scripts/usage.mjs report --since 7` (failed runs, orphans, cost, tool errors) and read only the LESSONS.md rows (`P:/3°BODY/LESSONS.md`) whose trigger matches.
+1. Before a task: run `node scripts/usage.mjs report --since 7` (failed runs, orphans, cost, tool errors) and read only the `LESSONS.md` rows (`<workspace root>/LESSONS.md`) whose trigger matches.
 2. Each failed check (`py -3 skills/3body-render/scripts/render_check.py <png>`) or owner correction gets one LESSONS.md row in the same turn: cause → rule → automatic check → file changed.
 3. Fix the data first (`data/moods.json`, `materials.json`, `trees.json`, lenses in the spec), then the code. A script or test comes before text; put text in a reference file, not in SKILL.md.
 4. Render the same view again. Every render logs itself, so the new run is compared with the old one.
@@ -73,6 +77,46 @@ Hooks never block a session.
 
 Rework plan and task chain: `docs/REWORK-2026-12.md`. Audit behind v0.3: `docs/AUDIT-2026-11-17.md`.
 
-## Credits
-QGIS guides: Impertio-Studio/QGIS-Claude-Skill-Package (MIT, © 2026 OpenAEC Foundation), see `skills/3body-peta/references/qgis/LICENSE`.
-Agents (`agents/`): scout (search), analyst (read), architect (plan), builder (build), verifier (check), rhino-gh (live Rhino slice).
+## Agents (`agents/`)
+
+| Agent | Model tier | Role |
+|---|---|---|
+| `scout` | Haiku | Read-only locator: fast file inventories, searches, counts, and fact extraction |
+| `analyst` | Sonnet | Read-only deep reader: root-cause analysis, spec/diff review, and documentation audits |
+| `architect` | Opus | Planner for hard design decisions, module boundaries, and cross-system contracts |
+| `builder` | Sonnet | Implements one specified slice (≤400 diff lines) test-first and runs checks |
+| `verifier` | Sonnet | Adversarial checker: independently re-runs checks before any claim of completion |
+| `rhino-gh` | Sonnet | Executes one specified Rhino 8 / Grasshopper slice via 3BODY Monge MCP |
+| `render` | Sonnet | Renders one checked render spec via Blender Cycles (GPU) and returns trace/check results |
+| `affinity` | Sonnet | Arranges one checked drafter sheet in Affinity from `handoff.json` |
+
+---
+
+## Brand Architecture & Lifecycle
+
+This repository follows the **3BODY** masterbrand hierarchy:
+
+- **L1 Masterbrand:** `3BODY`
+- **L2 Division:** `3BODY LABS` (research and computational design software)
+- **L3c Tool / Plugin Suite:** `3body-labs` (containing `3body-*` skills)
+- **Lifecycle Status:** `Active`
+
+Related **3BODY LABS** systems: **3BODY Euler** (architectural programming), **3BODY Monge** (Rhino 8 / Grasshopper MCP gateway), **3BODY Faraday** (3D-print optimisation), and **Maxwell** (internal studio workbench).
+
+---
+
+## Credits & Attribution
+
+Operational credit and legal ownership are kept separate:
+
+- **Maintained by (Credit):** 3BODY LABS (a division of 3BODY).
+- **Copyright & Ownership (Legal):** © 2026 Gregorius Ardistya. All rights reserved.
+- **Trademarks:** `3BODY` and `3BODY LABS` are trademarks of the copyright holder.
+- **Licence:** Proprietary (`LicenseRef-3BODY-Proprietary`). See [`LICENSE`](LICENSE) for full terms.
+- **Contributors:** Human contributors are recorded in Git history. Software tools, language models, and AI assistants are not credited as authors.
+
+### Third-Party Notices
+
+Third-party components retain their own copyright and licence and are never presented as 3BODY work. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the complete list, including:
+
+- **QGIS Claude Skill Package** (`skills/3body-peta/references/qgis/`) — `Impertio-Studio/QGIS-Claude-Skill-Package`, MIT License, Copyright (c) 2026 OpenAEC Foundation. Full licence text: [`skills/3body-peta/references/qgis/LICENSE`](skills/3body-peta/references/qgis/LICENSE).

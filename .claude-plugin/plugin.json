@@ -1,1 +1,9 @@
-{"name":"3Body","version":"0.4.0","description":"Methods in Architecture Evolving Practices.","author":{"name":"3Body Labs"}}
+{
+  "name": "3body-labs",
+  "version": "0.4.0",
+  "description": "Methods in Architecture Evolving Practices — 3BODY LABS skill and agent suite.",
+  "author": {
+    "name": "3BODY LABS"
+  },
+  "license": "LicenseRef-3BODY-Proprietary"
+}
