@@ -1,0 +1,4 @@
+interface:
+  display_name: "3BODY Affinity"
+  short_description: "Arrange checked architectural drawing sheets in Affinity"
+  default_prompt: "Use $3body-affinity to arrange the checked drafter handoff.json into an Affinity sheet layout and export PNG and PDF."

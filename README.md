@@ -19,6 +19,20 @@ Ten interconnected architectural skills, eight specialised agents, and a usage t
 
 Spatial programming (adjacency, zoning, room lists) is outside this plugin and handled by **3BODY Euler**.
 
+## Installation & Updates (Claude Code & OpenAI / Codex)
+
+### Claude Code (Private Marketplace)
+Requires GitHub access to the private repository (`gh auth login` + `gh auth setup-git`, or `GITHUB_TOKEN`).
+
+```text
+/plugin install 3body-labs --marketplace gregoriusardistya/3body-skills
+```
+
+To sync updates manually at any time, run `/plugin marketplace update`. For offline resilience on private remotes, set `CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE=1`.
+
+### OpenAI / Codex Compatibility
+This suite ships with `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`, and `skills/<skill>/agents/openai.yaml` metadata for all 10 skills so it can be loaded directly by Codex and OpenAI-compatible Agent Skills hosts.
+
 ## Run chain
 ```
 3body-thinker ⇄ (every load-bearing choice)

@@ -1,0 +1,4 @@
+interface:
+  display_name: "3BODY Rhino & GH"
+  short_description: "Live Rhino 8 and Grasshopper modelling, site checks, and tidy canvases"
+  default_prompt: "Use $3body-rhino-gh to build or verify Rhino 8 and Grasshopper geometry, GSB/KDB checks, and tidy GH canvases through 3BODY Monge MCP."

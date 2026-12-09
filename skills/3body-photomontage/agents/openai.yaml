@@ -1,0 +1,4 @@
+interface:
+  display_name: "3BODY Photomontage"
+  short_description: "Hero architectural photomontage with people, site photo, and layers"
+  default_prompt: "Use $3body-photomontage to composite a GPU architectural render with people, real site background, editable layers, and asset licence records."

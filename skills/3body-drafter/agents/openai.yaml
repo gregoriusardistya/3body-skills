@@ -1,0 +1,4 @@
+interface:
+  display_name: "3BODY Drafter"
+  short_description: "ISO architectural drawings: DXF, Rhino layouts, and layered PDF"
+  default_prompt: "Use $3body-drafter to produce checked ISO architectural drawing sheets (DXF, Rhino Model/Layout Space, and layered PDF) from the project spec and model."

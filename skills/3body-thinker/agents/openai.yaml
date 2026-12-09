@@ -1,0 +1,4 @@
+interface:
+  display_name: "3BODY Thinker"
+  short_description: "Decision framing, adversarial challenge, and decision logs"
+  default_prompt: "Use $3body-thinker to frame, challenge, and log this architectural or technical decision."

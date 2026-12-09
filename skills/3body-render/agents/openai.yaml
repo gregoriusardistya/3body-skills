@@ -1,0 +1,4 @@
+interface:
+  display_name: "3BODY Render"
+  short_description: "Engine-free architectural rendering via Blender or Rhino Cycles GPU"
+  default_prompt: "Use $3body-render to build a checked render spec and produce a GPU architectural render with automatic exposure and vertical checks."

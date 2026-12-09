@@ -1,0 +1,4 @@
+interface:
+  display_name: "3BODY Structure Analysis"
+  short_description: "Structural logic, load paths, joints, and construction sequence"
+  default_prompt: "Use $3body-structure-analysis to explain structural systems, load paths, member logic, and write structure_brief.json."

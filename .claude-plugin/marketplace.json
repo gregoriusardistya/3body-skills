@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "3body-labs",
+  "version": "0.4.0",
+  "description": "Private 3BODY LABS plugin marketplace for architectural design, drafting, rendering, GIS, structural reasoning, cost estimating, and 3D-print optimisation.",
+  "owner": {
+    "name": "3BODY LABS"
+  },
+  "plugins": [
+    {
+      "name": "3body-labs",
+      "description": "Methods in Architecture Evolving Practices — 3BODY LABS skill and agent suite.",
+      "version": "0.4.0",
+      "category": "design",
+      "author": {
+        "name": "3BODY LABS"
+      },
+      "license": "LicenseRef-3BODY-Proprietary",
+      "repository": "https://github.com/gregoriusardistya/3body-skills",
+      "keywords": [
+        "architecture",
+        "rhino",
+        "grasshopper",
+        "blender",
+        "qgis",
+        "drafting",
+        "3d-printing",
+        "cost-estimating"
+      ],
+      "strict": true,
+      "source": "./"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "3BODY Peta"
+  short_description: "Site and GIS evidence with GEE/geemap and QGIS/PyQGIS"
+  default_prompt: "Use $3body-peta to gather terrain, contours, slope, land cover, and site GIS layers for my project site."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "3BODY Faraday"
+  short_description: "Bambu Lab 3D-print and slicer optimisation via Faraday"
+  default_prompt: "Use $3body-faraday to optimise Bambu Studio slicer settings, filament presets, and print time/grams for my 3D model."
