@@ -1,6 +1,6 @@
-# 3BODY LABS — Skills & Agent Suite (v0.4)
+# 3BODY Skills — Skills & Agent Suite (v0.4)
 
-`3body-labs` is maintained by **3BODY LABS** · Status: **Active**
+`3body skills` is maintained by **3BODY @ Gregorius Ardistya** · Status: **Active**
 
 Ten interconnected architectural skills, eight specialised agents, and a usage tracker. This file is the single home of the network map, the run chain, shared rules, the learning loop, and brand/legal attribution; each `SKILL.md` carries only one `Hands off to:` line and one `Close every run:` line.
 
