@@ -33,12 +33,91 @@ To sync updates manually at any time, run `/plugin marketplace update`. For offl
 ### OpenAI / Codex Compatibility
 This suite ships with `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`, and `skills/<skill>/agents/openai.yaml` metadata for all 10 skills so it can be loaded directly by Codex and OpenAI-compatible Agent Skills hosts.
 
-## Run chain
+## Visual Workflow, Tools & Usage Architecture
+
+### 1. End-to-End Architectural Workflow
+
+```mermaid
+flowchart LR
+  subgraph Decision["Decision Layer"]
+    thinker["3body-thinker (frame, challenge, log)"]
+  end
+
+  subgraph Upstream["1. Site and Program"]
+    euler["3BODY Euler (spatial program)"]
+    peta["3body-peta (GEE, QGIS, DEM, contours)"]
+  end
+
+  subgraph Model["2. 3D Model and Structure"]
+    rhino["3body-rhino-gh (Rhino 8 / GH via 3BODY Monge)"]
+    struct["3body-structure-analysis (load paths, joints)"]
+  end
+
+  subgraph Outputs["3. Parallel Delivery Tracks"]
+    drafter["3body-drafter (DXF, Rhino sheets, PDF)"]
+    affinity["3body-affinity (sheet layout and export)"]
+    render["3body-render (Blender / Rhino Cycles GPU)"]
+    photo["3body-photomontage (hero composite + licences)"]
+    cost["3body-cost-estimator (WBS, QTO, BOQ, RAB)"]
+    faraday["3body-faraday (Bambu Lab slicing and .3mf)"]
+  end
+
+  euler -->|"program brief"| rhino
+  peta -->|"site layers"| rhino
+  rhino <-->|"massing and brief"| struct
+  thinker -.->|"load-bearing choices"| Model
+
+  rhino -->|"spec.json"| drafter
+  struct -->|"structure_brief.json"| drafter
+  drafter -->|"handoff.json"| affinity
+
+  rhino -->|"render_spec.json"| render
+  render -->|"render passes"| photo
+
+  rhino -->|"model + spec"| cost
+  struct -->|"members + specs"| cost
+
+  rhino -->|"STL / 3MF"| faraday
 ```
-3body-thinker ⇄ (every load-bearing choice)
-3body-peta → 3body-rhino-gh ⇄ 3body-structure-analysis → 3body-drafter → 3body-cost-estimator
-                    └→ 3body-faraday (physical study model)
+
+### 2. Tools, Agents & Usage Loop
+
+```mermaid
+flowchart TD
+  user["User Prompt (Claude Code / OpenAI Codex / Agent Host)"]
+  router["3body-labs Plugin Router (10 Skills + 8 Agents)"]
+
+  subgraph Agents["Specialized Agents (agents/)"]
+    plan["scout / analyst / architect (research and plan)"]
+    exec["builder / verifier (implement and check)"]
+    domain["rhino-gh / render / affinity (live tool slices)"]
+  end
+
+  subgraph Tools["Deterministic Tools and External Hosts"]
+    cli["Bundled Python and Node CLIs (scripts/)"]
+    mcp["MCP Servers (3BODY Monge, 3body-blender)"]
+    apps["External Apps (Rhino 8, Blender, QGIS, Affinity, Bambu Studio)"]
+  end
+
+  subgraph Loop["Verification and Learning Loop"]
+    check["Automated Checkers (verify_dxf, render_check, reconcile_estimate)"]
+    track["Usage Tracker (hooks/track.mjs + scripts/usage.mjs)"]
+    lessons["Metrics and LESSONS.md (continuous improvement)"]
+  end
+
+  user --> router
+  router --> Agents
+  Agents --> Tools
+  cli --> apps
+  mcp --> apps
+  Tools --> check
+  check --> track
+  track --> lessons
+  lessons -.->|"next session"| router
 ```
+
+### Run Chain Rules & Contracts
+
 Each hop follows the same four steps:
 1. Read the upstream contract read-only.
 2. Produce your own contract.
