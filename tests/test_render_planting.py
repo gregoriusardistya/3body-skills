@@ -75,3 +75,11 @@ def test_a_plant_outside_the_picture_needs_no_detail_unless_it_is_close():
     inst = [{"at": [30, 0, 0]}, {"at": [0, 30, 0]}, {"at": [0, 6, 0]}, {"at": [-30, 0, 0], "height": 8}]
     pl.mark_far(inst, [((0, 0), (100, 0), 40)], 40)
     assert [i["far"] for i in inst] == [False, True, False, True]
+
+
+def test_plan_tags_model_source_and_can_preserve_flanking_trees():
+    pts = [{"layer": "Land::Trees", "at": [10, 0.5, 0], "height": 8.0},
+           {"layer": "Land::Trees", "at": [0.5, 0, 0], "height": 8.0}]
+    rules = {"Land::*": {"ids": ["pine"]}}
+    kept = pl.plan(pts, rules, keep_clear=((0, 0), (50, 0), 2.0), keep_model_view=True)
+    assert len(kept) == 1 and kept[0]["at"][:2] == [10, 0.5] and kept[0]["source"] == "model"

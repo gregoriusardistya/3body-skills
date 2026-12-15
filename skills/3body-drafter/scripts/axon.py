@@ -1,12 +1,6 @@
 """axon.py - sectional / exploded axonometric as true vector line art (ISO 128-43 axonometric; 30/30 isometric or 45/oblique cabinet).
 Painter's algorithm: faces sorted far->near, filled white so hidden lines vanish. Cut faces get hatch + heavy outline.
-Usage as library:
-    from axon import Axo
-    a = Axo(kind="iso")                       # 'iso' (30deg) | 'cabinet' (receding 45deg, depth x0.5)
-    a.prism(poly_xy, z0, z1, cut_face='front', hatch='diag', exploded=(0,0,0))   # extrude plan polygon along z, or see extrude_along()
-    a.extrude_along(profile_xz, y0, y1, hatch='diag')                          # section profile (x,z) extruded along y: front face = cut
-    a.tag(n, world_pt, offset)                                                 # numbered circle tag + leader
-    a.save('out', title='...')                                                 # .svg .pdf .png
+Use Axo.to_dxf() for production DXF -> export_sheet.py PDF/SVG; save() produces PNG previews.
 World axes: x right, y into the page (depth), z up."""
 import sys
 if __name__ == "__main__" and {"-h", "--help"} & set(sys.argv[1:]):   # answers before third-party imports
@@ -21,7 +15,7 @@ from matplotlib.font_manager import FontProperties
 import stylekit as SK
 
 PT_PER_MM = 72 / 25.4
-LW_FLOOR = SK.STD["lineweights"]["floor_mm"] * PT_PER_MM          # matplotlib widths are in points
+LW_FLOOR = SK.STD["lineweights"]["floor_mm"] * PT_PER_MM
 
 def _type(role, bold=False):
     """chosen font at a standard.json text role (cap height in paper mm)."""
@@ -32,11 +26,11 @@ class Axo:
         self.kind, self.faces, self.tags = kind, [], []
         self.lw = {k: max(v, LW_FLOOR) for k, v in (("cut", lw_cut), ("edge", lw_edge), ("hatch", lw_hatch))}
         a = math.radians(30)
-        self.ex = (math.cos(a), -math.sin(a)) if kind == "iso" else (1, 0)     # x axis direction on page
-        self.ey = (math.cos(a), math.sin(a)) if kind == "iso" else (0.35, 0.35)   # depth (y into page)
+        self.ex = (math.cos(a), -math.sin(a)) if kind == "iso" else (1, 0)
+        self.ey = (math.cos(a), math.sin(a)) if kind == "iso" else (0.35, 0.35)
     def P(self, x, y, z):
         return (x * self.ex[0] + y * self.ey[0], x * self.ex[1] + y * self.ey[1] + z)
-    def depth(self, pts):  # larger = nearer to viewer (smaller y, larger x for iso)
+    def depth(self, pts):
         return sum((x - y + z) if self.kind == "iso" else (-y + z) for x, y, z in pts) / len(pts)
     def face(self, pts3, kind="edge", hatch=None, fill="white"):
         self.faces.append((self.depth(pts3) + (1e-3 if kind == "cut" else 0), [self.P(*p) for p in pts3], kind, hatch, fill))
@@ -52,11 +46,28 @@ class Axo:
         self.face(b)
         for i in range(n):
             j = (i + 1) % n; self.face([f[i], f[j], b[j], b[i]])
-        self.face(f, kind="cut", hatch=hatch)          # the cut face, drawn last = nearest
+        self.face(f, kind="cut", hatch=hatch)
     def tag(self, n, world_pt, off=(40, 40)):
         self.tags.append((n, self.P(*world_pt), off))
-    def save(self, base, title=None, dpi=200, size_mm=(420, 297)):
+    def to_dxf(self, doc, sh, origin=(0, 0), scale_factor=1.0):
+        """Write categorized DXF polylines, vector cut hatches, and tags into doc.modelspace()."""
+        import dxfkit, hatches
+        msp = doc.modelspace(); ox, oy = origin; k = scale_factor; S = sh.S
+        M = lambda p: (ox + p[0] * k, oy + p[1] * k)
+        for _, pts, kind, hatch, _ in sorted(self.faces, key=lambda f: f[0]):
+            mpts = [M(p) for p in pts]
+            layer = "A-STRC-CONC" if kind == "cut" else "A-STRC-EDGE"
+            msp.add_lwpolyline(mpts, close=True, dxfattribs={"layer": layer})
+            if hatch: hatches.parallel(mpts, S, 3.0, 45, "A-HATCH", msp)
+        for n, p, (tx, ty) in self.tags:
+            tp = M(p); lp = M((p[0] + tx, p[1] + ty))
+            dxfkit.tag(msp, sh, n, lp); dxfkit.tag_leader(msp, sh, lp, tp)
+        dxfkit.stack_order(doc)
+    def save(self, base, title=None, dpi=200, size_mm=(420, 297), formats=("png",)):
         fig = plt.figure(figsize=(size_mm[0] / 25.4, size_mm[1] / 25.4)); ax = fig.add_axes([0.04, 0.04, 0.92, 0.92]); ax.set_aspect("equal"); ax.axis("off")
+        all_xy = [p for _, pts, *_ in self.faces for p in pts] + [(x + ox, y + oy) for _, (x, y), (ox, oy) in self.tags]
+        span = max((max(p[0] for p in all_xy) - min(p[0] for p in all_xy)), (max(p[1] for p in all_xy) - min(p[1] for p in all_xy)), 1.0) if all_xy else 1000.0
+        tag_r = span * 0.014
         for _, pts, kind, hatch, fill in sorted(self.faces, key=lambda f: f[0]):
             ax.add_patch(Polygon(pts, closed=True, facecolor=fill, edgecolor="black", linewidth=self.lw["cut"] if kind == "cut" else self.lw["edge"], joinstyle="round", zorder=2))
             if hatch:
@@ -64,19 +75,19 @@ class Axo:
                 ax.add_patch(p); plt.rcParams["hatch.linewidth"] = self.lw["hatch"]
         for n, (x, y), (ox, oy) in self.tags:
             ax.plot([x, x + ox], [y, y + oy], color="black", lw=0.4, zorder=5); ax.plot([x], [y], "o", color="black", ms=2, zorder=5)
-            ax.add_patch(Circle((x + ox, y + oy), 28, facecolor="black", edgecolor="black", zorder=6))
+            ax.add_patch(Circle((x + ox, y + oy), tag_r, facecolor="black", edgecolor="black", zorder=6))
             ax.text(x + ox, y + oy, str(n), color="white", ha="center", va="center", zorder=7, fontproperties=_type("note", True))
         ax.autoscale_view()
         if title: fig.text(0.04, 0.02, title, fontproperties=_type("label"))
-        for ext in ("svg", "pdf", "png"): fig.savefig(f"{base}.{ext}", dpi=dpi)
+        for ext in formats: fig.savefig(f"{base}.{ext}", dpi=dpi)
         plt.close(fig)
 
-if __name__ == "__main__":      # demo: J1 ridge, sectional axonometric, 1500 long, cut face at front
-    import sys, os
+if __name__ == "__main__":
+    import os
     H, t, YC = 3000, 600, 350; T60 = math.tan(math.radians(60)); HI = H - t / math.cos(math.radians(60))
     xo, xi = (H - YC) / T60, (HI - YC) / T60
     prof = [(-xo, YC), (0, H), (xo, YC), (xi, YC), (0, HI), (-xi, YC)]
     a = Axo("iso"); a.extrude_along(prof, 0, 1500, hatch="diag")
     a.tag(1, (0, 0, H), (200, 500)); a.tag(2, (xo * 0.5, 0, (H + YC) / 2), (700, 300)); a.tag(3, (0, 0, HI - 100), (-500, -300))
     out = sys.argv[1] if len(sys.argv) > 1 else "."
-    a.save(os.path.join(out, "axo_demo"), title="J1  AKSONOMETRI POTONG  |  tanpa skala (iso 30)"); print("ok")
+    a.save(os.path.join(out, "axo_demo"), title="J1  SECTIONAL AXONOMETRIC  |  NTS (iso 30)"); print("ok")

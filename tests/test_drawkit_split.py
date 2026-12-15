@@ -30,7 +30,8 @@ def scenario():
     return {"r1": r1, "r2_sheet": run(), "r2": _plain(ndoc)}
 
 
-def test_split_drawkit_writes_the_same_output_as_before():
+def test_split_drawkit_writes_the_same_output_as_before(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     got = json.loads(json.dumps(scenario(), default=str, sort_keys=True))
     if os.environ.get("UPDATE_GOLDEN"):
         GOLDEN.write_text(json.dumps(got, indent=1, sort_keys=True), encoding="utf-8")

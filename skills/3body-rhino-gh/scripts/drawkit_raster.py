@@ -150,3 +150,50 @@ def with_alpha(gray, cover):
     out = bytearray(gray)
     out[3::4] = cover[3::4]
     return bytes(out)
+
+
+def draw_lines(lines, window, ppm, width=2):
+    """The vector drawing as pixels: `lines` are paper-mm polylines, black on white, same px grid as the passes."""
+    from PIL import Image, ImageDraw
+    img = Image.new("L", tuple(px_size(window, ppm)), 255)
+    d = ImageDraw.Draw(img)
+    for line in lines:
+        d.line([tuple(to_px(p, window, ppm)) for p in line], fill=0, width=width)
+    return img
+
+
+def _edges(img, thr=25):
+    """Boolean edge map of a PIL image: alpha composed on white, then the grey gradient above `thr`."""
+    import numpy as np
+    from PIL import Image
+    rgba = img.convert("RGBA")
+    flat = Image.alpha_composite(Image.new("RGBA", rgba.size, (255, 255, 255, 255)), rgba).convert("L")
+    g = np.asarray(flat, dtype=np.float32)
+    return np.hypot(np.diff(g, axis=1, prepend=g[:, :1]), np.diff(g, axis=0, prepend=g[:1])) > thr
+
+
+def registration_px(vector_img, pass_img, tol=None):
+    """Registration measured on the output pixels (never on the projection maths): the shift (dx, dy) that best lays the
+    pass edges on the vector lines, and `match`, the share of vector pixels with a pass edge within `tol` px."""
+    import numpy as np
+    tol = tol or rules()["register_tolerance_px"]
+    v, p = _edges(vector_img), _edges(pass_img)
+    if v.shape != p.shape:
+        raise ValueError("vector %s and pass %s px differ in size" % (v.shape[::-1], p.shape[::-1]))
+    h, w = v.shape
+    c = np.fft.irfft2(np.fft.rfft2(v - v.mean(), s=(2 * h, 2 * w)) * np.conj(np.fft.rfft2(p - p.mean(), s=(2 * h, 2 * w))))
+    iy, ix = np.unravel_index(c.argmax(), c.shape)
+    near = np.zeros_like(p)
+    for dy in range(-tol, tol + 1):
+        for dx in range(-tol, tol + 1):
+            near |= np.roll(np.roll(p, dy, 0), dx, 1)
+    return {"dx": int(ix - 2 * w if ix > w else ix), "dy": int(iy - 2 * h if iy > h else iy),
+            "match": float((v & near).sum() / max(1, v.sum()))}
+
+
+def check_registration(vector_img, pass_img):
+    """Raise unless the pass lies under the vector lines: shift within the tolerance and enough lines matched."""
+    r, tol = registration_px(vector_img, pass_img), rules()["register_tolerance_px"]
+    if max(abs(r["dx"]), abs(r["dy"])) > tol or r["match"] < rules()["register_min_match"]:
+        raise ValueError("pass is not under the vector drawing: %s (tolerance %s px)" % (r, tol))
+    return r

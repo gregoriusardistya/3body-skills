@@ -19,7 +19,7 @@ SKY_BLUE, SKY_LUMA, SEARCH_DEG, FLOOR_DEG = 0.16, 0.62, 20.0, 0.5
 LUMA = np.array((0.2126, 0.7152, 0.0722), np.float32)
 
 
-def rgba(rgb):
+def rgba(rgb, warm=WARM, haze_color=HAZE, haze_max=HAZE_MAX, haze_deg=HAZE_DEG):
     a = np.asarray(rgb, np.float32)[..., :3]
     h = a.shape[0]
     elevation = 90 - (np.arange(h) + 0.5) * 180 / h
@@ -28,9 +28,9 @@ def rgba(rgb):
     land[elevation > SEARCH_DEG] = False
     land[elevation < FLOOR_DEG] = True
     alpha = np.maximum.accumulate(land, axis=0).astype(np.float32)
-    haze = (HAZE_MAX * np.exp(-np.abs(elevation) / HAZE_DEG)).astype(np.float32)[:, None, None]
-    col = np.clip(a * np.float32(WARM), 0, 1)
-    col = col + haze * (np.float32(HAZE) - col)
+    haze = (haze_max * np.exp(-np.abs(elevation) / haze_deg)).astype(np.float32)[:, None, None]
+    col = np.clip(a * np.float32(warm), 0, 1)
+    col = col + haze * (np.float32(haze_color) - col)
     return np.dstack((col, alpha))
 
 
@@ -46,9 +46,13 @@ def add(world, cfg, north_deg, exposure_ev):
     px = np.empty(w * h * 4, np.float32)
     src.pixels.foreach_get(px)
     bpy.data.images.remove(src)
-    out = rgba(px.reshape(h, w, 4)[::-1])  # Blender rows run bottom-up
+    out = rgba(px.reshape(h, w, 4)[::-1],
+               warm=tuple(cfg.get("warm", WARM)),
+               haze_color=tuple(cfg.get("haze", HAZE)),
+               haze_max=float(cfg.get("haze_max", HAZE_MAX)),
+               haze_deg=float(cfg.get("haze_deg", HAZE_DEG)))  # Blender rows run bottom-up
     out[..., :3] *= out[..., 3:]  # no photo sky may bleed over the cut edge
-    out[..., :3] += (1 - out[..., 3:]) * np.float32(HAZE)
+    out[..., :3] += (1 - out[..., 3:]) * np.float32(tuple(cfg.get("haze", HAZE)))
     solid = out.copy()
     solid[..., 3] = 1
     nt = world.node_tree

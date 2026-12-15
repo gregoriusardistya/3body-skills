@@ -39,6 +39,7 @@ def wrap_lines(lines, h=H_NOTE, maxw=WRAP):
 class Note:
     def __init__(self, anchor, lines, kind="dot", side=None, prio=0):
         self.anchor, self.lines, self.kind, self.side, self.prio = anchor, wrap_lines(lines), kind, side, prio
+        if not self.lines: raise ValueError("note text cannot be empty")
         self.w = max(tw(l, H_NOTE) for l in self.lines); self.h = len(self.lines) * H_NOTE * PITCH
         self.placed = None
 
@@ -130,13 +131,16 @@ class Annotator:
             best = None; ladder = [0]
             for k in range(1, 110): ladder += [k * 2.0, -k * 2.0]
             for side in ([n.side] if n.side else sorted((-1, 1), key=lambda s: abs(n.anchor[0] - (fx1 if s > 0 else fx0)))):
+                valid = 0
                 for off in ladder:
                     y = n.anchor[1] + off
                     pts, tb, shelf, xin = self._cand(n, side, y)
                     if not self._ok(pts, tb, shelf, n): continue
-                    cost = abs(off) + 0.4 * self._crossings(pts, shelf) * 10 + (0 if side == (1 if n.anchor[0] > (fx0 + fx1) / 2 else -1) else 12)
+                    cross = self._crossings(pts, shelf)
+                    cost = abs(off) + 0.4 * cross * 10 + (0 if side == (1 if n.anchor[0] > (fx0 + fx1) / 2 else -1) else 12)
                     if best is None or cost < best[0]: best = (cost, side, y, pts, tb, shelf, xin)
-                    break                                          # first valid rung on this side is the cheapest for that side
+                    valid += 1
+                    if cross == 0 or valid >= 6: break             # stop as soon as crossing-free or after 6 candidates on this side
             if best is None: failed.append(n); continue
             _, side, y, pts, tb, shelf, xin = best
             n.placed = (side, y, pts, tb, shelf, xin); self.boxes.append(tb.buffer(0.2)); self.leaders.append((LineString(pts), shelf))

@@ -2,12 +2,12 @@
 Principles every presentation section shares, distilled from precedent study. Precedent analyses are reference material kept with the user's preferences, not rules here.
 
 ## 2. Principles (absolute)
-1. **A real cut from the model, not an illustration.** Every cut line must follow the model geometry (Rhino); wall/slab/shell thickness matches the model.
-2. **4-class line weight hierarchy** (A2, 1:100-1:200): cut 0.50-0.70 mm (+ black poché/material fill) > ground profile 0.50 > edges behind the cut 0.13-0.18 > furniture/people/plants 0.09-0.13 > hatch/texture 0.06-0.09. Cut:behind ratio >= 4:1. This contrast is what keeps the drawing from being flat.
+1. **A real cut from the model, not an illustration.** Every cut line must follow the model geometry (Rhino); wall/slab/shell thickness matches the model. Scaled sections must be strictly orthogonal (perspective cuts are NTS illustrations only).
+2. **4-class line weight hierarchy** (A2, 1:100-1:200): cut 0.50-0.70 mm (+ black poché/material fill) > ground profile 0.50 > edges behind the cut 0.18-0.25 > furniture/people/plants 0.13-0.18 > hatch/texture 0.13 (floor). Cut:behind ratio >= 4:1. This contrast is what keeps the drawing from being flat.
 3. **Tonal gradation** (not one flat gray): farther = lighter, nearer = darker; sides facing the light lighter (simple Lambert); cast shadows as transparent areas; sky/background gradation (dense->sparse lines or 5-15% tint); floor reflects. Without this = "flat".
-4. **Context**: ground + contour/road lines, surrounding buildings/trees (silhouettes), sky, vegetation, and **people at activity** (1.7 m tall at scale) — not just standing.
+4. **Context & grounded entourage**: ground + contour/road lines, muted surrounding buildings/trees behind the subject, sky, vegetation, and **people at activity** (1.7 m tall at scale) — not just standing. Sample figure and vegetation bases on the true ground profile `z(x)`, skip items outside the ground extent, and apply tiered opacity (vegetation < people < subject linework) so entourage never competes with the architecture.
 5. **Room contents**: main furniture/fittings (seating, fixed fittings, stairs, mezzanine), lighting (dashed light cones), wind/ventilation direction, acoustics. A room without contents = a diagram, not a section.
-6. **Hierarchical annotation**: drawing title + scale + scale bar; level marks with triangle at the edge (±0.00 etc.); dimension chain; numbered callouts + notes column; thin horizontal/45° leaders; lowercase text >= 2.5 mm on paper; one language.
+6. **Hierarchical annotation**: drawing title + scale + scale bar; one consistent level-mark symbol (bubble head or triangle) across the entire sheet set; dimension chain; numbered callouts + notes column; straight-first / 45° leaders; CAPS labels/sentence-case notes >= 2.5 mm on paper; one language.
 7. **Sheet composition**: one dominant section 55-70% of the area, a secondary second section, small analytic diagrams (load, light, wind, acoustics), callout details, title/scale at bottom-right, standard title block. Plenty of controlled white space.
 8. **Accuracy**: stated scale = scale used; all levels from the model; entourage correctly sized; hypotheses written as "presumed".
 

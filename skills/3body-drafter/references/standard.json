@@ -17,20 +17,182 @@
     "status": "office rule from user, NOT ISO; frame inset, title block inside frame bottom-right"
    }
   },
-  "frame_options": ["iso5457", "office", "none", "kop:<path>"],
-  "frame_margins": {"iso5457": "ISO_5457", "office": "OFFICE", "none": "ISO_5457", "kop": "ISO_5457"},
+  "frame_options": [
+   "iso5457",
+   "office",
+   "none",
+   "kop:<path>"
+  ],
+  "orientations": [
+   "landscape",
+   "portrait"
+  ],
+  "frame_margins": {
+   "iso5457": "ISO_5457",
+   "office": "OFFICE",
+   "none": "ISO_5457",
+   "kop": "ISO_5457"
+  },
   "frame_rule": "spec field sheet.frame; ALWAYS ask the user, never default. kop:<path> = the user's own title block (DXF in paper mm), placed with dxfkit.kop_import",
   "stacking_bottom_to_top": [
    "SHEET",
    "TITLE",
+   "RASTER",
    "HATCH",
    "DRAWING",
    "SYMBOL",
    "DIMENSION",
-   "ANNOTATION"
+   "ANNOTATION",
+   "TEXT"
   ],
   "frame_line_mm": 0.7,
   "title_block_max_width_mm": 170
+ },
+ "element_categories": {
+  "PAPER": {
+   "rhino_layer": "01_PAPER",
+   "groups": [
+    "SHEET",
+    "TITLE"
+   ],
+   "dxf_prefixes": [
+    "A-SHEET",
+    "A-TITLE"
+   ],
+   "default_layer": "A-SHEET",
+   "keywords": [
+    "sheet",
+    "frame",
+    "border",
+    "kop",
+    "title",
+    "kertas"
+   ]
+  },
+  "RASTER": {
+   "rhino_layer": "02_RASTER",
+   "groups": [
+    "RASTER"
+   ],
+   "dxf_prefixes": [
+    "A-BG",
+    "A-RASTER"
+   ],
+   "default_layer": "A-RASTER-IMAGE",
+   "keywords": [
+    "raster",
+    "bg",
+    "background",
+    "shadow",
+    "ao",
+    "depth",
+    "mask",
+    "render",
+    "image"
+   ]
+  },
+  "HATCH": {
+   "rhino_layer": "03_HATCH",
+   "groups": [
+    "HATCH"
+   ],
+   "dxf_prefixes": [
+    "A-HATCH"
+   ],
+   "default_layer": "A-HATCH",
+   "keywords": [
+    "hatch",
+    "arsir",
+    "poche",
+    "fill"
+   ]
+  },
+  "DRAWING": {
+   "rhino_layer": "04_DRAWING",
+   "groups": [
+    "DRAWING"
+   ],
+   "dxf_prefixes": [
+    "A-STRC",
+    "A-FINI",
+    "A-MEP",
+    "A-VIEW",
+    "A-HIDD",
+    "A-GRID",
+    "X-ACC"
+   ],
+   "default_layer": "A-STRC-EDGE",
+   "keywords": [
+    "cut",
+    "visible",
+    "beyond",
+    "hidden",
+    "silhouette",
+    "make2d",
+    "model",
+    "wall",
+    "slab",
+    "beam",
+    "col",
+    "roof",
+    "edge",
+    "crease",
+    "grain",
+    "link",
+    "overhead",
+    "above",
+    "ground",
+    "grade"
+   ]
+  },
+  "ANNOTATION": {
+   "rhino_layer": "05_ANNOTATION",
+   "groups": [
+    "SYMBOL",
+    "DIMENSION",
+    "ANNOTATION"
+   ],
+   "dxf_prefixes": [
+    "A-ANNO-LEAD",
+    "A-ANNO-DIM",
+    "A-ANNO-SYMB",
+    "A-ANNO-TAG",
+    "A-ANNO-BREAK",
+    "A-ANNO-CUT"
+   ],
+   "default_layer": "A-ANNO-SYMB",
+   "keywords": [
+    "anno",
+    "dim",
+    "lead",
+    "leader",
+    "symb",
+    "tag",
+    "break",
+    "callout",
+    "level",
+    "grid",
+    "cutplane",
+    "sectionline"
+   ]
+  },
+  "TEXT": {
+   "rhino_layer": "06_TEXT",
+   "groups": [
+    "TEXT"
+   ],
+   "dxf_prefixes": [
+    "A-ANNO-TEXT"
+   ],
+   "default_layer": "A-ANNO-TEXT",
+   "keywords": [
+    "text",
+    "tulisan",
+    "label",
+    "note",
+    "notes"
+   ]
+  }
  },
  "lineweights_mm": {
   "A0_A1": [
@@ -71,7 +233,13 @@
   "dimension": 2.5,
   "label": 3.5,
   "view_number": 10.0,
-  "nominal": {"s": 2.5, "n": 3.5, "h": 5.0, "t": 7.0, "x": 10.0},
+  "nominal": {
+   "s": 2.5,
+   "n": 3.5,
+   "h": 5.0,
+   "t": 7.0,
+   "x": 10.0
+  },
   "line_spacing_x_height": [
    1.3,
    1.5
@@ -94,8 +262,16 @@
   "default": "LiberationSans",
   "default_kind": "ISO 3098 type B-like sans",
   "choice": "spec field style.font: installed TrueType family or .ttf path; DXF, PDF and SVG use it",
-  "files": {"LiberationSans": {"regular": "LiberationSans-Regular.ttf", "bold": "LiberationSans-Bold.ttf"}},
-  "dxf_styles": {"regular": "3B", "bold": "3B-BOLD"},
+  "files": {
+   "LiberationSans": {
+    "regular": "LiberationSans-Regular.ttf",
+    "bold": "LiberationSans-Bold.ttf"
+   }
+  },
+  "dxf_styles": {
+   "regular": "3B",
+   "bold": "3B-BOLD"
+  },
   "text_layer": "A-ANNO-TEXT",
   "styles_max": 4,
   "case": "CAPS for labels/titles; sentence case allowed for long specifications"
@@ -103,11 +279,13 @@
  "layer_groups": [
   "SHEET",
   "TITLE",
-  "DRAWING",
+  "RASTER",
   "HATCH",
-  "ANNOTATION",
+  "DRAWING",
+  "SYMBOL",
   "DIMENSION",
-  "SYMBOL"
+  "ANNOTATION",
+  "TEXT"
  ],
  "layer_note": "Working names A-STRC-*/A-FINI-* are NOT NCS/ISO 13567 compliant (NCS puts structure under S-). Map before issue; do not claim compliance.",
  "hatch": {
@@ -166,41 +344,148 @@
   "depth_tiers": 3,
   "source": "scripts/lineweights.py; Ching Design Drawing ch.6; ISO 128-20 series"
  },
- "perspective": {"eye_height_mm": 1600, "lens_mm": 35, "far_factor": 5, "bands_of_target_distance": {"near": 0.75, "mid": 1.25},
-  "pens_mm": {"silhouette": 0.5, "near": 0.35, "mid": 0.25, "far": 0.18}, "basis": "distance bands (fractions of the camera-to-target distance) and pens office_recommended; 1.6 m eye height"},
- "alternative_default": "A Celah Cahaya",
+ "perspective": {
+  "eye_height_mm": 1600,
+  "lens_mm": 35,
+  "far_factor": 5,
+  "bands_of_target_distance": {
+   "near": 0.75,
+   "mid": 1.25
+  },
+  "pens_mm": {
+   "silhouette": 0.5,
+   "near": 0.35,
+   "mid": 0.25,
+   "far": 0.18
+  },
+  "basis": "distance bands (fractions of the camera-to-target distance) and pens office_recommended; 1.6 m eye height"
+ },
+ "alternative_default": null,
  "section_lines": {
   "classes": "cut = section outline; visible = projected; beyond = deeper than spec cut.beyond; hidden = occluded (spec cut.hidden), dashed; hatch = cut material",
   "pens_mm_by_scale": {
-   "5": {"cut": 0.7, "visible": 0.5, "beyond": 0.35, "hidden": 0.25, "hatch": 0.18},
-   "10": {"cut": 0.7, "visible": 0.5, "beyond": 0.35, "hidden": 0.25, "hatch": 0.18},
-   "20": {"cut": 0.7, "visible": 0.5, "beyond": 0.35, "hidden": 0.25, "hatch": 0.18},
-   "50": {"cut": 0.5, "visible": 0.35, "beyond": 0.25, "hidden": 0.18, "hatch": 0.13},
-   "100": {"cut": 0.35, "visible": 0.25, "beyond": 0.18, "hidden": 0.13, "hatch": 0.13}
+   "5": {
+    "cut": 0.7,
+    "visible": 0.5,
+    "beyond": 0.35,
+    "hidden": 0.25,
+    "hatch": 0.18
+   },
+   "10": {
+    "cut": 0.7,
+    "visible": 0.5,
+    "beyond": 0.35,
+    "hidden": 0.25,
+    "hatch": 0.18
+   },
+   "20": {
+    "cut": 0.7,
+    "visible": 0.5,
+    "beyond": 0.35,
+    "hidden": 0.25,
+    "hatch": 0.18
+   },
+   "50": {
+    "cut": 0.5,
+    "visible": 0.35,
+    "beyond": 0.25,
+    "hidden": 0.18,
+    "hatch": 0.13
+   },
+   "100": {
+    "cut": 0.35,
+    "visible": 0.25,
+    "beyond": 0.18,
+    "hidden": 0.13,
+    "hatch": 0.13
+   }
   },
-  "hidden_dash_mm": [2.0, 1.0],
+  "hidden_dash_mm": [
+   2.0,
+   1.0
+  ],
   "basis": "ISO 128-2 pen series; class-to-pen choice office_recommended"
  },
  "view_types": {
-  "section": {"cut": true},
-  "plan": {"cut": true, "cut_height_mm": 1200, "normal": [0, 0, 1], "basis": "plan cut 1.2 m above the finished floor level; office_recommended"},
-  "elevation": {"cut": false, "basis": "no cut: only visible and beyond lines"},
-  "axonometric": {"cut": false, "camera": true, "silhouette": true, "basis": "parallel projection; silhouette lines take the cut pen; optional cutaway by clip plane (normal points to the removed side)"},
-  "perspective": {"cut": false, "silhouette": true, "no_scale": true, "basis": "central projection from a named Rhino view or a camera spec; no scale, no scale bar; line weight by distance band"},
-  "exploded": {"cut": false, "camera": true, "silhouette": true, "explode": true, "basis": "axonometric of temporary moved copies; thin dashed link lines join each part to its original position"}
+  "section": {
+   "cut": true
+  },
+  "plan": {
+   "cut": true,
+   "cut_height_mm": 1200,
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "basis": "plan cut 1.2 m above the finished floor level; office_recommended"
+  },
+  "elevation": {
+   "cut": false,
+   "basis": "no cut: only visible and beyond lines"
+  },
+  "axonometric": {
+   "cut": false,
+   "camera": true,
+   "silhouette": true,
+   "basis": "parallel projection; silhouette lines take the cut pen; optional cutaway by clip plane (normal points to the removed side)"
+  },
+  "perspective": {
+   "cut": false,
+   "silhouette": true,
+   "no_scale": true,
+   "basis": "central projection from a named Rhino view or a camera spec; no scale, no scale bar; line weight by distance band"
+  },
+  "exploded": {
+   "cut": false,
+   "camera": true,
+   "silhouette": true,
+   "explode": true,
+   "basis": "axonometric of temporary moved copies; thin dashed link lines join each part to its original position"
+  }
  },
  "axo_presets": {
-  "iso-30-30": {"azimuth": 30, "elevation": 30},
-  "iso-45-45": {"azimuth": 45, "elevation": 45},
+  "iso-30-30": {
+   "azimuth": 30,
+   "elevation": 30
+  },
+  "iso-45-45": {
+   "azimuth": 45,
+   "elevation": 45
+  },
   "basis": "azimuth = degrees from the -Y view direction towards +X; elevation = degrees above the horizon; office_recommended"
  },
  "section_hatches": {
-  "concrete": {"pat": "+900 Hatch CAD/CONCRETE.PAT", "pattern": "concrete", "paper_unit_mm": 5.0},
-  "timber": {"pat": "+900 Hatch CAD/ENDGRAIN.PAT", "pattern": "endgrain", "paper_unit_mm": 8.0},
-  "masonry": {"pat": "+900 Hatch CAD/BRICK1.PAT", "pattern": "BRICK1", "paper_unit_mm": 4.0},
-  "insulation": {"pat": "+900 Hatch CAD/Aecinsul.pat", "pattern": "AECINSUL", "paper_unit_mm": 2.0},
-  "glass": {"pat": "+900 Hatch CAD/GLASS.PAT", "pattern": "glass", "paper_unit_mm": 2.0},
-  "steel": {"pat": "+900 Hatch CAD/Steel.PAT", "pattern": "STEEL", "paper_unit_mm": 0.4}
+  "concrete": {
+   "pat": "Hatches/CONCRETE.PAT",
+   "pattern": "concrete",
+   "paper_unit_mm": 5.0
+  },
+  "timber": {
+   "pat": "Hatches/ENDGRAIN.PAT",
+   "pattern": "endgrain",
+   "paper_unit_mm": 8.0
+  },
+  "masonry": {
+   "pat": "Hatches/BRICK1.PAT",
+   "pattern": "BRICK1",
+   "paper_unit_mm": 4.0
+  },
+  "insulation": {
+   "pat": "Hatches/Aecinsul.pat",
+   "pattern": "AECINSUL",
+   "paper_unit_mm": 2.0
+  },
+  "glass": {
+   "pat": "Hatches/GLASS.PAT",
+   "pattern": "glass",
+   "paper_unit_mm": 2.0
+  },
+  "steel": {
+   "pat": "Hatches/Steel.PAT",
+   "pattern": "STEEL",
+   "paper_unit_mm": 0.4
+  }
  },
  "sheet_set": {
   "same_paper_size": true,
@@ -222,9 +507,20 @@
   "detail_callout_mm": 11
  },
  "notation": {
-  "level_mm": 18, "title_block_mm": 22, "dim_row_mm": 8,
-  "panel_pad_mm": 3, "panel_title_mm": 9, "panel_gap_mm": 14,
-  "dimstyle_mm": {"TextHeight": 2.5, "ArrowLength": 1.8, "ExtensionLineExtension": 1.5, "ExtensionLineOffset": 1.5, "TextGap": 0.7, "LengthResolution": 0},
+  "level_mm": 18,
+  "title_block_mm": 22,
+  "dim_row_mm": 8,
+  "panel_pad_mm": 3,
+  "panel_title_mm": 9,
+  "panel_gap_mm": 14,
+  "dimstyle_mm": {
+   "TextHeight": 2.5,
+   "ArrowLength": 1.8,
+   "ExtensionLineExtension": 1.5,
+   "ExtensionLineOffset": 1.5,
+   "TextGap": 0.7,
+   "LengthResolution": 0
+  },
   "basis": "text heights from text_mm; ISO 129-1 oblique strokes, model mm; levels in m to the datum; spacing office_recommended"
  },
  "assets": {
@@ -236,13 +532,606 @@
  "raster": {
   "px_per_mm": 4,
   "passes": {
-   "shadow": {"mode": "Rendered", "sun": true, "note": "Rhino sun from the document location and the spec date and time"},
-   "ao_or_shade": {"mode": "Arctic", "note": "soft shading with ambient occlusion"},
-   "depth": {"mode": "Shaded", "depth_buffer": true, "note": "grey by distance from the z-buffer, for fog; near is light"},
-   "mask": {"mode": "Rendered", "per_material": true, "on": [255, 255, 255], "off": [0, 0, 0], "note": "one flat-colour pass per class of section_hatches named in spec materials"}
+   "shadow": {
+    "mode": "Rendered",
+    "sun": true,
+    "note": "Rhino sun from the document location and the spec date and time"
+   },
+   "ao_or_shade": {
+    "mode": "Arctic",
+    "note": "soft shading with ambient occlusion"
+   },
+   "depth": {
+    "mode": "Shaded",
+    "depth_buffer": true,
+    "note": "grey by distance from the z-buffer, for fog; near is light"
+   },
+   "mask": {
+    "mode": "Rendered",
+    "per_material": true,
+    "on": [
+     255,
+     255,
+     255
+    ],
+    "off": [
+     0,
+     0,
+     0
+    ],
+    "note": "one flat-colour pass per class of section_hatches named in spec materials"
+   }
   },
-  "sun_assumed": {"lat": -6.2, "lon": 106.8, "utc_offset_h": 7, "date": "2026-03-21", "time": "15:00", "note": "used only when the document has no earth location; the handoff says so"},
-  "register_tolerance_px": 1,
+  "sun_assumed": {
+   "lat": -6.2,
+   "lon": 106.8,
+   "utc_offset_h": 7,
+   "date": "2026-03-21",
+   "time": "15:00",
+   "note": "used only when the document has no earth location; the handoff says so"
+  },
+  "register_tolerance_px": 2,
+  "register_min_match": 0.25,
   "basis": "same camera and paper window as the vector drawing; PNG with alpha; source rhino"
+ },
+ "linetype_conventions": {
+  "roles": {
+   "cut": {
+    "linetype": "Continuous",
+    "weight_role": "extra_wide",
+    "dxf_layer": "A-STRC-CONC",
+    "usage": "Vertical or horizontal plane cut profiles (walls, columns, slabs, cut roofs, footings).",
+    "source": "Ching Design Drawing (2010) Ch.6 p.158,184; Wakita & Bakhoum (2023) Ch.2"
+   },
+   "ground_line": {
+    "linetype": "Continuous",
+    "weight_role": "extra_wide",
+    "dxf_layer": "A-STRC-GROUND",
+    "usage": "Thick grade/ground line anchoring building sections and exterior elevations to terrain.",
+    "source": "Ching Design Drawing (2010) Ch.6 p.176,184; Wakita & Bakhoum (2023) Ch.8-9"
+   },
+   "object_visible": {
+    "linetype": "Continuous",
+    "weight_role": "wide",
+    "dxf_layer": "A-STRC-EDGE",
+    "usage": "Visible planar corners, sills, frames, stairs, foreground projections below or beyond cut plane.",
+    "source": "Ching Design Drawing (2010) Ch.6 p.158,176; Wakita & Bakhoum (2023) Ch.2"
+   },
+   "beyond": {
+    "linetype": "Continuous",
+    "weight_role": "narrow",
+    "dxf_layer": "A-VIEW-BEYOND",
+    "usage": "Background geometry receding farther from picture plane (depth cue / perspective of blur).",
+    "source": "Ching Design Drawing (2010) Ch.6 p.177-178"
+   },
+   "hidden_overhead": {
+    "linetype": "DASHED",
+    "weight_role": "narrow",
+    "dxf_layer": "A-HIDD-OVERHEAD",
+    "usage": "Elements above plan cut plane (upper cabinets, beams, roof overhangs) or concealed bracing behind walls.",
+    "source": "Wakita & Bakhoum (2023) Ch.2, Ch.6, Ch.9"
+   },
+   "center_grid": {
+    "linetype": "CENTER",
+    "weight_role": "narrow",
+    "dxf_layer": "A-GRID",
+    "usage": "Structural grid axes, column centerlines, and axes of symmetry.",
+    "source": "Wakita & Bakhoum (2023) Ch.2; ISO 8560"
+   },
+   "cutting_plane": {
+    "linetype": "PHANTOM",
+    "weight_role": "extra_wide",
+    "dxf_layer": "A-ANNO-CUT",
+    "usage": "Section cutting-plane trace across plans with direction arrows at ends.",
+    "source": "Wakita & Bakhoum (2023) Ch.2, Ch.8; ISO 128-33"
+   },
+   "dimension_leader": {
+    "linetype": "Continuous",
+    "weight_role": "narrow",
+    "dxf_layer": "A-ANNO-DIM",
+    "usage": "Dimension strings (oblique ticks or dot+tick for dual systems), extension lines, and note leaders.",
+    "source": "Wakita & Bakhoum (2023) Ch.2; ISO 129-1"
+   },
+   "hatch_surface": {
+    "linetype": "Continuous",
+    "weight_role": "narrow",
+    "dxf_layer": "A-HATCH",
+    "usage": "Cut material patterns, floor/facade surface textures, always lighter than boundary outlines.",
+    "source": "Ching Design Drawing (2010) Ch.6 p.158; ISO 128-3 cl.7"
+   },
+   "break": {
+    "linetype": "Continuous",
+    "weight_role": "narrow",
+    "dxf_layer": "A-ANNO-BREAK",
+    "usage": "Controlled member/building break lines bounding cropped plans, sections, or details.",
+    "source": "Wakita & Bakhoum (2023) Ch.2, Ch.6, Ch.12"
+   }
+  },
+  "poche_rules": {
+   "small_scale_1_100_and_smaller": "Use solid black or very dark poche for cut solids to maximize figure-ground clarity (Ching 2010 Ch.6 p.160,185; LTL 2016 p.6-11).",
+   "large_scale_1_50_and_larger": "Avoid overwhelming solid black blocks; use middle-gray tone or material hatching bounded by extra-wide cut outlines (Ching 2010 Ch.6 p.160).",
+   "working_cd": "Reserve solid/shaded poche for structural bearing walls or new walls in alterations; use standardized material hatches (e.g. concrete dots+triangles) with a sheet legend (Wakita 2023 Ch.2).",
+   "presentation": "Dark cut poche paired with subtle tonal washes or raster shadow/AO depth cues (Ching 2010 Ch.6 p.187; LTL 2016 p.10)."
+  }
+ },
+ "scale_lod": {
+  "500": {
+   "tier": "urban_context",
+   "typical_drawings": [
+    "site",
+    "urban_diagram"
+   ],
+   "min_drawn_mm_model": 250,
+   "poche_mode": "solid_black",
+   "show": [
+    "site_boundary",
+    "building_massing_footprint",
+    "roads_infrastructure",
+    "north_arrow",
+    "scale_bar"
+   ],
+   "simplify": [
+    "facade_articulation",
+    "roof_geometry",
+    "topography_major_contours"
+   ],
+   "omit": [
+    "interior_partitions",
+    "door_swings",
+    "furniture",
+    "window_mullions",
+    "material_hatches"
+   ],
+   "source": "Farrelly Representational Techniques (2008) p.59-61; Ching (2010) Ch.6"
+  },
+  "200": {
+   "tier": "site_complex",
+   "typical_drawings": [
+    "site",
+    "plan",
+    "elevation",
+    "section"
+   ],
+   "min_drawn_mm_model": 100,
+   "poche_mode": "solid_black",
+   "show": [
+    "footprints",
+    "setback_dimensions",
+    "contours",
+    "primary_circulation",
+    "landscaping_zones",
+    "north_arrow"
+   ],
+   "simplify": [
+    "structural_walls",
+    "major_openings",
+    "roof_ridge_eaves"
+   ],
+   "omit": [
+    "window_frames",
+    "door_hardware",
+    "material_layers",
+    "loose_furniture"
+   ],
+   "source": "Farrelly (2008) p.59; Wakita & Bakhoum (2023) Ch.5"
+  },
+  "100": {
+   "tier": "building_general",
+   "typical_drawings": [
+    "plan",
+    "section",
+    "elevation",
+    "roof"
+   ],
+   "min_drawn_mm_model": 50,
+   "poche_mode": "solid_black",
+   "show": [
+    "primary_structure",
+    "structural_grid",
+    "partitions",
+    "door_swings",
+    "stairs_direction",
+    "ground_line",
+    "levels",
+    "overall_dimensions"
+   ],
+   "simplify": [
+    "wall_build_up_as_single_thickness",
+    "window_frames_single_double_line"
+   ],
+   "omit": [
+    "wall_insulation_layers",
+    "screws_fasteners",
+    "tile_joints_unless_key"
+   ],
+   "source": "Farrelly (2008) p.55-57; Ching (2010) Ch.6 p.160,189"
+  },
+  "50": {
+   "tier": "building_detailed",
+   "typical_drawings": [
+    "plan",
+    "section",
+    "elevation"
+   ],
+   "min_drawn_mm_model": 25,
+   "poche_mode": "tone_or_hatch",
+   "show": [
+    "accurate_wall_thickness",
+    "3_tier_exterior_dimensions",
+    "fixed_and_loose_furniture",
+    "plumbing_fixtures",
+    "overhead_dashed",
+    "section_callouts",
+    "levels"
+   ],
+   "simplify": [
+    "thin_membranes_under_10mm",
+    "fasteners"
+   ],
+   "omit": [
+    "individual_screws_bolts",
+    "micro_sealant_profiles"
+   ],
+   "source": "Farrelly (2008) p.55; Wakita & Bakhoum (2023) Ch.6, Ch.8"
+  },
+  "20": {
+   "tier": "interior_assembly",
+   "typical_drawings": [
+    "section",
+    "elevation",
+    "detail"
+   ],
+   "min_drawn_mm_model": 10,
+   "poche_mode": "hatch_by_material",
+   "show": [
+    "structural_and_lining_layers",
+    "cabinetry_millwork",
+    "ceilings_ducts",
+    "material_hatches",
+    "vertical_datum_dimensions",
+    "detail_callouts"
+   ],
+   "simplify": [
+    "secondary_sealant_beads"
+   ],
+   "omit": [
+    "full_building_site_context"
+   ],
+   "source": "Farrelly (2008) p.51-53; Deplazes (2005); Wakita Ch.9"
+  },
+  "10": {
+   "tier": "construction_detail",
+   "typical_drawings": [
+    "detail",
+    "section"
+   ],
+   "min_drawn_mm_model": 5,
+   "poche_mode": "hatch_by_material",
+   "show": [
+    "all_material_layers",
+    "air_vapor_water_barriers",
+    "fixings_anchors",
+    "break_lines",
+    "keynotes_in_margin",
+    "hatch_legend",
+    "member_dimensions"
+   ],
+   "simplify": [],
+   "omit": [
+    "distant_beyond_context_outside_breaks"
+   ],
+   "source": "Farrelly (2008) p.45-48; Wakita & Bakhoum (2023) Ch.12"
+  },
+  "5": {
+   "tier": "junction_detail",
+   "typical_drawings": [
+    "detail"
+   ],
+   "min_drawn_mm_model": 2.5,
+   "poche_mode": "hatch_by_material",
+   "show": [
+    "exact_assembly_build_up",
+    "fasteners_bolts_welds",
+    "flashings_gaskets_tolerances",
+    "break_lines",
+    "full_keynotes",
+    "hatch_legend"
+   ],
+   "simplify": [],
+   "omit": [
+    "distant_beyond_context_outside_breaks"
+   ],
+   "source": "Farrelly (2008) p.45; Wakita & Bakhoum (2023) Ch.12"
+  },
+  "1": {
+   "tier": "full_size_component",
+   "typical_drawings": [
+    "detail"
+   ],
+   "min_drawn_mm_model": 0.5,
+   "poche_mode": "hatch_by_material",
+   "show": [
+    "true_1_1_component_geometry",
+    "machined_extrusions",
+    "clearances_tolerances",
+    "material_specs"
+   ],
+   "simplify": [],
+   "omit": [
+    "surrounding_room_context"
+   ],
+   "source": "Farrelly (2008) p.41-45"
+  }
+ },
+ "drawing_checklists": {
+  "site": {
+   "typical_scales": [
+    100,
+    200,
+    500
+   ],
+   "cut_plane": "top_aerial_site_projection",
+   "required_working": [
+    "property_lines",
+    "setback_dimensions_2_points",
+    "contours_existing_new",
+    "building_footprint",
+    "north_arrow",
+    "scale_bar",
+    "access_utilities"
+   ],
+   "required_presentation": [
+    "building_footprint",
+    "site_context",
+    "topography_or_shadow",
+    "north_arrow",
+    "scale_bar"
+   ],
+   "omit_in_working": [
+    "purely_decorative_shading_obscuring_contours"
+   ],
+   "dimension_tiers": [
+    "property_boundaries",
+    "two_point_building_setbacks",
+    "driveways_and_spot_elevations"
+   ],
+   "source": "Wakita & Bakhoum (2023) Ch.5; Ching (2010) Ch.12"
+  },
+  "plan": {
+   "typical_scales": [
+    20,
+    50,
+    100,
+    200
+   ],
+   "cut_plane": "horizontal_1200mm_above_ffl",
+   "required_working": [
+    "heavy_cut_walls_columns",
+    "structural_grid_bubbles",
+    "3_tier_exterior_dimensions",
+    "door_swings_and_openings",
+    "overhead_dashed",
+    "stair_direction",
+    "room_labels",
+    "section_cut_marks",
+    "north_arrow"
+   ],
+   "required_presentation": [
+    "heavy_cut_walls_or_poche",
+    "depth_below_cut",
+    "furniture_or_program_labels",
+    "north_arrow",
+    "scale_bar"
+   ],
+   "omit_in_working": [
+    "pictorial_floor_shadows_obscuring_dims"
+   ],
+   "dimension_tiers": [
+    "1_inner_openings_and_partitions",
+    "2_structural_walls_and_partitions",
+    "3_outer_overall_and_grid_axes"
+   ],
+   "source": "Ching (2010) Ch.6 p.157-162; Wakita & Bakhoum (2023) Ch.6"
+  },
+  "roof": {
+   "typical_scales": [
+    50,
+    100,
+    200
+   ],
+   "cut_plane": "top_aerial_above_roof",
+   "required_working": [
+    "roof_perimeter_and_dashed_wall_below",
+    "ridge_valley_hip_lines",
+    "slope_pitch_arrows",
+    "overhang_dimensions",
+    "drainage_gutters_downspouts"
+   ],
+   "required_presentation": [
+    "roof_geometry_and_slopes",
+    "context_alignment_to_plan",
+    "scale_bar"
+   ],
+   "omit_in_working": [],
+   "dimension_tiers": [
+    "overhangs",
+    "ridge_and_roof_zone_widths"
+   ],
+   "source": "Wakita & Bakhoum (2023) Ch.7"
+  },
+  "section": {
+   "typical_scales": [
+    10,
+    20,
+    50,
+    100
+   ],
+   "cut_plane": "vertical_through_structure",
+   "required_working": [
+    "extra_wide_cut_profile",
+    "ground_line",
+    "thin_beyond_elements",
+    "level_markers_datum",
+    "vertical_dimensions",
+    "material_hatches",
+    "grid_axes",
+    "detail_callouts"
+   ],
+   "required_presentation": [
+    "contrast_cut_poche_or_heavy_profile",
+    "ground_line",
+    "spatial_depth_beyond",
+    "human_scale_or_performance_arrows",
+    "scale_bar"
+   ],
+   "omit_in_working": [
+    "pictorial_trees_cars_people_unless_scale_reference"
+   ],
+   "dimension_tiers": [
+    "1_floor_to_floor_and_openings",
+    "2_plate_ridge_overall_height"
+   ],
+   "source": "Ching (2010) Ch.6 p.180-190; Wakita (2023) Ch.8; LTL (2016) p.6-24"
+  },
+  "elevation": {
+   "typical_scales": [
+    50,
+    100,
+    200
+   ],
+   "cut_plane": "none_vertical_projection",
+   "required_working": [
+    "ground_line",
+    "depth_hierarchy_foreground_mid_far",
+    "level_datum_lines",
+    "vertical_height_dims",
+    "material_callouts",
+    "hidden_structural_bracing_if_needed"
+   ],
+   "required_presentation": [
+    "ground_line",
+    "silhouette_and_depth_weights",
+    "cast_shadows_or_context_entourage",
+    "scale_bar"
+   ],
+   "omit_in_working": [
+    "cast_shadows",
+    "trees_bushes_flowers",
+    "cars_and_people",
+    "cut_profile_hatches"
+   ],
+   "dimension_tiers": [
+    "floor_to_plate_and_ridge_heights"
+   ],
+   "source": "Ching (2010) Ch.6 p.172-179; Wakita & Bakhoum (2023) Ch.9 (Eliminating Unnecessary Information)"
+  },
+  "detail": {
+   "typical_scales": [
+    1,
+    2,
+    5,
+    10,
+    20
+   ],
+   "cut_plane": "vertical_or_horizontal_enlarged_junction",
+   "required_working": [
+    "extra_wide_cut_profile",
+    "thin_beyond",
+    "material_hatches_per_layer",
+    "fixings_and_membranes",
+    "break_lines",
+    "outside_dimensions",
+    "margin_notes_or_keynotes",
+    "hatch_legend"
+   ],
+   "required_presentation": [
+    "clear_assembly_hierarchy",
+    "key_material_labels",
+    "scale_bar"
+   ],
+   "omit_in_working": [
+    "unclipped_distant_geometry"
+   ],
+   "dimension_tiers": [
+    "layer_thicknesses_and_clearances",
+    "grid_or_datum_tie_in"
+   ],
+   "source": "Wakita & Bakhoum (2023) Ch.12; Deplazes (2005); ISO 128-3"
+  },
+  "axonometric": {
+   "typical_scales": [
+    20,
+    50,
+    100,
+    200
+   ],
+   "cut_plane": "optional_cutaway_or_exploded",
+   "required_working": [
+    "parallel_true_axis_scale",
+    "silhouette_heavy_crease_mid_grain_light",
+    "dashed_explode_links",
+    "part_tags_and_legend"
+   ],
+   "required_presentation": [
+    "3_tier_line_hierarchy_or_cutaway_poche",
+    "tags_or_assembly_numbers",
+    "context_or_shadow_if_asked"
+   ],
+   "omit_in_working": [
+    "perspective_distortion"
+   ],
+   "dimension_tiers": [
+    "axis_or_key_assembly_dims"
+   ],
+   "source": "Ching (2010) Ch.7; ISO 128-43"
+  }
+ },
+ "sheet_composition": {
+  "working": {
+   "grid_type": "ISO 9431 fixed coordination grid (drawing space left, notes/legend column right, title block bottom-right)",
+   "drawing_coverage_bounds": [
+    0.05,
+    0.92
+   ],
+   "ideal_drawing_coverage": [
+    0.4,
+    0.72
+   ],
+   "negative_space_target": "35-50% clear paper for exterior dimension chains, leaders, and right-hand note column",
+   "reading_order": "orthographic projection alignment (plans north-up aligned vertically/horizontally; sections & elevations projected from plan)",
+   "view_alignment": "strict_orthographic_and_modular_rows",
+   "focal_rule": "uniform scale within related set; main figure top-left; detail notes in aligned right column",
+   "annotation_mode_default": "notes",
+   "spacing_factor": 1.15,
+   "source": "ISO 9431:1990; Ching (2010) Ch.12 p.390; Wakita & Bakhoum (2023) Ch.12"
+  },
+  "presentation": {
+   "grid_type": "modular editorial grid with horizontal flowlines and consistent gutters/alleys",
+   "drawing_coverage_bounds": [
+    0.04,
+    0.95
+   ],
+   "ideal_drawing_coverage": [
+    0.35,
+    0.68
+   ],
+   "negative_space_target": "32-65% active ground balancing figure-ground legibility and visual hierarchy",
+   "reading_order": "left-to-right, top-to-bottom; progress general/small-scale to specific/large-scale",
+   "view_alignment": "flowline_and_edge_alignment",
+   "focal_rule": "place key drawing off-center in middle-third or lower-left for grounding; avoid 50/50 symmetrical split",
+   "annotation_mode_default": "tags",
+   "spacing_factor": 1.25,
+   "source": "Ching (2010) Ch.11 p.352-353 & Ch.12 p.388-394; Poulin Design Layout Ch.2 p.74-83 & Ch.4-5 p.194-232; Farrelly (2008) p.147-165"
+  },
+  "sequence_order": [
+   "site",
+   "plan",
+   "section",
+   "elevation",
+   "diagram",
+   "detail",
+   "axonometric",
+   "perspective"
+  ]
  }
 }

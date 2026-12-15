@@ -162,14 +162,21 @@ def dice(objs, eye, cfg, world=lambda o, p: o.matrix_world @ Vector(p)):
     return count
 
 
-def material(name, pbr, cache, textures):
+def material(name, pbr, cache, textures, preset=None):
     if name in cache:
         return cache[name]
     m = bpy.data.materials.new(f"MAT_{name}")
+    if hasattr(m, "__setitem__"):
+        m["3body_preset"] = preset or name
     m.use_nodes = True
     p = m.node_tree.nodes["Principled BSDF"].inputs
     p["Base Color"].default_value = (*rc.hex_rgb(pbr["base_color"]), 1)
     p["Roughness"].default_value, p["Metallic"].default_value = pbr["roughness"], pbr.get("metallic", 0.0)
+    if "specular" in pbr:
+        for spec_key in ("Specular IOR Level", "Specular"):
+            if spec_key in p:
+                p[spec_key].default_value = pbr["specular"]
+                break
     if pbr.get("transmission"):
         p["Transmission Weight"].default_value, p["IOR"].default_value = pbr["transmission"], pbr.get("ior", 1.5)
     if name in textures:
@@ -180,14 +187,15 @@ def material(name, pbr, cache, textures):
     return m
 
 
-def assign(objs, plan, cache, textures):
+def assign(objs, plan, cache, textures, presets=None):
     names = {id(v): k for k, v in plan.items()}
     for o in objs:
         pbr = rc.material_for_layer(plan, _layer(o))
         if pbr is None:  # keep the imported material
             continue
+        preset = (presets or {}).get(id(pbr))
         o.data.materials.clear()
-        o.data.materials.append(material(names[id(pbr)], pbr, cache, textures))
+        o.data.materials.append(material(names[id(pbr)], pbr, cache, textures, preset=preset))
 
 
 def lib_images(entry):

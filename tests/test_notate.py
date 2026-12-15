@@ -82,9 +82,9 @@ def test_a_dimension_to_an_object_outside_the_cut_window_is_refused():
     assert doc.pages == []
 
 
-def test_a_scaled_detail_is_its_own_cut_in_a_panel_with_a_leader():
+def test_a_scaled_detail_is_its_own_cut_in_a_panel_with_a_leader(tmp_path):
     panels = [{**DETAIL, "id": "2", "between": ["floor", "wall"], "scale": 10}, {**DETAIL, "scale": 10}]
-    nt, doc, run = _run({"details": panels})
+    nt, doc, run = _run({"details": panels}, out=tmp_path / "a.pdf")
     sheet = run()
     spec = importlib.import_module("docstd").load_spec(doc)
     assert spec["cuts"]["detail-a-1"]["origin"] == pytest.approx([0.05, 5, 2.0])        # slat meets wall

@@ -5,23 +5,21 @@ description: "Break a structure or construction detail down from first principle
 
 # 3body-structure-analysis
 
-Scope: all structure and construction detail. Precedence: the owner's stated constraints > project AGENTS.md > this skill. Check structure against stated constraints, not looks. Never add systems the owner did not choose.
+Scope: structural systems and construction details. Precedence: user constraints > project `AGENTS.md` > this skill. Check structure against stated constraints, never looks alone, and never invent unchosen systems.
 
-## Triage
-Quick lookup or reversible small question → answer directly, label known/inferred/guessed. Load-bearing work → protocol below.
+## Triage & Protocol
+Quick lookup or reversible question -> answer directly (label known/inferred/guessed). Load-bearing work:
+1. Ask goal + user's hypothesis with confidence (one line); offer 2–3 candidates if blank without picking.
+2. Separate intent from proposed method; state whether the method fits.
+3. **Ground:** grep `references/principles-ledger.md` first. If missing, extract ONCE from a named book (title + chapter; <=2-line principle, source + page, design implication, <15-word quote). Never cite unopened books; mark unread/scanned claims `GUESS`.
+4. **Model in order:** load path -> continuity -> movement/tolerance -> envelope/weatherline -> services -> construction sequence (formwork/pour/strip or erection).
+5. **Communicate detail:** see `references/detail-communication.md` (90/10 rule: tested assemblies for 90%).
+6. Probe the cheapest uncertainty (hand calc, precedent, mock-up). If no image tool exists, return source URLs without describing unseen images.
+7. Hand off to `3body-drafter` (principle section first, then technical detail).
+8. **Close:** one-sentence principle, key uncertainty, `"If [cue], then I [action]"`, and <=1 owner question.
 
-## Protocol
-1. Ask goal + the owner's first hypothesis with confidence (one line). If blank, offer 2–3 candidates; do not pick.
-2. Separate intent from proposed method; say whether the method fits the goal.
-3. Ground: grep `references/principles-ledger.md` by topic first. If the principle is missing, extract it ONCE from a book the owner names (title + chapter) and add an entry: principle in own words (≤2 lines), source + page/line, implication for this design, quote <15 words. Never cite a book you did not open. Do not scan Galileo/. If the text is not extracted or scanned (needs OCR) and cannot be read now, mark the claim GUESS and say so.
-4. Model in order: load path → continuity → movement/tolerance → envelope/weatherline → services → construction sequence (formwork/pour/strip, or erection).
-5. Detail communication: references/detail-communication.md (90/10 rule: standard tested assemblies for 90%).
-6. Probe the cheapest uncertainty (hand calc, precedent, mock-up). Label every claim known / inferred / guessed. Precedents: use an image/web tool if present; otherwise give source URLs and say no images were fetched.
-7. Hand to 3body-drafter (principle section first, then technical detail).
-8. Close: principle in one sentence; what is uncertain; "If [cue], then I [action]"; at most one question the owner must answer.
-
-## Handoff contract: structure_brief.json
-3body-drafter reads only this file. Strict: no extra properties; `basis` is mandatory on every member and joint.
+## Handoff contract (`structure_brief.json`) & Sheet Boundary
+`3body-drafter` reads only `structure_brief.json` (`basis` mandatory on every member/joint):
 ```json
 {
   "members": [{"id": "str", "kind": "str", "section": "str", "mat": "str", "basis": "SOURCE:<book p.|URL> | GUESS | USER"}],
@@ -31,12 +29,11 @@ Quick lookup or reversible small question → answer directly, label known/infer
   "open_questions": ["str"]
 }
 ```
-Missing size → emit the member with `"section": "UNSET"` and `"basis": "GUESS"`; never invent a number. Do not ask about OBJ/3D here; 3body-drafter's intake owns that question.
+- Unknown size -> `"section": "UNSET"`, `"basis": "GUESS"`. Do not ask about OBJ/3D here.
+- **Architectural-sheet boundary:** keep raw engineering forces (`kN`, `kPa`, formulas, FE results) inside `structure_brief.json` and reports. Architectural sheets present exploded/layered anatomy, model-measured sizes, plain-language load-path arrows, and open questions for the structural engineer (unless the user asks for engineering values on sheets).
 
-## Calculation step
-Hand calc first (weights, tributary, thrust); a Karamba/FE result is used only when it matches each load-case sum, reporting % difference per member. Karamba licence limits, A-frame thrust and live-MCP rules: references/karamba.md.
-
-## Failure handling
-Ledger or book unreadable → continue with GUESS labels, list the missing source under open_questions. Karamba/Rhino timeout → use the hand-calc result, mark FE "not run".
-Hands off to: 3body-drafter, 3body-rhino-gh, 3body-cost-estimator, 3body-thinker. Learning loop: README.md.
-Close every run: `node ../../scripts/usage.mjs outcome --skill 3body-structure-analysis --status ok|partial|failed --outputs <every deliverable>`; scratch goes to a temp folder, never beside deliverables.
+## Calculation & Failure Handling
+- Hand calc first (weights, tributary, thrust); accept Karamba/FE only when each load-case sum matches hand calcs (`references/karamba.md` for trial limits, A-frame thrust, live MCP).
+- Unreadable ledger/book -> continue with `GUESS` labels and list missing sources in `open_questions`. Karamba timeout -> use hand calc and mark FE `not run`.
+Hands off to: `3body-drafter`, `3body-rhino-gh`, `3body-cost-estimator`, `3body-thinker`. Learning loop: README.md.
+Close every run: `node ../../scripts/usage.mjs outcome --skill 3body-structure-analysis --status ok|partial|failed --outputs <every deliverable>`; scratch goes to a temp folder.

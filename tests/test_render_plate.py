@@ -41,5 +41,18 @@ def test_spec_accepts_plate_and_names_faults(tmp_path):
     img = tmp_path / "p.jpg"
     img.write_bytes(b"x")
     assert rs.check_site({"north_deg": 0, "plate": {"path": str(img), "rotation_deg": 10}}) == []
+    assert rs.check_site({"plate": {"path": str(img), "warm": [1.0, 1.0, 1.0], "haze": [0.75, 0.80, 0.85], "haze_max": 0.4, "haze_deg": 12}}) == []
     assert rs.check_site({"plate": {"path": str(tmp_path / "no.jpg")}})
     assert rs.check_site({"plate": {"path": str(img), "spin": 1}})
+    assert rs.check_site({"plate": {"path": str(img), "warm": [1.0, 1.0]}})
+    assert rs.check_site({"plate": {"path": str(img), "haze_max": 1.5}})
+
+
+def test_cool_climate_override_avoids_warm_tint():
+    default = plate.rgba(_pano())
+    cool = plate.rgba(_pano(), warm=(1.0, 1.0, 1.0), haze_color=(0.75, 0.80, 0.85), haze_max=0.35, haze_deg=10.0)
+    near, far = cool[95, 10, :3], cool[51, 10, :3]
+    assert near[1] > near[0] and near[1] > near[2]
+    assert abs((near[0] / near[2]) - (0.30 / 0.20)) < 1e-3
+    assert (near[0] / near[2]) < (default[95, 10, 0] / default[95, 10, 2])
+    assert (far[2] / far[0]) > (default[51, 10, 2] / default[51, 10, 0])

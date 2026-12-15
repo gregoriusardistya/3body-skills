@@ -148,8 +148,8 @@ def point_rng(seed, x, y, salt=""):
     return random.Random(f"{seed}|{salt}|{x:.3f}|{y:.3f}")
 
 
-def plan(placements, rules, seed=0, keep_clear=None):
-    """[{id, at, height, turn}] for each mapped placement. keep_clear: (eye xy, target xy, radius m)."""
+def plan(placements, rules, seed=0, keep_clear=None, keep_model_view=False):
+    """[{id, at, height, turn, moved, source}] for each mapped placement. keep_clear: (eye xy, target xy, radius m)."""
     out = []
     for p in placements:
         r = rule_for(rules, p["layer"])
@@ -163,9 +163,13 @@ def plan(placements, rules, seed=0, keep_clear=None):
             h = p["height"] * r.get("height_scale", 1.0) * rng.uniform(0.85, 1.15)
             h = min(h, r.get("max_height_m") or h)
             pick, turn = rng.choice(r["ids"]), rng.uniform(0, 2 * math.pi)
-            if keep_clear and blocks_view(x, y, h, *keep_clear):
-                continue
-            out.append({"id": pick, "at": [x, y, z], "height": h, "turn": turn, "moved": d > 0})
+            if keep_clear:
+                if keep_model_view:
+                    if math.dist((x, y), keep_clear[0]) < keep_clear[2]:
+                        continue
+                elif blocks_view(x, y, h, *keep_clear):
+                    continue
+            out.append({"id": pick, "at": [x, y, z], "height": h, "turn": turn, "moved": d > 0, "source": "model"})
     return out
 
 
@@ -200,8 +204,9 @@ def apply(scene, spec, catalogue, collection_of, parent_name, lap=lambda name: N
     lap("planting_raycast")
     if report is not None:
         report.update(scatter.summary(inst))
-    inst += scatter.ground(plan(placements, cfg["layers"], cfg.get("seed", 0), clear), tris, names,
-                           cfg.get("keep_off", []))
+    inst += scatter.ground(
+        plan(placements, cfg["layers"], cfg.get("seed", 0), clear, bool(cfg.get("keep_model_view", False))),
+        tris, names, cfg.get("keep_off", []), reach=float(cfg.get("reach_m", 1.0)))
     lap("planting_plan")
     ids = {i["id"] for i in inst}
     entries = {i: catalogue.get(i) if catalogue else None for i in ids}

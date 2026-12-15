@@ -47,6 +47,15 @@ def _new_scene():
     for col in [c for c in bpy.data.collections if c.name.startswith(rc.GENERATED)]:
         bpy.data.batch_remove(list(col.objects))  # one by one took minutes with thousands of plants
         bpy.data.collections.remove(col)
+    # Purge zero-user generated datablocks between rounds so packed 360 plates and stale shaders do not leak RAM
+    for w in [w for w in bpy.data.worlds if w.name.startswith("WLD_3body") and not w.users]:
+        bpy.data.worlds.remove(w)
+    for img in [i for i in bpy.data.images if i.name.startswith("IMG_3body_plate_") and not i.users]:
+        bpy.data.images.remove(img)
+    for blocks, prefix in ((bpy.data.materials, "MAT_"), (bpy.data.cameras, "CAM_"),
+                           (bpy.data.lights, "LGT_"), (bpy.data.meshes, "FOG")):
+        for b in [x for x in blocks if x.name.startswith(prefix) and not x.users]:
+            blocks.remove(b)
     scene = bpy.data.scenes.new(SCENE)
     bpy.context.window.scene = scene
     return scene
@@ -110,7 +119,7 @@ def _keep_out(objs, layers, margin=2.0):
     return boxes
 
 
-def _add_meshes(scene, meshes, plan, cache, textures):
+def _add_meshes(scene, meshes, plan, cache, textures, presets=None):
     col = bpy.data.collections.new(rc.GENERATED)
     scene.collection.children.link(col)
     for layer, vs, fs in meshes:
@@ -118,7 +127,7 @@ def _add_meshes(scene, meshes, plan, cache, textures):
         me.from_pydata(vs, [], fs)
         o = bpy.data.objects.new(f"{layer}|x", me)
         col.objects.link(o)
-        sf.assign([o], plan, cache, textures)
+        sf.assign([o], plan, cache, textures, presets=presets)
 
 
 ASSETS = rc.GENERATED + " assets"  # starts with GENERATED, so _new_scene removes it with the other extras
@@ -332,7 +341,8 @@ def run(spec_path):
     textures = {layer: fetched[p] for layer, pbr in plan.items() for p, m in data["materials"].items()
                 if m is pbr and p in fetched}
     clk.lap("load_assets")
-    sf.assign(objs, plan, cache, textures)
+    presets = {id(m): p for p, m in data["materials"].items()}
+    sf.assign(objs, plan, cache, textures, presets=presets)
     style = be.style_context(objs, ctx["roles"], data, spec.get("purpose", "presentation"), _layer,
                              lambda pbr: sf.material("context-muted", pbr, cache, {}))
     clk.lap("materials")
@@ -342,7 +352,7 @@ def run(spec_path):
     keep = _keep_out(objs, (sc.get("trees") or {}).get("keep_clear", []))
     instanced = {"trees": set(used.get("trees", {})), "people": "people" in used} if used else None
     meshes, made = vg.build(sc, data, keep, lambda x, y: _z(ground, x, y), rc.GENERATED, instanced) if sc else ([], {})
-    _add_meshes(scene, meshes, plan, cache, textures)
+    _add_meshes(scene, meshes, plan, cache, textures, presets=presets)
     placed = _place(scene, made.pop("instances", []), used, data, spec["views"][0]["camera"]["target"]) if used else {}
     clk.lap("vegetation")
     dressing = {}

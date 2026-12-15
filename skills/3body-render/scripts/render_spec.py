@@ -239,19 +239,26 @@ def check(spec, data=None):
 
 
 def check_site(site):
-    """site {north_deg?, plate? {path, rotation_deg?, strength?}}: north_deg is from model +Y to true north,
-    counter-clockwise. plate: see plate.py."""
+    """site {north_deg?, plate? {path, rotation_deg?, strength?, warm?, haze?, haze_max?, haze_deg?}}:
+    north_deg is from model +Y to true north, counter-clockwise. plate: see plate.py."""
     if not isinstance(site, dict) or set(site) - {"north_deg", "plate"}:
         return ["site must be an object with north_deg and plate only"]
     bad = [] if isinstance(site.get("north_deg", 0), (int, float)) else ["site.north_deg must be a number"]
     if "plate" in site:
         p = site["plate"]
-        if not isinstance(p, dict) or set(p) - {"path", "rotation_deg", "strength"}:
-            return bad + ["site.plate must be an object with path, rotation_deg, strength only"]
+        allowed = {"path", "rotation_deg", "strength", "warm", "haze", "haze_max", "haze_deg"}
+        if not isinstance(p, dict) or set(p) - allowed:
+            return bad + [f"site.plate supports {', '.join(sorted(allowed))} only"]
         if not Path(str(p.get("path"))).is_file():
             bad.append(f"site.plate.path not found: {p.get('path')}")
         bad += [f"site.plate.{k} must be a number" for k in ("rotation_deg", "strength")
                 if k in p and not isinstance(p[k], (int, float))]
+        bad += [f"site.plate.{k} must be [r, g, b]" for k in ("warm", "haze")
+                if k in p and not _vec3(p[k])]
+        if "haze_max" in p and (not isinstance(p["haze_max"], (int, float)) or not 0 <= p["haze_max"] <= 1):
+            bad.append("site.plate.haze_max must be 0..1")
+        if "haze_deg" in p and (not isinstance(p["haze_deg"], (int, float)) or p["haze_deg"] <= 0):
+            bad.append("site.plate.haze_deg must be > 0")
     return bad
 
 

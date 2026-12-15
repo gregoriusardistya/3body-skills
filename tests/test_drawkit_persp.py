@@ -10,7 +10,7 @@ from test_drawkit_axo import AxoDraw, _setup as _axo_setup
 
 CAM = {"location": [2, 1], "target": [2, 9], "lens_mm": 24}
 PERSP = {"type": "perspective", "camera": CAM}
-ALTS = ["A Celah Cahaya", "B Bilah Lipatan", "C Mawar Segitiga"]
+ALTS = ["Option A", "Option B", "Option C"]
 
 
 def _setup(**kw):
@@ -37,7 +37,7 @@ def test_standard_holds_the_perspective_rules_as_data():
     p = std["perspective"]
     assert p["eye_height_mm"] == 1600 and p["lens_mm"] > 0 and p["bands_of_target_distance"]["near"] < p["bands_of_target_distance"]["mid"]
     assert p["pens_mm"]["silhouette"] > p["pens_mm"]["near"] > p["pens_mm"]["mid"] > p["pens_mm"]["far"]
-    assert std["alternative_default"] == "A Celah Cahaya"
+    assert std["alternative_default"] is None
 
 
 def test_camera_from_spec_gets_eye_height_and_a_window_from_the_lens():
@@ -82,14 +82,14 @@ def test_layout_title_has_no_scale():
 def test_one_design_alternative_per_view():
     ds, dk, doc = _setup(alternatives=ALTS)
     dk.cut_setup(doc, "int", PERSP)
-    mixed = ["3BODY::MODEL::A Celah Cahaya::wall", "3BODY::MODEL::B Bilah Lipatan::wall"]
-    with pytest.raises(ValueError, match="mixed alternatives.*A Celah Cahaya.*B Bilah Lipatan"):
+    mixed = ["3BODY::MODEL::Option A::wall", "3BODY::MODEL::Option B::wall"]
+    with pytest.raises(ValueError, match="mixed alternatives.*Option A.*Option B"):
         dk.cut_to_2d(doc, "int", mixed)
-    with pytest.raises(ValueError, match="alternative 'A Celah Cahaya'.*C Mawar Segitiga"):
-        dk.cut_to_2d(doc, "int", ["3BODY::MODEL::C Mawar Segitiga::wall"])      # default is A
-    dk.cut_to_2d(doc, "int", ["3BODY::MODEL::A Celah Cahaya::wall", "3BODY::MODEL::shared"])
-    dk.cut_setup(doc, "ext", {**PERSP, "alternative": "C Mawar Segitiga"})
-    dk.cut_to_2d(doc, "ext", ["3BODY::MODEL::C Mawar Segitiga::wall"])
+    with pytest.raises(ValueError, match="alternative 'Option A'.*Option C"):
+        dk.cut_to_2d(doc, "int", ["3BODY::MODEL::Option C::wall"])      # default is first alternative
+    dk.cut_to_2d(doc, "int", ["3BODY::MODEL::Option A::wall", "3BODY::MODEL::shared"])
+    dk.cut_setup(doc, "ext", {**PERSP, "alternative": "Option C"})
+    dk.cut_to_2d(doc, "ext", ["3BODY::MODEL::Option C::wall"])
     with pytest.raises(ValueError, match="unknown alternative"):
         dk.cut_setup(doc, "bad", {**PERSP, "alternative": "Z"})
 

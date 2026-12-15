@@ -1,9 +1,14 @@
 {
   "name": "3body-labs",
-  "version": "0.4.0",
+  "displayName": "3BODY LABS",
+  "version": "0.5.0",
   "description": "Methods in Architecture Evolving Practices — 3BODY LABS skill and agent suite.",
   "author": {
-    "name": "3BODY LABS"
+    "name": "3BODY LABS",
+    "url": "https://github.com/gregoriusardistya/3body-skills"
   },
-  "license": "LicenseRef-3BODY-Proprietary"
+  "homepage": "https://github.com/gregoriusardistya/3body-skills",
+  "repository": "https://github.com/gregoriusardistya/3body-skills",
+  "license": "LicenseRef-3BODY-Proprietary",
+  "icon": "./.claude-plugin/icon.png"
 }

@@ -36,3 +36,9 @@ Not measured: the position of the main vertical edge. Trees give false edges. Lo
 
 ## Grade
 `grade.py` writes `<name>-graded.png` (soft curve, warm highlights, cool shadows, lifted blacks, fine grain). The render file stays. `blender_render` grades each final.
+
+## Scene & material sanity
+- **Grounded scene:** Confirm ground and terrain-contour layers were visible in Rhino before `.glb` export and verify non-zero ground counts in the exported file; a building floating over empty void fails review.
+- **Fresh material rebuild:** Custom or hook shader scripts must delete or recreate target materials per round rather than reusing `bpy.data.materials.get(name)` silently, so updated emission, roughness, or texture mapping actually render.
+- **Emissive & fine-texture scale:** Moderate emissive strength on glazing/translucent materials to avoid tone-mapped whiteout, and verify surface grooves/board lines exceed the pixel footprint at camera distance.
+- **Single-bridge & batch checkpoints:** When a Blender MCP plugin server is active, do not call `blender_client.py` (opening a second Blender breaks the MCP port). Chunk heavy batches to <=4 large views per run with `save_as_mainfile` checkpoints.

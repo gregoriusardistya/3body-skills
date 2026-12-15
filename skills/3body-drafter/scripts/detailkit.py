@@ -38,7 +38,7 @@ class Detail:
         """figure_box_real=(x0,y0,x1,y1) real mm incl. dimension zone; region_paper=(x0,y0,x1,y1) paper mm the notes may use. Draws leaders; returns list of unplaced notes (must be empty)."""
         import annotate as A
         fx0, fy0 = self.p(figure_box_real[0], figure_box_real[1]); fx1, fy1 = self.p(figure_box_real[2], figure_box_real[3])
-        ann = A.Annotator(self.sh, (fx0 / self.S, fy0 / self.S, fx1 / self.S, fy1 / self.S), region_paper, col_gap=col_gap); ann.collect_obstacles(self.msp)
+        ann = A.Annotator(self.sh, (fx0 / self.S, fy0 / self.S, fx1 / self.S, fy1 / self.S), region_paper, col_gap=col_gap); ann.collect_obstacles(self.msp); ann.collect_lines(self.msp)
         for t, lines, kind, side, prio in getattr(self, "_notes", []): ann.add(t, lines, kind, side, prio)
         bad = ann.place(); ann.draw(self.msp); self._notes = []
         return [n.lines for n in bad]

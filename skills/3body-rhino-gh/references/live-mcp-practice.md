@@ -1,6 +1,6 @@
-# Live Rhino MCP practice (field-tested, SPA5 2026-11)
+# Live Rhino MCP practice (field-tested, 2026-11)
 
-Rules learned on a real project (`Desain Gereja 3.3dm`). They override the generic code rules when a script runs through the live MCP rather than being pasted by the user.
+Rules learned on live multi-building studio models. They override the generic code rules when a script runs through the live MCP rather than being pasted by the user.
 
 ## 1. The runtime
 - Tool: `mcp__rhino__run_python`. The parameter is `script` (not `code`).
@@ -28,7 +28,7 @@ print(out[:20])                    # print ONCE, capped
 ## 2. Respect the user's live session
 - The owner may be in the middle of a command. Echoed prompts such as "Center of rotation…" mean a command is running. Do not change the selection, run commands, or save while that is happening.
 - Never `save_doc` and never save `.gh` without an explicit yes in chat.
-- Be non-destructive: put new options on a new, dated layer. Hide superseded geometry instead of deleting it.
+- Be non-destructive: put new options on a new layer named for what it holds (1-3 words, no date). Hide superseded geometry under an archive layer instead of deleting it.
 
 ## 3. Site constraints come before form (GSB / KDB)
 1. **Identify the correct curve.** A site can carry several closed curves: the site boundary, the GSB (setback line) and local terrace pockets. Inventory the closed curves with bbox, length and z. The GSB is the one inset a uniform 3–5 m from the site boundary. A local pocket is not the GSB. Confirm with the owner if two candidates exist.
@@ -77,7 +77,7 @@ def margin(crv, x, y):
 - **Stop a delegated agent as soon as its brief is found wrong** (TaskStop). Don't let it finish a wrong design.
 - **Captures over about 50k chars fail** if the viewport is large. Decode the saved base64 to a JPG (watch for escaped `\u002B` and `\/`). If the image is still rejected, say so and ask the owner to check visually.
 
-- **Agent briefs must state decision rules for every likely stop** (no fit → what to relax, in which order). SPA5's GKP v4 took 4 resume rounds because each failure needed a fresh decision.
+- **Agent briefs must state decision rules for every likely stop** (no fit → what to relax, in which order). Prior split-level massing studies took 4 resume rounds because each failure needed a fresh decision.
 - **The doc can revert under you** (reopened or autosave): at the start of each agent run, check `doc.Path`, `doc.Modified` and that the expected layers exist. Record the rebuild recipe (vectors, dims) in memory so a revert costs one run.
 - **Feasibility before build:** a quick packing/annealing check of depth versus available GSB width saves a wrong build. Report the binding dimension in metres.
 
@@ -90,9 +90,10 @@ See `3BODY LABS/Monge/BLUEPRINT.md`. In short:
 - hidden objects silently skipped by `GetObjectList` (use `ObjectEnumeratorSettings` with HiddenObjects=True);
 - no doc guard, transactions, jobs or locks.
 
-**MONGE (`3BODY LABS/Monge/src/monge/tblib.py`) is shipped and tested (`3BODY LABS/Monge/tests/run_tests.py`).** Load it at the top of any `mcp__rhino__run_python` call:
+**MONGE (`tblib.py`) is shipped and tested (`tests/run_tests.py`).** Load it at the top of any `mcp__rhino__run_python` call:
 ```python
-exec(open(r"P:/3°BODY/3BODY LABS/Monge/src/monge/tblib.py", encoding="utf-8").read())
+import os
+exec(open(os.environ.get("MONGE_TBLIB", "Monge/src/monge/tblib.py"), encoding="utf-8").read())
 run_safe(lambda: {
     "guard": guard(["Site::GSB"]),
     "inv": inv(include_hidden=True),
@@ -101,8 +102,8 @@ run_safe(lambda: {
 Use `tblib` functions (`run_safe`, `guard`, `inv`, `vis`, `cap`, `supersede`, `uv`, `hull`, `margin`, `place`, `terrain`, `earth`, `areas`, `kdb`, `verify`) instead of hand-rolling boilerplate per agent run.
 - **Child-layer lock (1 Dec 2026):** `layer.IsLocked = True` alone is lost on save; also call `layer.SetPersistentLocking(True)`, then verify by reopening the file (`RhinoDoc.OpenHeadless`).
 
-## 9. Grasshopper + Karamba3D through the live MCP (SPA5 structure sheet, 2026-11-17)
-Lessons #21-#32 in `P:/3°BODY/LESSONS.md`. Recipes that worked (all via `run_python` in a spawned slot, never the owner's Rhino):
+## 9. Grasshopper + Karamba3D through the live MCP (folded-shell structure sheet, 2026-11-17)
+Lessons #21-#32 in `LESSONS.md`. Recipes that worked (all via `run_python` in a spawned slot, never the owner's Rhino):
 - **Open a big model safely:** `spawn_slot` then `open_doc(path, clearFirst=true)` (222 MB opened in one call). Work in the spawned slot; the owner's session stays untouched. Never `save_doc` over the source.
 - **Load a .gh without a canvas file tool:** `io = GH_DocumentIO(); io.Open(path); doc = io.Document; Grasshopper.Instances.DocumentServer.AddDocument(doc)`. Save a COPY with `GH_DocumentIO(doc).SaveQuiet(newpath)`; the original stays as is.
 - **Place components by code:** `srv.EmitObject(guid)` (guid from `ComponentServer.ObjectProxies`, match by prefix and `not Obsolete`), `doc.AddObject(obj, False, count)`, set `obj.Attributes.Pivot`. Karamba components only get their full input list AFTER `AddObject`.
@@ -135,3 +136,15 @@ v.Redraw(); v.CaptureToBitmap(System.Drawing.Size(1600, 900), True, True, True).
 - While a layout is active, new objects go to its page space whatever their attributes say, and closing the page deletes them. Activate a model view before adding.
 - `ObjectTable` iteration skips objects on switched-off layers; enumerate with `ObjectEnumeratorSettings`.
 - `_-Open` through run_command reports `rhino_closed` although the file opens; list_slots re-adopts the process. `open_doc` only imports.
+
+- No `mcp__rhino__*` tools? Monge's Rhino plugin listens on 127.0.0.1:7731 (JSON-RPC, token from monge.security.read_session_token). tools/call `exec_python` returns the script's `result` variable (prints are lost); its UI dispatcher times out at 30 s but the script keeps running, so re-read state instead of re-running. Use a minimal JSON-RPC TCP client helper.
+
+- GH canvas capture with the editor hidden: `canvas.GenerateHiResImageTile(GH_Viewport, Color)`; DrawToBitmap and GetCanvasScreenBuffer return blank. `doc.Objects.Count` includes deleted (undo) objects.
+- 2026-12-07 GH: duplicate AddSource on one param is ignored; pick repeated values via List Item with an index list.
+
+## 10. Production failure guards (Rhino 8 / Monge MCP)
+- **Runtime & slot pre-check:** Run `list_slots` and a lightweight ping before scripts importing `System` or `Grasshopper`; if a slot vanished or Rhino closed, re-list instead of retrying blindly.
+- **Visibility & file-audit guard:** `doc.Objects` iteration skips hidden layers; audit counts via `File3dm.Read` or `ObjectEnumeratorSettings(HiddenObjects=True)`. Before Make2D or GLB export, explicitly turn on required structural/roof and ground-contour layers (using `rs.LayerVisible` so state commits) and verify exported counts.
+- **Boolean reliability:** Check `SolidOrientation` and `Flip()` on reflected solids before `CreateBooleanDifference`; extend cutters strictly past both target faces; verify success by removed volume > 0, not merely non-empty output.
+- **UI-thread freeze guard:** Never execute large nested search/optimization loops inside Rhino MCP; export site/geometry metrics to JSON, solve externally in Python, and write back only the resulting geometry.
+- **Read-only owner file protection:** Never save or overwrite the user's open `.3dm` without explicit approval; run heavy extractions on a read-only copy or isolated slot.

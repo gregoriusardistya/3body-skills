@@ -39,10 +39,10 @@ def band(depth, target_distance, rules):
     return "near" if depth < b["near"] * target_distance else "mid" if depth < b["mid"] * target_distance else "far"
 
 
-def check_alternative(spec, cut, layers, default):
+def check_alternative(spec, cut, layers, default=None):
     """One design alternative per view: refuse layers of any other alternative named in spec["alternatives"]."""
     names = spec.get("alternatives", [])
-    chosen = cut.get("alternative", default)
+    chosen = cut.get("alternative", names[0] if names and default is None else default)
     if names and chosen not in names:
         raise ValueError(f"unknown alternative {chosen!r}; known: {', '.join(names)}")
     hit = sorted({n for n in names for path in layers if f"::{n}" in path + "::" or path.endswith(n)})

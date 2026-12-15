@@ -1,4 +1,4 @@
-"""asset_lib.py - resolve drawing assets (hatch pattern files, trees, figures, textures, haze, shadows, line art, title blocks) for this skill AND for Lagrange.
+"""asset_lib.py - resolve drawing assets (hatch pattern files, trees, figures, textures, haze, shadows, line art, title blocks).
 Search order (first hit wins): 1) path the user named in this chat  2) env 3BODY_ASSETS (shared personal library)  3) <skill>/assets/library (bundled core).
 Never invent an asset: if nothing resolves, ASK the user (see ask_user_text) and continue with a documented fallback (vector fill from hatches.py)."""
 import sys
@@ -28,7 +28,7 @@ def find(kind=None, id=None, user_path=None):
     return [a for a in m.values() if kind is None or a["type"] == kind]
 def path_of(a): return os.path.normpath(os.path.join(a["_root"], a["file"]))
 def ask_user_text(kind):
-    return (f"Belum ada aset '{kind}' di library. Mau pakai (a) library hatch/aset milik lu (sebut folder atau kirim file .pat/.dxf/.svg), "
-            f"(b) set bawaan skill (vector fill: beton, spesi, trasram, batu kali, bata, baja, tanah, kerikil), atau (c) tanpa pola (garis kontur saja)?")
+    return (f"No '{kind}' asset found in the library. Choose: (a) your own hatch/asset library (provide folder or .pat/.dxf/.svg file), "
+            f"(b) skill core vector fills (concrete, mortar, damp-proof, stone, brick, steel, earth, gravel), or (c) contour lines only (no hatch)?")
 if __name__ == "__main__":
     for a in manifest().values(): print(a["id"], a["type"], path_of(a), os.path.isfile(path_of(a)))

@@ -269,10 +269,10 @@ class RhinoDraw(docstd.RhinoPort):
         """Camera of a perspective cut (location, target, lens): 36 x 24 mm frame, near plane 0.1 m."""
         g, cam = self.rh.Geometry, cut["camera"]
         loc, tgt = g.Point3d(*cam["location"]), g.Point3d(*cam["target"])
+        view.ChangeToPerspectiveProjection(loc.DistanceTo(tgt), True, cam["lens_mm"])   # first: on a parallel view it moves the eye back
         view.SetCameraLocation(loc)
         view.SetCameraDirection(tgt - loc)
         view.SetCameraUp(g.Vector3d.ZAxis)
-        view.ChangeToPerspectiveProjection(loc.DistanceTo(tgt), True, cam["lens_mm"])
         near = 100 / self.unit_mm()                             # 0.1 m
         view.SetFrustum(-near * 18 / cam["lens_mm"], near * 18 / cam["lens_mm"], -near * 12 / cam["lens_mm"],
                         near * 12 / cam["lens_mm"], near, cut["depth"])
@@ -329,6 +329,25 @@ class RhinoDraw(docstd.RhinoPort):
             index = table.Add(linetype)
         self._layer(path).LinetypeIndex = index
 
+    def translate_items(self, items, offset):
+        xf = self.rh.Geometry.Transform.Translation(offset[0], offset[1], 0.0)
+        for item in items:
+            item.Transform(xf)
+
+    def add_picture_frame(self, path, layer, origin, width, height):
+        self._model_view()
+        g = self.rh.Geometry
+        plane = g.Plane(g.Point3d(origin[0] - width / 2, origin[1] - height / 2, -0.01),
+                        g.Vector3d.XAxis, g.Vector3d.YAxis)
+        oid = self.doc.Objects.AddPictureFrame(plane, str(path), False, width, height, True, False)
+        obj = self.doc.Objects.FindId(oid)
+        if obj is not None:
+            att = obj.Attributes.Duplicate()
+            att.LayerIndex = self._layer(layer).Index
+            att.SetUserString(GEN, layer)
+            self.doc.Objects.ModifyAttributes(obj, att, True)
+        return oid
+
     def replace(self, path, items):
         self._model_view()
         layer = self._layer(path)
@@ -341,13 +360,13 @@ class RhinoDraw(docstd.RhinoPort):
         for item in items:
             self.doc.Objects.Add(item, att)
 
-    def add_detail(self, page, view, box, scale, mm):
+    def add_detail(self, page, view, box, scale, mm, target=(0.0, 0.0)):
         """A locked top detail at 1:scale showing only 2D::<view>; box in paper mm."""
         rh, g = self.rh, self.rh.Geometry
         x0, y0, x1, y1 = [v * mm for v in box]
         detail = page.AddDetailView(view, g.Point2d(x0, y0), g.Point2d(x1, y1),
                                     rh.Display.DefinedViewportProjection.Top)
-        detail.Viewport.SetCameraTarget(g.Point3d.Origin, True)  # the 2D drawing is centred there
+        detail.Viewport.SetCameraTarget(g.Point3d(target[0], target[1], 0), True)
         detail.CommitViewportChanges()
         detail.DetailGeometry.SetScale(scale, rh.UnitSystem.Millimeters, 1, rh.UnitSystem.Millimeters)
         detail.DetailGeometry.IsProjectionLocked = True
@@ -372,9 +391,11 @@ class RhinoDraw(docstd.RhinoPort):
                 old.Close()
         page = self.doc.Views.AddPageView(name, sheet["page"][0] * mm, sheet["page"][1] * mm)
         x0, y0 = [v * mm for v in sheet["detail"][:2]]
-        self.add_detail(page, view, sheet["detail"], sheet["scale"], mm)
+        self.add_detail(page, view, sheet["detail"], sheet["scale"], mm, target=sheet.get("slot_origin", (0.0, 0.0)))
+        self.ensure_layer(docstd.ROOT + "::SHEET", sheet["frame_line"])
+        self.ensure_layer(docstd.ROOT + "::ANNO::TEXT", 0.18)
         att = rh.DocObjects.ObjectAttributes()
-        att.LayerIndex = self._layer(docstd.ROOT + "::ANNO").Index
+        att.LayerIndex = self._layer(docstd.ROOT + "::ANNO::TEXT").Index
         att.Space, att.ViewportId = rh.DocObjects.ActiveSpace.PageSpace, page.MainViewport.Id
         if "items" in sheet:                                     # notate.py draws the title and notation
             __import__("notate").draw(self, page, sheet, mm)
@@ -385,6 +406,7 @@ class RhinoDraw(docstd.RhinoPort):
             self.doc.Objects.AddText(text, att)
         if sheet["frame"]:
             a, b, c, d = [v * mm for v in sheet["frame"]]
+            att.LayerIndex = self._layer(docstd.ROOT + "::SHEET").Index
             att.PlotWeightSource = rh.DocObjects.ObjectPlotWeightSource.PlotWeightFromObject
             att.PlotWeight = sheet["frame_line"]
             self.doc.Objects.AddCurve(g.Rectangle3d(g.Plane.WorldXY, g.Point3d(a, b, 0),
@@ -393,20 +415,22 @@ class RhinoDraw(docstd.RhinoPort):
         self.doc.Views.ActiveView = page
         page.SetPageAsActive()
         self.doc.Views.Redraw()
-        dashed = (sheet["dashed"], *sheet.get("dashed_panels", []))
-        solid = {x: x.LinetypeIndex for x in self.doc.Layers if not x.IsDeleted and x.FullPath in dashed}
-        for layer in solid:
-            layer.LinetypeIndex = -1        # Rhino would write loose dash pieces; pdf_dash.py dashes whole paths
-        capture = rh.Display.ViewCaptureSettings(page, 600)
-        capture.RasterMode = False
-        capture.OutputColor = rh.Display.ViewCaptureSettings.ColorMode.BlackAndWhite
-        pdf = rh.FileIO.FilePdf.Create()
-        pdf.AddPage(capture)
-        pdf.Write(sheet["out"])
-        for layer, index in solid.items():
-            layer.LinetypeIndex = index
-        self.doc.Views.ActiveView = before
-        self._model_view()
+        if sheet.get("out"):
+            dashed = (sheet["dashed"], *sheet.get("dashed_panels", []))
+            solid = {x: x.LinetypeIndex for x in self.doc.Layers if not x.IsDeleted and x.FullPath in dashed}
+            for layer in solid:
+                layer.LinetypeIndex = -1        # Rhino would write loose dash pieces; pdf_dash.py dashes whole paths
+            capture = rh.Display.ViewCaptureSettings(page, 600)
+            capture.RasterMode = False
+            capture.OutputColor = rh.Display.ViewCaptureSettings.ColorMode.BlackAndWhite
+            pdf = rh.FileIO.FilePdf.Create()
+            pdf.AddPage(capture)
+            pdf.Write(sheet["out"])
+            for layer, index in solid.items():
+                layer.LinetypeIndex = index
+            if not sheet.get("keep_active"):
+                self.doc.Views.ActiveView = before
+                self._model_view()
 
 
 def _port(doc):

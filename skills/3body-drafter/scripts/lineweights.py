@@ -29,19 +29,27 @@ def step(w, n):
     i = SERIES.index(snap(w)) + n
     return SERIES[max(0, min(len(SERIES) - 1, i))]
 
-# cut / heaviest working line per paper size. Reference sheets (office J03, Ching, Detail, green-roof sets) use ~0.35-0.5 for the cut profile on A1-A3.
-BASE = {"A0": 0.7, "A1": 0.5, "A2": 0.35, "A3": 0.35, "A4": 0.25}
+# cut / heaviest working line per paper size, loaded from standard.json.
+BASE = dict(STD["lineweights"]["base_by_paper"])
+
+
+def cut_weight_for_thickness(thickness_m, paper="A2"):
+    """Cut outline width scaled by real member thickness: min(narrow + 0.6*m, extra_wide), snapped to ISO series."""
+    table = STD["lineweights_mm"]
+    key = "A0_A1" if paper in ("A0", "A1") else paper
+    narrow, _wide, extra_wide = table[key]
+    return snap(min(narrow + 0.6 * max(0.0, float(thickness_m)), extra_wide))
 
 def policy(paper="A1", kind="detail"):
-    """returns dict semantic class -> width mm.  kind: detail|section|plan|iso."""
+    """returns dict semantic class -> width mm.  kind: detail|section|plan|elevation|site|roof|iso|axonometric."""
     c = BASE[paper]
     if kind in ("detail", "section"):
         return dict(cut=c, outline=c, sil=step(c, -2), crease=step(c, -2), beyond=step(c, -3), surface=FLOOR, hatch=FLOOR,
                     hidden=step(c, -3), dim=step(c, -3), leader=step(c, -3), grid=FLOOR, symbol=step(c, -2), frame=0.7, title_outer=0.5, title_inner=0.25)
-    if kind == "plan":        # plans: cut walls/posts heavy, everything below the cut plane lighter
+    if kind in ("plan", "elevation", "site", "roof"):   # cut/ground heavy, visible stepped down by depth
         return dict(cut=c, outline=step(c, -1), sil=step(c, -2), crease=step(c, -3), beyond=step(c, -3), surface=FLOOR, hatch=FLOOR,
                     hidden=step(c, -3), dim=step(c, -3), leader=step(c, -3), grid=FLOOR, symbol=step(c, -2), frame=0.7, title_outer=0.5, title_inner=0.25)
-    if kind == "iso":         # axo/iso: no cut; silhouette of the whole figure one step under 'cut'
+    if kind in ("iso", "axonometric"):   # axo/iso: no cut; silhouette of the whole figure one step under 'cut'
         return dict(cut=c, outline=step(c, -1), sil=step(c, -2), crease=step(c, -3), beyond=FLOOR, surface=FLOOR, hatch=FLOOR,
                     hidden=FLOOR, dim=step(c, -3), leader=step(c, -3), grid=FLOOR, symbol=step(c, -2), frame=0.7, title_outer=0.5, title_inner=0.25)
     raise ValueError(kind)

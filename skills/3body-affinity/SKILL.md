@@ -5,9 +5,10 @@ description: "Arrange a finished Rhino drawing sheet in Affinity from the drafte
 
 # 3BODY Affinity (arrange only)
 
-Input: the drafter's handoff file. Never draw linework: all comes from Rhino.
+Input: the drafter's handoff file (or direct native edits when project rules override). Never invent linework: geometry comes from Rhino. Load `references/live-mcp-rules.md` before live MCP edits.
 - Affinity must be open (Store app `Canva.Affinity`); if closed, launch it.
-- `py -3 3body-rhino-gh/scripts/handoff.py check <handoff> --spec <spec>` must pass.
-- `py -3 scripts/affinity_job.py --handoff <handoff>` stages files and writes `job.js`; read the SDK `preamble`, then `execute_script` with `require(<job.js>)`. Exit 2: relay the fault; never patch the handoff.
-- `affinity_layout.py` plans the callout column; crossing leaders are refused. End with one `render_spread`.
-- No title bar unless the spec sets `title_bar`. Panel markers are anchors. Say `long_leaders`.
+- For handoff jobs: `py -3 3body-rhino-gh/scripts/handoff.py check <handoff> --spec <spec>` must pass, then `py -3 scripts/affinity_job.py --handoff <handoff>` stages files on Desktop and writes `job.js` (`affinity_layout.py` plans the callout column and refuses crossing leaders). Exit 2: relay the fault; never patch the handoff.
+- **MCP protocol:** read the SDK `preamble` in a separate step before `execute_script` (and after every compaction); never run parallel `execute_script` calls.
+- **Large documents:** mutate at most ONE spread per heavy `execute_script`, run `doc.save()`, verify `isDirty === false`, and end with `render_spread` visual inspection.
+- **Active file & layers:** always keep the real master `.af` saved and open (never leave test/scratch copies open). Inspect actual layer names and bottom-to-top order on the spread before inserting nodes, and hide old groups by explicit group name rather than bounding box.
+- No title bar unless `title_bar` is set. Panel markers are anchors. Report `long_leaders`.

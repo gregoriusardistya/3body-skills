@@ -19,7 +19,7 @@ Caps, >= 2.5 mm paper (hard floor), notes stacked in margin columns, shoulder le
 - 2026-11 title block said 1:5 (A1) on an A0 sheet -> derive from sheet, never type it.
 - 2026-11 PDF exported via matplotlib: text became curves, no layers, lineweights in points on a page half the real size (A0 sheet came out 594 mm wide; strokes ~2.8x too thin) -> export_sheet.py + export_check.py.
 - 2026-11 title block text/lines shared layers with frame and drawing text -> separate A-TITLE*, A-SHEET layers and category groups.
-- 2026-11 note text 1.75 mm floor and ad-hoc wording -> floor 2.0, grammar in language-standard.md.
+- 2026-11 note text 1.75 mm floor and ad-hoc wording -> floor 2.5, grammar in language-standard.md.
 - 2026-11 detail quality varied by session -> detail-recipes.md required-elements gate + standard.json read at session start.
 ## Model-tier contract
 Anything needing judgment lives in the brief/spec; anything deterministic lives in scripts. A Haiku/Gemma/Qwen run differs from Opus only in speed if: spec filled, scripts unchanged, all checks PASS.
@@ -45,8 +45,17 @@ Anything needing judgment lives in the brief/spec; anything deterministic lives 
 - Title block rebuilt by importing a DWG through the Rhino MCP (hangs) -> copy it as vector from the user's reference PDF.
 - Boxed cards / gridded tables / calculation numbers on an architecture sheet -> no card boxes, open tables only, calculations only when the brief asks; show what exists, its form, the load path direction, open questions for the engineer.
 - Crowded section: leaders crossing, reinforcement drawn at 1:50 as blobs, explanatory text on dimension chains -> section-playbook.md section 7; look at the PNG against it before finishing.
-- 2026-12-01 qa_text lolos padahal dua blok jadwal menempel tanpa jarak (hanya tumpang tindih kotak yang diuji) -> penjadwal anotasi harus assert jarak antar blok (judul + n baris), lalu tetap lihat PNG.
+- 2026-12-01 qa_text passed even though two schedule blocks touched with zero gap (only bbox overlap was checked) -> annotation scheduler must assert gap between blocks (title + n rows), and always inspect the PNG.
 - Leftovers in a project folder (an old kop script) taken as the kop because intake was skipped -> intake always runs; kop from the source named for this job. Themed raster pasted as islands on another ground -> one uniform ground. One weight for every cut -> weight by real member thickness.
+
+## Failure log (2026-12 — studio & multi-sheet sets)
+- **Perspective on scaled views:** Any drawing carrying a metric scale must use orthogonal projection; perspective cuts are NTS illustrations only.
+- **Vertical plans on landscape sheets:** When a long plan runs vertically on a landscape sheet, keep legends, room lists, north arrows, and checkerboard scale bars upright; only rotate the side title strip if the sheet standard specifies it.
+- **Literal `GUESS` on final sheets:** Keep `GUESS` in specs and handoff reports; display measured values or neutral `assumed` labels on final sheets.
+- **Tag/label collisions with geometry:** Collision checks must test against cut walls, furniture, and site boundary lines, not only other text; move tags for tiny rooms outside with straight leaders.
+- **Sheet numbering & cross-reference drift:** After splitting or reordering sheets, scan all title blocks, TOC entries, and detail callout bubbles against the exported PDF.
+- **Visual hierarchy & grounded entourage:** Bake hierarchy into the builder (subject brightest, muted surrounding context behind subject, tiered entourage opacity, sky/ground context on elevations/sections, and figure/plant feet sampled on the actual ground line).
+- **Uniform scale & symbols across a set:** Use one shared helper for north arrows and scale bars across all sheets; split a sheet rather than deviating from the drawing-type scale.
 
 ## Maintenance
 Before committing a change to this skill: `python scripts/skill_lint.py [--deny <word> ...]` must PASS (no machine paths, no project names you pass with --deny). Project context and past-job choices live in the user's memory, history in LESSONS.md.

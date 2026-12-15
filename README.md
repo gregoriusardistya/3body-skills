@@ -1,6 +1,6 @@
-# 3BODY Skills — Skills & Agent Suite (v0.4)
+# 3BODY LABS — Skills & Agent Suite (v0.5)
 
-`3body skills` is maintained by **3BODY @ Gregorius Ardistya** · Status: **Active**
+`3body-labs` is maintained by **3BODY LABS** · Status: **Active**
 
 Ten interconnected architectural skills, eight specialised agents, and a usage tracker. This file is the single home of the network map, the run chain, shared rules, the learning loop, and brand/legal attribution; each `SKILL.md` carries only one `Hands off to:` line and one `Close every run:` line.
 
@@ -127,7 +127,7 @@ Operational credit and legal ownership are kept separate:
 - **Copyright & Ownership (Legal):** © 2026 Gregorius Ardistya. All rights reserved.
 - **Trademarks:** `3BODY` and `3BODY LABS` are trademarks of the copyright holder.
 - **Licence:** Proprietary (`LicenseRef-3BODY-Proprietary`). See [`LICENSE`](LICENSE) for full terms.
-- **Contributors:** Human contributors are recorded in Git history. Software tools, language models, and AI assistants are not credited as authors.
+- **Contributors:** Gregorius Ardistya (Founder & Lead Architect) — see [`CONTRIBUTORS.md`](CONTRIBUTORS.md) and Git history. Software tools, language models, and AI assistants are not credited as authors.
 
 ### Third-Party Notices
 

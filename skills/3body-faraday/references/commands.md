@@ -4,7 +4,7 @@ Repo: profile key `faraday_root`. Tests: `npm test` (real-slice tests: `FARADAY_
 
 | Command | Function |
 |---|---|
-| `node cli.mjs cetak <folder|stl ...> [--proyek <3mf>] [--tebal 1.2] [--isi 10%] [--filamen <preset>] [--json]` | STL parts become slice-ready plates: use the owner's calibration presets, split oversized files per group of objects, flag RAWAN (fragile: overhanging, could topple), thicken thin skins, choose orientation, lay out multiple plates, choose supports, slice, check for floating parts; output Pelat-N.3mf, denah.png, laporan.txt. The project template is remembered once given. With Studio open: plates are still written, marked BELUM DIIRIS (not yet sliced) |
+| `node cli.mjs cetak <folder|stl ...> [--proyek <3mf>] [--tebal 1.2] [--isi 10%] [--lapis 0.2] [--dinding 2] [--filamen <preset>] [--json]` | STL parts become slice-ready plates: use the owner's calibration presets, split oversized files per group of objects, flag RAWAN (fragile: overhanging, could topple), thicken thin skins, choose orientation, lay out multiple plates, choose supports, slice, check for floating parts; output Pelat-N.3mf, denah.png, laporan.txt. The project template is remembered once given. With Studio open: plates are still written, marked BELUM DIIRIS (not yet sliced) |
 | `node cli.mjs gabung <folder cetak ...> --keluar <file.3mf>` | all plates become one project |
 | `node cli.mjs goals` | 7 goals (fastest-rough, fine-detail, strong, TPU, material-saving, slim-tall, dimensional accuracy) |
 | `node cli.mjs find <word>` | search filaments, goal cards, preparations, materials, makers |
@@ -32,3 +32,5 @@ Repo: profile key `faraday_root`. Tests: `npm test` (real-slice tests: `FARADAY_
 - "Printer tidak dikenal" (unknown printer): the printer list is in `databank/printers.json` (15 Bambu printers, only the A2L verified).
 - "tidak ditemukan di profil" (not found in profile): use `find`; some printers lack certain filaments (e.g. the P1P has no Bambu PLA Basic).
 - Profile data is built from upstream: `npm run sync` then `node build/build.mjs <printer>`.
+
+Deliver only the file from `gabung` (also for one plate): it slices the final file and checks every plate. A `.BELUM-LOLOS.3mf` name means not verified; do not deliver it.

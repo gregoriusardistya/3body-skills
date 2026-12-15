@@ -15,7 +15,7 @@ KAT = re.compile(r"\bKAT\b")  # upper case only: "kat" is a normal word part
 # Areas that must be clean now (R8a); the others are cleaned in R8b.
 CLEAN = ("skills/3body-drafter/", "skills/3body-faraday/", "skills/3body-peta/",
          "skills/3body-thinker/", "agents/analyst.md")
-SKIP = ("skills/3body-drafter/references/standard.json",)
+SKIP = ()
 
 
 def scan():

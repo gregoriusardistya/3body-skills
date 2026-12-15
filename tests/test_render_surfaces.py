@@ -160,3 +160,31 @@ def test_paved_ground_relief_has_real_depth():
                       .read_text(encoding="utf-8"))
     assert 0.002 <= mats["asphalt"]["relief_m"] <= 0.004 and mats["asphalt"]["grain"]["height_m"] <= 0.003
     assert mats["stone-paving"]["relief_m"] <= 0.01
+
+
+class DictMaterial(dict, Material):
+    def __init__(self, name):
+        dict.__init__(self)
+        Material.__init__(self)
+        self.name = name
+
+
+def test_material_tags_preset_and_applies_specular(monkeypatch):
+    def new_mat(n):
+        mat = DictMaterial(n)
+        _ = mat.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"]
+        return mat
+
+    fake_bpy = types.SimpleNamespace(
+        types=types.SimpleNamespace(Image=Image),
+        data=types.SimpleNamespace(materials=types.SimpleNamespace(new=new_mat)),
+    )
+    monkeypatch.setattr(sf, "bpy", fake_bpy)
+    pbr = {"base_color": "#9a9893", "roughness": 0.85, "metallic": 0.0, "specular": 0.18}
+    m = sf.material("Site::Wall", pbr, {}, {}, preset="concrete-exposed")
+    assert m["3body_preset"] == "concrete-exposed"
+    assert m.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value == 0.18
+    mats = json.loads((Path(__file__).resolve().parents[1] / "skills" / "3body-render" / "data" / "materials.json")
+                      .read_text(encoding="utf-8"))
+    assert mats["concrete-exposed"]["roughness"] >= 0.80 and mats["concrete-exposed"]["specular"] <= 0.20
+    assert mats["grass"]["specular"] <= 0.10

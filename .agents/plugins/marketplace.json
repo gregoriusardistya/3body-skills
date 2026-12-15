@@ -1,15 +1,22 @@
 {
   "name": "3body-labs",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Private 3BODY LABS plugin marketplace (OpenAI / Codex compatible).",
   "owner": {
-    "name": "3BODY LABS"
+    "name": "3BODY LABS",
+    "url": "https://github.com/gregoriusardistya"
   },
   "plugins": [
     {
       "name": "3body-labs",
       "description": "Methods in Architecture Evolving Practices — 3BODY LABS skill and agent suite.",
-      "version": "0.4.0",
+      "version": "0.5.0",
+      "author": {
+        "name": "3BODY LABS",
+        "url": "https://github.com/gregoriusardistya/3body-skills"
+      },
+      "homepage": "https://github.com/gregoriusardistya/3body-skills",
+      "repository": "https://github.com/gregoriusardistya/3body-skills",
       "license": "LicenseRef-3BODY-Proprietary",
       "source": "./"
     }

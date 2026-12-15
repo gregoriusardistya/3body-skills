@@ -173,8 +173,8 @@ def _region(cut, objects, detail):
     return tuple((max(p[i], q[i]) + min(p[i + 2], q[i + 2])) / 2 for i in (0, 1)), a[:1] + b[:1]   # overlap or gap
 
 
-def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scale=None, unit_mm=None):
-    """drawkit.layout_pdf plus the notation of spec["notation"][view]. Returns the sheet with its items."""
+def annotated_pdf(doc, view, frame, out=None, layers=(docstd.ROOT + "::MODEL",), scale=None, unit_mm=None):
+    """drawkit.layout_pdf plus the notation of spec["notation"][view]. Writes files ONLY when `out` is set."""
     port = doc if hasattr(doc, "put_clipping_plane") else RhinoNote(doc)
     spec = drawkit._spec(port)
     cut = drawkit._cut(spec, view)
@@ -339,12 +339,21 @@ def annotated_pdf(doc, view, frame, out, layers=(docstd.ROOT + "::MODEL",), scal
 
     sheet = drawkit.layout_pdf(port, view, frame, out, scale, unit_mm, compose)
     if callouts or panels or sheet.get("perspective"):
-        path = Path(out).with_suffix(".anchors.json")
-        path.write_text(json.dumps({"view": view, "scale": None if sheet.get("perspective") else sheet["scale"],
-                                    "view_type": "perspective" if sheet.get("perspective") else "section", "sheet_mm": list(sheet["page"]),
-                                    "bbox_mm": sheet["bbox_mm"], "anchors": anchors,
-                                    "panels": panels_out, "zones": zones, "ground": ground or None,
-                                    "hatches": getattr(port, "hatch_objects", lambda v: len(zones))(view),
-                                    "panels_expected": sum("scale" in d for d in notes.get("details", []))}, ensure_ascii=False, indent=1), encoding="utf-8")
-        sheet["anchors"] = str(path)
+        payload = {"view": view, "scale": None if sheet.get("perspective") else sheet["scale"],
+                   "view_type": "perspective" if sheet.get("perspective") else "section", "sheet_mm": list(sheet["page"]),
+                   "bbox_mm": sheet["bbox_mm"], "anchors": anchors,
+                   "panels": panels_out, "zones": zones, "ground": ground or None,
+                   "hatches": getattr(port, "hatch_objects", lambda v: len(zones))(view),
+                   "panels_expected": sum("scale" in d for d in notes.get("details", []))}
+        if out is None:
+            port.set_text(f"3body.anchors.{view}", json.dumps(payload, ensure_ascii=False))
+        else:
+            path = Path(out).with_suffix(".anchors.json")
+            path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+            sheet["anchors"] = str(path)
     return sheet
+
+
+def annotate_layout(doc, view, frame, layers=(docstd.ROOT + "::MODEL",), scale=None, unit_mm=None):
+    """Build an annotated Rhino Layout Tab without writing any PDF or anchors file to disk."""
+    return annotated_pdf(doc, view, frame, None, layers=layers, scale=scale, unit_mm=unit_mm)

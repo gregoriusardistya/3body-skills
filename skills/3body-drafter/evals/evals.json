@@ -22,7 +22,7 @@
   "prompt": "Detail joinery dengan 8 notes",
   "assertions": [
    "qa_text.py PASS (text/text, line/text, leader/leader, leader/text)",
-   "no text under 2.0 mm paper",
+   "no text under 2.5 mm paper",
    "no unplaced notes"
   ]
  },

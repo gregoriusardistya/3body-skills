@@ -12,7 +12,7 @@ Exploded: type "exploded" plus "explode": {"axis": "x", "gap": 2500, "groups": [
 ("auto" stacks the parts by their Rhino boxes; a group without names takes the rest; or give a number per group). The offsets move
 temporary copies only; dashed link lines join each part to its original place. Run pdf_dash.py twice (--layer hidden, --layer link).
 Perspective: type "perspective" with "camera" {"named_view"} or {"location", "target", "lens_mm"} (x, y get the 1.6 m eye height); window, normal and far clip
-follow from the camera; pens by distance band (standard.json perspective); no scale. Spec "alternatives" + cut "alternative" (default A Celah Cahaya): one per view.
+follow from the camera; pens by distance band (standard.json perspective); no scale. Spec "alternatives" + cut "alternative" (default first in spec alternatives): one per view.
 Layers that hold the same geometry (design alternatives) are refused: draw one alternative per view.
 Cut field "type" (standard.json view_types): section (default), plan (give "level"; the plane sits at level + cut
 height and looks down) or elevation (no cut: only visible and beyond lines). Same classes, hatches and notation.
@@ -114,6 +114,33 @@ def cut_setup(doc, name, plane):
     docstd.store_spec(port, spec)
 
 
+def _view_slot(spec, view, cut, port):
+    """Non-overlapping Model Space slot [x, y] for `view`; first drawn view gets [0.0, 0.0]."""
+    slots = spec.get("view_slots", {})
+    if view in slots:
+        return list(slots[view])
+    drawn_layers = port.layer_names()
+    prior = [
+        v for v in spec.get("cuts", {})
+        if v != view and (
+            v in spec.get("line_scales", {})
+            or v in slots
+            or f"{docstd.VIEWS}::{v}::cut" in drawn_layers
+            or f"{docstd.VIEWS}::{v}::silhouette" in drawn_layers
+            or f"{docstd.VIEWS}::{v}::visible" in drawn_layers
+        )
+    ]
+    if not prior:
+        return [0.0, 0.0]
+    cuts = spec.get("cuts", {})
+    right = 0.0
+    for v in prior:
+        sx = slots[v][0] if v in slots else 0.0
+        w = cuts[v]["size"][0] if v in cuts else cut["size"][0]
+        right = max(right, sx + w * 1.2)
+    return [round(right, 3), 0.0]
+
+
 def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
     """Draw the cut named `view` onto 2D::<view>::<line class> with the pens of 1:`scale`.
     Returns the count per class and the layers of cut solids left without a hatch."""
@@ -183,6 +210,10 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
     port.ensure_layer(base, docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[docstd.TIERS[docstd.VIEWS]])
     if base + "::edge" in port.layer_names():               # the single line class of earlier versions
         port.replace(base + "::edge", [])
+    slot = _view_slot(spec, view, cut, port)
+    if any(slot) and hasattr(port, "translate_items"):
+        for kind in kinds:
+            port.translate_items(found[kind], slot)
     pen_of = {} if flat else {"silhouette": "cut", "link": "hatch"}         # heavy outline; thinnest pen for the links
     for kind in kinds:
         port.ensure_layer(f"{base}::{kind}", pens[pen_of.get(kind, kind)])
@@ -192,14 +223,29 @@ def cut_to_2d(doc, view, layers=(docstd.ROOT + "::MODEL",), scale=50):
     if view not in port.named_views():
         port.add_named_view(view)
     spec["views"] = list(dict.fromkeys([*spec.get("views", []), view]))
+    if any(slot):
+        spec.setdefault("view_slots", {})[view] = slot
     if scale is not None:
         spec.setdefault("line_scales", {})[view] = scale
     docstd.store_spec(port, spec)
     return {**{k: len(v) for k, v in found.items()}, "unstyled": sorted(unstyled)}
 
 
-def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None, compose=None):
-    """Layout with one detail of 2D::<view> at an ISO 5455 scale, written as a vector PDF."""
+def place_raster_underlay(doc, view, image_path, size=None):
+    """Place a raster/background underlay image on 3BODY::2D::<view>::raster in `view`'s Model Space slot."""
+    port = _port(doc)
+    spec = _spec(port)
+    cut = _cut(spec, view)
+    slot = spec.get("view_slots", {}).get(view, [0.0, 0.0])
+    w, h = size or cut["size"]
+    layer = f"{docstd.VIEWS}::{view}::raster"
+    port.ensure_layer(layer, docstd._widths(spec.get("paper", docstd.DEFAULT_PAPER))[0])
+    port.add_picture_frame(str(image_path), layer, slot, w, h)
+    return {"layer": layer, "slot_origin": slot, "size": [w, h], "path": str(image_path)}
+
+
+def layout_pdf(doc, view, frame, out=None, scale=None, unit_mm=None, compose=None):
+    """Layout with one detail of 2D::<view> at an ISO 5455 scale; exports PDF only when `out` is set."""
     if frame not in ("iso5457", "office", "none"):
         raise ValueError(ASK_FRAME)
     port = _port(doc)
@@ -208,6 +254,8 @@ def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None, compose=None):
     scale = scale or spec.get("line_scales", {}).get(view)      # the scale the pens were chosen for
     sheet_rules = json.loads(docstd.STANDARD.read_text(encoding="utf-8"))["sheet"]
     width, height = PAPERS[spec.get("paper", docstd.DEFAULT_PAPER)]
+    if spec.get("orientation", "landscape") == "portrait":
+        width, height = height, width
     m = sheet_rules["margins_mm"][sheet_rules["frame_margins"][frame]]
     box = (m["left"], m["bottom"], width - m["right"], height - m["top"])
     size = [v * (unit_mm or port.unit_mm()) for v in cut["size"]]
@@ -217,10 +265,14 @@ def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None, compose=None):
         raise ValueError(f"the {cut['size']} cut does not fit {width}x{height} mm at 1:{scale or SCALES[-1]}")
     n = fits[0]
     left, bottom = (box[0] + box[2] - size[0] / n) / 2, (box[1] + box[3] - size[1] / n) / 2
+    slot = spec.get("view_slots", {}).get(view, [0.0, 0.0])
     sheet = {"view": view, "page": (width, height), "scale": n, "frame": None if frame == "none" else box,
              "detail": (left, bottom, left + size[0] / n, bottom + size[1] / n),
              "dashed": f"{docstd.VIEWS}::{view}::hidden",
-             "frame_line": sheet_rules["frame_line_mm"], "label": f"{view.upper()}   1:{n}", "out": str(out)}
+             "frame_line": sheet_rules["frame_line_mm"], "label": f"{view.upper()}   1:{n}",
+             "out": None if out is None else str(out)}
+    if any(slot):
+        sheet["slot_origin"] = slot
     if _view_rules(cut).get("no_scale"):
         sheet.update(perspective=True, label=view.upper())          # a perspective has no scale to print
     if _view_rules(cut).get("explode"):
@@ -231,3 +283,8 @@ def layout_pdf(doc, view, frame, out, scale=None, unit_mm=None, compose=None):
     spec["sheet"] = {**spec.get("sheet", {}), "frame": frame}
     docstd.store_spec(port, spec)
     return sheet
+
+
+def build_layout(doc, view, frame, scale=None, unit_mm=None, compose=None):
+    """Build a Rhino Layout Tab for 2D::<view> without writing any PDF file."""
+    return layout_pdf(doc, view, frame, None, scale=scale, unit_mm=unit_mm, compose=compose)

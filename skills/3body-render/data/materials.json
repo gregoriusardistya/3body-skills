@@ -1,5 +1,5 @@
 {
- "_doc": "PBR presets for the layer->material map. base_color sRGB hex; roughness, metallic, transmission 0..1; ior for glass/water. Textured presets: tile_m = real size of one tile (m); relief_m = depth of the height map (m); displace = true displacement (else bump); macro {scale_m, value, rough, mix}; wear {strength, distance_m, blotch_m, color}; grain {size_m, height_m} = fine procedural bump.",
+ "_doc": "PBR presets for the layer->material map. base_color sRGB hex; roughness, metallic, transmission, optional specular (Specular IOR Level) 0..1; ior for glass/water. Textured presets: tile_m = real size of one tile (m); relief_m = depth of the height map (m); displace = true displacement (else bump); macro {scale_m, value, rough, mix}; wear {strength, distance_m, blotch_m, color}; grain {size_m, height_m} = fine procedural bump.",
  "shingle-dark": {"relief_m": 0.02, "macro": {"scale_m": 4, "value": 0.18, "rough": 0.12, "mix": 0.3}, "base_color": "#4a443e", "roughness": 0.8, "metallic": 0.0, "tile_m": 2.0, "tint": 0.75},
  "shingle-cedar": {"relief_m": 0.02, "macro": {"scale_m": 4, "value": 0.18, "rough": 0.12, "mix": 0.3}, "base_color": "#b28a64", "roughness": 0.75, "metallic": 0.0, "tile_m": 2.0, "tint": 0.45},
  "asphalt": {"base_color": "#4b4a48", "roughness": 0.85, "metallic": 0.0, "tile_m": 2.2, "tint": 0.3, "relief_m": 0.003, "displace": true, "grain": {"size_m": 0.03, "height_m": 0.002},
@@ -9,19 +9,22 @@
  "clay": {
   "base_color": "#d9d6d0",
   "roughness": 0.85,
-  "metallic": 0.0
+  "metallic": 0.0,
+  "specular": 0.2
  },
  "plaster-white": {
   "base_color": "#ecebe6",
   "roughness": 0.8,
-  "metallic": 0.0
+  "metallic": 0.0,
+  "specular": 0.18
  },
- "concrete-exposed": {"base_color": "#9a9893", "roughness": 0.75, "metallic": 0.0, "tile_m": 1.1, "tint": 0.0, "relief_m": 0.004,
+ "concrete-exposed": {"base_color": "#9a9893", "roughness": 0.85, "metallic": 0.0, "specular": 0.18, "tile_m": 1.1, "tint": 0.0, "relief_m": 0.004,
   "macro": {"scale_m": 4, "value": 0.12, "rough": 0.12, "mix": 0.4}, "wear": {"strength": 0.35, "distance_m": 0.6, "blotch_m": 1.4, "color": "#4f4a40"}},
  "brick-red": {
   "base_color": "#8e4a35",
   "roughness": 0.85,
-  "metallic": 0.0
+  "metallic": 0.0,
+  "specular": 0.22
  },
  "timber-teak": {
   "base_color": "#8a5a32",
@@ -55,7 +58,7 @@
   "roughness": 0.7,
   "metallic": 0.0
  },
- "grass": {"base_color": "#5a7a3a", "roughness": 0.9, "metallic": 0.0, "tile_m": 2.2, "relief_m": 0.012, "displace": true,
+ "grass": {"base_color": "#5a7a3a", "roughness": 0.9, "metallic": 0.0, "specular": 0.08, "tile_m": 2.2, "relief_m": 0.012, "displace": true,
   "macro": {"scale_m": 4, "value": 0.2, "rough": 0.05, "mix": 0.2}, "wear": {"strength": 0.2, "distance_m": 0.4, "blotch_m": 0.9, "color": "#4a3a24"}},
  "water": {
   "base_color": "#3d5a63",
@@ -68,6 +71,7 @@
   "base_color": "#4a4238",
   "roughness": 0.9,
   "metallic": 0.0,
+  "specular": 0.12,
   "tint": 0.9,
   "tile_m": 1.2
  },
@@ -79,21 +83,23 @@
  "ground-cover": {
   "base_color": "#4d6a2e",
   "roughness": 0.85,
-  "metallic": 0.0
+  "metallic": 0.0,
+  "specular": 0.1
  },
- "forest-floor": {"base_color": "#7a9a48", "roughness": 0.95, "metallic": 0.0, "tile_m": 2.0, "tint": 1.0, "relief_m": 0.02, "displace": true,
+ "forest-floor": {"base_color": "#7a9a48", "roughness": 0.95, "metallic": 0.0, "specular": 0.1, "tile_m": 2.0, "tint": 1.0, "relief_m": 0.02, "displace": true,
   "macro": {"scale_m": 6, "value": 0.25, "rough": 0.05, "mix": 0.5}},
  "clothing-dark": {
   "base_color": "#3b3a38",
   "roughness": 0.8,
   "metallic": 0.0
  },
- "path-soil": {"base_color": "#5c5243", "roughness": 0.9, "metallic": 0.0, "tile_m": 1.4, "tint": 1.0, "relief_m": 0.02, "displace": true,
+ "path-soil": {"base_color": "#5c5243", "roughness": 0.9, "metallic": 0.0, "specular": 0.12, "tile_m": 1.4, "tint": 1.0, "relief_m": 0.02, "displace": true,
   "macro": {"scale_m": 6, "value": 0.25, "rough": 0.05, "mix": 0.5}},
  "bark-pale": {
   "base_color": "#dcdccf",
   "roughness": 0.8,
   "metallic": 0.0,
+  "specular": 0.15,
   "tile_m": 1.5,
   "tint": 0.85
  }

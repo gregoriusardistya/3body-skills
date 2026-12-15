@@ -51,13 +51,19 @@ def _material_styles(port, spec, solids, rules, scale):
     if not picked:
         return {}
     sys.path.append(str(PLUGIN / "skills" / "3body-drafter" / "scripts"))
-    from assets_intake import resolve_root
+    from assets_intake import KINDS, files as find_files, resolve_root
     root, styles = resolve_root(spec), {}
+    pat_by_name = None
     for key, entry in picked.items():
         rule = entry if isinstance(entry, dict) else rules.get(entry)
         if rule is None:
             raise ValueError(f"unknown material class {entry!r}; known: {sorted(rules)}")
         path = (Path(root) / rule["pat"]).resolve()
+        if not path.is_file() and str(root) != "builtin":
+            if pat_by_name is None:
+                pat_by_name = {Path(p).name.lower(): Path(root) / p
+                               for p in find_files(Path(root), KINDS["pat"][0], KINDS["pat"][1])}
+            path = pat_by_name.get(Path(rule["pat"]).name.lower(), path)
         if not path.is_file():
             raise ValueError(f"hatch pattern file {rule['pat']!r} for material {entry!r} is missing under {root}")
         styles[key] = (rule, str(path))

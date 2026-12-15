@@ -17,15 +17,27 @@ Rule: never write "per ISO xxx clause n" in a drawing note unless the clause was
 ## 1. Drawing administration
 Sheet numbers S-01..S-0n, "n/N" in the title block, one status (DRAFT), revision + date, drawn-by, owner. One PDF per set. Code: dxfkit.title_block, sheetset. Rule: every sheet of a set has the SAME paper size (export_check.py fails otherwise).
 
-## 2. Sheet layout system (ISO 9431)
-Drawing space on the left, text space (legend, notes, north arrow, key plan) in a column on the right, title block bottom-right (width 170 mm, min 100). Margins profile OFFICE 20/40/10/10 or ISO 20/10/10/10; user kop wins. Main figure top-left; further figures in rows/columns. Scale from the ISO 5455 series (1:1 1:2 1:5 1:10 1:20 1:50 1:100 1:200); a fit-scale helper picks the largest that fits. Details that need notes on both sides get ONE detail per sheet at the largest fitting scale.
+## 2. Sheet layout system (ISO 9431 & editorial composition)
+Two distinct composition modes in `standard.json` (`sheet_composition`):
+- **Working (`working`):** ISO 9431 fixed coordination grid — drawing space left, text/legend/north/key-plan column right, title block bottom-right (width 170 mm, min 100). Align multi-story plans vertically/horizontally with North consistently up, and project sections/elevations from plan (`VERIFIED: Ching Design Drawing 2010 Ch.12 p.390`). Target 40–72% drawing coverage inside live margins (`35-50%` clear negative space for 3-tier exterior dimensions and aligned note columns, `VERIFIED: Wakita & Bakhoum 2023 Ch.6, Ch.12`).
+- **Presentation (`presentation`):** Modular editorial grid using horizontal flowlines and consistent gutters/alleys (`VERIFIED: Poulin Design Layout Ch.2 p.74-83`). Read left-to-right, top-to-bottom from small-scale/general to large-scale/specific (`site -> plan -> section -> elevation -> diagram -> detail -> axo/perspective`, `VERIFIED: Ching 2010 Ch.12 p.389`). Avoid splitting the sheet into equal 50/50 halves; anchor key drawings off-center in the middle-third or lower-left for stability (`VERIFIED: Ching 2010 Ch.11 p.352-353; Poulin Ch.4-5 p.194-232`).
+Margins profile OFFICE 20/40/10/10 or ISO 20/10/10/10; user kop wins. Scale from the ISO 5455 series (1:1 1:2 1:5 1:10 1:20 1:50 1:100 1:200); a fit-scale helper picks the largest that fits. Details that need notes on both sides get ONE detail per sheet at the largest fitting scale.
 
-## 3. Graphic hierarchy (line weights)  - code: scripts/lineweights.py
-Source: Ching, Design Drawing ch.6 (user's library) + ISO 128-20 series 0.13 0.18 0.25 0.35 0.5 0.7 1.0 1.4 2.0.
-1. Spatial edge (solid meets void: cut profile, figure silhouette) = heaviest.  2. Planar corner / edge between members = intermediate.  3. Surface line (grain, joint, hatch) = lightest.  4. Nearer = heavier, farther = lighter (3 depth tiers, one ISO step down per tier, floor 0.13).
+## 3. Graphic hierarchy, alphabet of lines & poché  - code: scripts/lineweights.py, dxfkit.py
+Source: `VERIFIED` Ching *Design Drawing* (2010) Ch.6 p.158-189 + `VERIFIED` Wakita & Bakhoum (2023) Ch.2, 6, 8, 9 + ISO 128-23 series `0.13 0.18 0.25 0.35 0.5 0.7 1.0 1.4 2.0`.
+1. **Cut / Ground / Border (`extra_wide`):** vertical/horizontal cut profiles (`A-STRC-CONC`), grade/ground lines (`A-STRC-GROUND`), cutting-plane traces (`A-ANNO-CUT`, `PHANTOM`), and frame.
+2. **Visible Planar Edges (`wide`):** sill/counter/frame edges (`A-STRC-EDGE`), foreground silhouette (`A-STRC-SIL`). Nearer = heavier, farther = lighter (3 depth tiers, floor `0.13 mm`).
+3. **Hidden / Overhead / Center / Annotation (`narrow`):** elements above the plan cut plane or concealed bracing (`A-HIDD-OVERHEAD`, `DASHED`), structural axes (`A-GRID`, `CENTER`), dimensions (`A-ANNO-DIM`), leaders (`A-ANNO-LEAD`), and break lines (`A-ANNO-BREAK`).
+4. **Surface / Hatch (`narrow` / lightest):** floor textures and section fills (`A-HATCH`), always lighter than boundary cuts.
+**Poché rule (`VERIFIED: Ching 2010 Ch.6 p.160,185; LTL Manual of Section 2016 p.6-11`):** blacken/darken cut solids at small scales (`<= 1:100`) for figure-ground punch; at large scales (`>= 1:50`), replace heavy solid black with middle-gray tone or layer-specific material hatching (`A-HATCH`).
 Adaptive rules: A base follows paper (A0 0.7, A1 0.5, A2/A3 0.35, A4 0.25) and drawing kind; B a line is at most 15% of the member's paper width (a 60 mm rafter at 1:50 = 1.2 mm paper -> max 0.18); C depth tiers in axo/iso/plan.
-Weights are written per ENTITY (dxf lineweight), layers only carry the default. Exporters must honour entity weights (export_sheet does). Failure it prevents: v1 put every edge on one extra-wide layer = black mass.
-Iso/axo: classes outline / sil / crease / grain from solid3d.render_classed (silhouette via union boundary, member outline, interior crease).
+Weights are written per ENTITY (dxf lineweight), layers only carry the default. Exporters must honour entity weights (`export_sheet.py` does).
+Iso/axo: classes outline / sil / crease / grain from `solid3d.render_classed` (silhouette via union boundary, member outline, interior crease).
+
+## 3B. Scale-Appropriate LoD & Working vs Presentation Content (`scale_lod`, `drawing_checklists`)
+Source: `VERIFIED` Farrelly *Representational Techniques* (2008) p.36-66 + Wakita & Bakhoum (2023) Ch.4-9, 12.
+- **Scale drives content (`scale_lod`):** Urban/site (`1:500-1:200`) shows footprints, contours, boundaries, setbacks, and omits interior partitions/hardware. Building general (`1:100`) shows structure, grid, partitions, door swings, ground line. Detailed building (`1:50`) adds wall thickness, 3-tier exterior dimensions, furniture, and overhead dashed lines. Assembly/detail (`1:20-1:1`) adds full material layers, fixings, membranes, break lines, and margin keynotes.
+- **Elevations in working/CD vs presentation (`VERIFIED: Wakita Ch.9`):** CD elevations MUST strip cast shadows, trees, cars, bushes, flowers, and people; reserve those for presentation drawings. Floor plans in CD require 3 parallel exterior dimension tiers (`1` openings/partitions, `2` structural walls, `3` overall/grid).
 
 ## 4. Typography and language
 Capitals, the font in style.font (default LiberationSans) embedded as subset TrueType in the PDF; heights 2.5 (notes) 3.5 (headings small) 5-7 (titles); never below 2.5 mm paper. One language per sheet. Note grammar COMPONENT > MATERIAL > DIMENSION > CONNECTION > REFERENCE (language-standard.md).

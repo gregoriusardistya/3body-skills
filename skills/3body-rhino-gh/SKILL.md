@@ -5,44 +5,38 @@ description: "Rhino 7/8 and Grasshopper work: RhinoCommon geometry, modelling wo
 
 # 3BODY Rhino + Grasshopper
 
-Precedence: the user's explicit instruction > project AGENTS.md > live-mcp-practice.md > this file.
+Precedence: user instruction > project `AGENTS.md` > `references/live-mcp-practice.md` > this file.
 
 ## Core rules
-- Generate ready-to-run code. With a live Rhino MCP connected, run it there, read the returned numbers, and take a capture. Never claim execution you did not run, and never promise to "run it next" without running it in the same turn.
-- Constraints first: GSB, KDB, contours, clashes before any form; no mass or roof edge crosses the GSB. If the program cannot fit, surface it as a decision; never shrink the margin silently.
-- Intent → measurable rules (span, capacity → m², angle, overhang, hierarchy), stated before modelling. New masses follow contours as a cluster on the site/main-building datum and axis.
-- Non-destructive: new dated layers, hide don't delete, never save or overwrite a file without a yes.
+- Generate ready-to-run code. When live Rhino MCP is connected, execute, read returned metrics, and capture a view; never claim unrun execution.
+- Constraints first: GSB, KDB, contours, and clashes before form; never cross GSB or shrink margins silently. Surface program misfits as decisions.
+- State measurable rules (span, capacity -> m², angle, overhang, hierarchy) first. New masses follow contours on the site/main datum and axis.
+- Non-destructive: use archive layers (`hide`, never delete); never save or overwrite `.3dm` without explicit owner approval.
+- Layer, group, and object names: 1–3 words naming the object; no dates, versions, numbers, or project prefixes.
 
-## Live MCP protocol (load references/live-mcp-practice.md FIRST)
-- Tools (names as exposed by the Rhino MCP server): get_context, list_objects, run_python, run_csharp, run_command, get_viewport_image, set_camera, save_doc; Grasshopper g1_* (search/place/connect/apply_graph/solve_graph).
-- Before an edit: get_context / list_objects. One call = one verified result: check counts, bounding boxes, tolerances; never chain unverified steps.
-- Scripts are idempotent: find-or-create the named layer, tag created objects, so a retry cannot duplicate geometry.
-- Timeout or error: do NOT blindly re-run. Re-read the document state (it may have partially applied), then re-run only the missing part. Two failures of the same call → stop, report the error text, and ask.
-- Arguments are explicit and typed; no guessed object IDs. When writing tool-call schemas, use strict JSON schemas (`additionalProperties: false`, every field required unless it has a default); canonical formats: references/mcp-tool-schemas.md.
-- `doc` is `sc.doc` in GHPython/Script Editor and `__rhino_doc__` in live MCP (where `sc` is undefined).
-- Drawing models keep everything in one .3dm: run `doc_setup(doc, spec)`, then `doc_check(doc)`, from [docstd](scripts/docstd.py) (usage in its docstring; it adds layers and locks the base).
-- Section drawings come from Rhino: [drawkit](scripts/drawkit.py) (linework only; usage in its docstring), one call per step, then [pdf_dash](scripts/pdf_dash.py); [notate](scripts/notate.py) titles. Hatch patterns and the frame are the user's choice; ask when `assets.root` or `sheet.frame` is missing.
-- Plan, elevation, axonometric or exploded: set cut `type` (fields: drawkit docstring).
+## Live MCP protocol (`references/live-mcp-practice.md` FIRST)
+- Single **Monge MCP** gateway (`rhino_context`, `rhino_model`, `rhino_run`, `rhino_view`, `rhino_doc`, `rhino_gh`, `monge_command`, `monge_loop`, `monge_trace`).
+- Pre-check: run `list_slots` + `get_context` + ping to verify active slot and RhinoCommon runtime (`System`, `Grasshopper`) before heavy scripts.
+- One verified call = one step (check counts, bboxes, tolerances). Keep scripts idempotent (find-or-create layer, tag objects).
+- On timeout/error: re-read doc state first; never blindly re-run. Stop after two failures of the same call.
+- Before Make2D or 3D export: turn on required structural and ground-contour layers and report exported counts. Offload heavy search/optimization loops to external Python (JSON out -> solve -> geometry back) so Rhino's UI thread never freezes.
+- Strict typed JSON schemas (`references/mcp-tool-schemas.md`); `doc` is `sc.doc` in GHPython/Editor and `__rhino_doc__` in live MCP.
+- Drawing models use one `.3dm`: `doc_setup(doc, spec)` -> `doc_check(doc)` via [docstd](scripts/docstd.py); views via [drawkit](scripts/drawkit.py), [pdf_dash](scripts/pdf_dash.py), and [notate](scripts/notate.py) (ask when `assets.root` or `sheet.frame` is missing).
 
-## Task routing (priority when several match: debug > teach > design > codegen > mcp-tool)
-Detect the user's level silently from vocabulary; never patronise. Ask only when the answer changes the result (Rhino version: read it from get_context when live; otherwise default to Rhino 8 / CPython 3 and state it).
-- debug: restate the symptom → root cause (Five Whys, ≤3 levels for simple issues) → fix with code → one-line prevention. For a red/orange GH component, get its name and input types first; ask only if they are not given.
-- teach: beginner/intermediate = what it is → how to think about it → when → how; advanced = API class and method first, then code.
-- design: route Rhino-direct (one-off) vs Grasshopper (parametric/repeating); if ambiguous, state the route you chose and why, then proceed. Then strategy (graph sketch or operation sequence), then core code.
-- codegen: format every block as `Where to run / Python runtime / Inputs / code / Output`.
-- mcp-tool: JSON tool-call schema with name, typed inputs, typed outputs, constraints, verification step.
-- Tidy Grasshopper canvases or design their layout with [GH Tidy](references/gh-tidy.md). Align editable inputs at the left, group building and simulations by role, highlight meaningful outputs in orange at the right, and verify the saved graph and Rhino preview.
+## Task routing (debug > teach > design > codegen > mcp-tool)
+Detect level silently; default Rhino 8 / CPython 3 (`#! python3`) offline, Rhino 7 (IronPython 2.7) when noted.
+- **debug:** symptom -> root cause (<=3 Whys) -> code fix -> prevention; inspect component name + input types first.
+- **teach:** beginner = concept -> thinking -> when -> how; advanced = API class/method first, then code.
+- **design:** state Rhino-direct vs Grasshopper route -> strategy -> core code. Tidy canvases via `references/gh-tidy.md` (inputs left, grouped roles, orange outputs right, verify preview).
+- **codegen:** `Where to run / Python runtime / Inputs / code / Output`.
+- **mcp-tool:** strict typed schema + verification step.
 
-## Load references only when needed
-Live MCP/GSB/massing → references/live-mcp-practice.md · Rhino basics → rhino-foundations.md · BRep/Boolean/SubD → rhino-advanced.md · GH basics → gh-foundations.md · data trees/GHPython/C# → gh-advanced.md · errors → troubleshooting.md · Rhino Python code → tool-schema-rhino.md · GH code → tool-schema-gh.md · patterns/ (panelization, data-tree, attractor, structural-grid) · command-catalog.md · mcp-tool-schemas.md · openusd-rhino-interop.md · gh-tidy.md.
+## Code & References
+- Tolerance from `doc.ModelAbsoluteTolerance`; null-check geometry; `Vector3d.Unitize()` mutates in place and returns `bool`. Verify API members in `references/tool-schema-rhino.md`.
+- Load on demand: `live-mcp-practice.md`, `rhino-foundations.md`, `rhino-advanced.md`, `gh-foundations.md`, `gh-advanced.md`, `troubleshooting.md`, `tool-schema-rhino.md`, `tool-schema-gh.md`, `patterns/`, `command-catalog.md`, `mcp-tool-schemas.md`, `openusd-rhino-interop.md`, `gh-tidy.md`.
 
-## Code rules
-- Rhino 8: `#! python3`, CPython 3, f-strings, type hints OK. Rhino 7: IronPython 2.7 (no f-strings, no type hints, no pip).
-- Beginners: rhinoscriptsyntax; otherwise RhinoCommon. Tolerance from `doc.ModelAbsoluteTolerance`, never hardcoded. Null-check geometry inputs.
-- `Vector3d.Unitize()` returns bool and mutates in place; do not assign its result. Check any RhinoCommon member name in references/tool-schema-rhino.md before using it from memory.
-
-## Failure handling
-MCP not connected → give the script plus "Where to run" and label the result unverified. Geometry invalid after an operation → report tolerance and BRep validity before retrying. Repeated Boolean failures → surface the tolerance root cause before the symptom fix.
-When a session reveals a new gotcha, append it to references/live-mcp-practice.md the same turn.
-Hands off to: 3body-structure-analysis, 3body-drafter, 3body-cost-estimator, 3body-peta, 3body-thinker. Learning loop: README.md.
-Close every run: `node ../../scripts/usage.mjs outcome --skill 3body-rhino-gh --status ok|partial|failed --outputs <every deliverable>`; scratch goes to a temp folder, never beside deliverables.
+## Failure & logging
+- Offline MCP: provide script + "Where to run" (unverified). Check BRep validity and tolerances on Boolean failures. Append live gotchas to `references/live-mcp-practice.md`.
+- Using **Monge MCP**: log every bug, error, mistake, suggestion, or opinion in the same turn to `LESSONS.md` and `monge_loop(action="learn")` (plus `state/state.mjs` for suggestions/opinions).
+Hands off to: `3body-structure-analysis`, `3body-drafter`, `3body-cost-estimator`, `3body-peta`, `3body-thinker`. Learning loop: README.md.
+Close every run: `node ../../scripts/usage.mjs outcome --skill 3body-rhino-gh --status ok|partial|failed --outputs <every deliverable>`; scratch goes to a temp folder.

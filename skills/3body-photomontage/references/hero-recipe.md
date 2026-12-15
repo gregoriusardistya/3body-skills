@@ -22,12 +22,12 @@ Default for a hero image. The owner and a given reference image come first. Writ
 - Palette: olive, sage, moss, pale grey. Accents: warm wood, flowers, clothes.
 
 ## People
-- Groups of 1-3 with a visible activity (walk, talk, sit, play). No row of equal distances. No person looks into the camera.
-- 3D figures near the camera (about 10-20 m). PNG cutouts farther away (about 20-45 m).
+- Groups of 1-3 with a visible activity (walk, talk, sit, play) matching the functional zone (never place seated figures in parking bays or circulation lanes). No row of equal distances. No person looks into the camera.
+- 3D figures near the camera (about 10-20 m). PNG cutouts farther away (about 20-45 m). Verify clean silhouette/line edges on cutouts (reject noisy auto-traced rasters).
 - The architecture stays the subject. People do not cover the entrance.
 - Cutout light must agree with the sky: no hard-sun cutout in an overcast image.
 
 ## Site photo
 - Check the viewpoint first. A drone panorama does not match the near ground of an eye view. Use it for the sky line and far land only.
 - Near and middle ground come from the 3D model. For the real ground, ask for a photo from the camera point at eye height.
-- Find `rotation_deg` from a landmark. A guess is a guess: write it in the card.
+- Find `rotation_deg` from a real site landmark and verify against `project.north_deg` so the horizon matches the 3D model. A guess is a guess: write it in the card.

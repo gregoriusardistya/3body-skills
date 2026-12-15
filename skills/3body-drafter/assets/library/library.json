@@ -1,5 +1,5 @@
 {
-  "_doc": "Manifest of drawing assets. One schema for the skill-bundled CORE and for the shared personal library (3BODY_ASSETS env var, profile key assets_root). Lagrange reads the same schema. A manifest file in the shared library overrides ids found in the core.",
+  "_doc": "Manifest of drawing assets. One schema for the skill-bundled CORE and for the shared personal library (3BODY_ASSETS env var, profile key assets_root). A manifest file in the shared library overrides ids found in the core.",
   "version": 1,
   "types": ["hatch", "pattern_file", "tree", "shrub", "figure", "texture", "haze", "shadow", "lineart", "symbol", "font", "kop"],
   "assets": [
