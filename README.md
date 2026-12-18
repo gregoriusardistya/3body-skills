@@ -14,7 +14,7 @@ Ten interconnected architectural skills, eight specialised agents, and a usage t
 | `3body-affinity` | Sheet layout & finishing in Affinity from a checked drafter handoff | `handoff.json` → template frame, callout column, PNG/PDF export |
 | `3body-render` | Engine-free architectural rendering via Blender Cycles or Rhino Cycles on GPU | model + `render_spec.json` → GPU render, exposure/vertical check |
 | `3body-photomontage` | Hero photomontage on the `3body-render` engine: people, site photo, layered composite | render passes + site photo → hero PNG, layers, asset licences |
-| `3body-cost-estimator` | WBS/QTO/BOQ/AHSP cost | model + spec → BOQ, RAB (`estimate.json`) |
+| `3body-cost-estimator` | Quantity surveying, WBS/QTO/BOQ/AHSP and time–cost comparisons | model + spec → BOQ, RAB (`estimate.json`), optional crew and access scenarios |
 | `3body-faraday` | Bambu Lab print optimisation via 3BODY Faraday | goal + filament + model → preset, measured time/grams |
 
 Spatial programming (adjacency, zoning, room lists) is outside this plugin and handled by **3BODY Euler**.
