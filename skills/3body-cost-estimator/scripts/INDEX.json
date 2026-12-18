@@ -1,3 +1,4 @@
 [
-  {"name": "reconcile_estimate.py", "kind": "cli", "purpose": "Reconcile a normalized estimate (JSON) without changing source coefficients", "example": "py -3 reconcile_estimate.py estimate.json --output reconciliation.json"}
+  {"name": "reconcile_estimate.py", "kind": "cli", "purpose": "Reconcile a normalized estimate (JSON) without changing source coefficients", "example": "py -3 reconcile_estimate.py estimate.json --output reconciliation.json"},
+  {"name": "compare_options.py", "kind": "cli", "purpose": "Compare same-scope direct cost, critical duration, crew peaks and feasibility checks", "example": "py -3 compare_options.py options.json --output comparison.json"}
 ]

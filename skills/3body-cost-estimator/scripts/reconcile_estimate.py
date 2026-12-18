@@ -5,6 +5,8 @@ from decimal import Decimal, InvalidOperation, localcontext
 import json
 from pathlib import Path
 import sys
+import re
+from urllib.parse import unquote
 
 CATEGORIES = {'material', 'labor', 'equipment', 'service', 'allowance'}
 KINDS = {'overhead', 'profit', 'contingency', 'tax', 'other'}
@@ -57,7 +59,7 @@ def strings(value):
 
 
 def calculate(data):
-    if not isinstance(data, dict) or data.get('schema_version') != 1:
+    if not isinstance(data, dict) or type(data.get('schema_version')) is not int or data['schema_version'] != 1:
         raise ValueError('Expected schema_version 1')
     dataset = text(data.get('dataset_id')); currency = text(data.get('currency'))
     resources = indexed(data.get('resources'))
@@ -140,23 +142,71 @@ def reconcile(data):
         raise ValueError(f'Invalid snapshot: {exc}') from None
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def unique_fields(pairs):
+    result = {}
+    for key, val in pairs:
+        if key in result:
+            raise ValueError('Repeated JSON field')
+        result[key] = val
+    return result
+
+
+# Check decoded fields including keys. Never include a matched value in a diagnostic.
+LOCAL = re.compile(
+    r"(?i)(?:\b[a-z]:[\\/]|file:/{1,3}|\\\\[^\\\s]+\\|"
+    r"(?:^|[\s(\"'=])(?:~?[\\/][^\s/]|//[^/\s])|"
+    r"%(?:userprofile|appdata|localappdata|homedrive|homepath)%|"
+    r"\$\{?(?:env:)?(?:home|userprofile)\b|[\w.+-]+@[\w.-]+\.\w+)"
+)
+
+
+def contains_local(value):
+    if isinstance(value, dict):
+        return any(contains_local(k) or contains_local(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(map(contains_local, value))
+    return isinstance(value, str) and bool(LOCAL.search(unquote(value)))
+
+
+def run_cli(operation, description):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument('input', type=Path)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--portable', action='store_true',
+                        help='Reject local path and email patterns in JSON fields')
     args = parser.parse_args()
     try:
-        if args.output and args.input.resolve() == args.output.resolve():
+        if args.output and (args.output.resolve() == args.input.resolve() or
+                            args.output.exists() and args.output.samefile(args.input)):
             raise ValueError('Output must not overwrite input')
-        data = json.loads(args.input.read_text(encoding='utf-8-sig'), parse_float=Decimal)
-        result = reconcile(data)
+        data = json.loads(args.input.read_text(encoding='utf-8-sig'), parse_float=Decimal,
+                          object_pairs_hook=unique_fields)
+        if args.portable and contains_local(data):
+            raise ValueError('Local path or email in input: use neutral IDs')
+        result = operation(data)
+        if args.portable and contains_local(result):
+            raise ValueError('Local path or email in result')
         payload = json.dumps(result, ensure_ascii=False, indent=2)
-        if args.output: args.output.write_text(payload + '\n', encoding='utf-8')
-        else: print(payload)
+        if args.output:
+            args.output.write_text(payload + '\n', encoding='utf-8')
+        else:
+            print(payload)
         return 0
-    except (OSError, ValueError) as exc:
-        print(json.dumps({'error': str(exc)}, ensure_ascii=False), file=sys.stderr)
+    except (ValueError, OSError, ArithmeticError, RecursionError) as exc:
+        if isinstance(exc, OSError):
+            error = f'File operation failed ({type(exc).__name__})'
+        elif isinstance(exc, RecursionError):
+            error = 'Nested input exceeds parser limit'
+        elif contains_local(str(exc)):
+            error = 'Invalid input (local reference withheld)'
+        else:
+            error = str(exc)
+        print(json.dumps({'error': error}), file=sys.stderr)
         return 2
+
+
+def main():
+    return run_cli(reconcile, __doc__)
 
 
 if __name__ == '__main__':

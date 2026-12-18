@@ -56,3 +56,11 @@ build a combined AHSP. Those methods are checked before normalization.
 
 The CLI returns exit code 2 when the contract/calculation is invalid and writes a JSON error.
 Tests: `python -m unittest discover -s tests -p "test_*.py" -v` from the skill folder.
+
+## Portable exchange
+Both CLI tools accept --portable. This rejects common drive, home, absolute path, network
+share and email patterns in decoded JSON fields before writing. Use document IDs and sheet
+or row references. Keep any local ID-to-file mapping outside shared deliverables.
+This is a heuristic. Review free text for names, addresses, confidential rates and other
+identifiers. Default mode preserves source references. Inputs with duplicate JSON keys are
+invalid. A failed check leaves any previous output stale. Check exit status before use.

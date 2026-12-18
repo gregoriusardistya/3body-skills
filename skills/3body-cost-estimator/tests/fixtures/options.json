@@ -1,0 +1,40 @@
+{
+  "schema_version": 1, "target_days": 60,
+  "options": [
+    {
+      "id":"A", "scope":"DEMO / main / L1 / direct", "currency":"IDR million",
+      "source_ref":"Synthetic baseline, common price date",
+      "checks":{"access":"unknown","supply":"unknown","design":"unknown"},
+      "activities":[
+        {"id":"prefix","days":34,"crew":0},
+        {"id":"forms","oh":"100","crew":12,"after":["prefix"]},
+        {"id":"steel","oh":"32","crew":6,"after":["prefix"]},
+        {"id":"mat","oh":"25","crew":6,"after":["forms","steel"]},
+        {"id":"pour","oh":"21","crew":16,"after":["mat"]},
+        {"id":"wait","days":12,"crew":0,"after":["pour"]},
+        {"id":"strip","oh":"42","crew":12,"after":["wait"]}
+      ],
+      "costs":[{"id":"direct","quantity":1,"rate":"100.000","unit":"lot"}]
+    },
+    {
+      "id":"B", "scope":"DEMO / main / L1 / direct", "currency":"IDR million",
+      "source_ref":"Synthetic alternative, same scope and price date",
+      "checks":{"access":"unknown","supply":"unknown","design":"unknown"},
+      "activities":[
+        {"id":"prefix","days":34,"crew":0},
+        {"id":"deck","oh":"26.5","crew":12,"after":["prefix"]},
+        {"id":"cage","oh":"15","crew":6,"after":["prefix"]},
+        {"id":"mat","oh":"14","crew":6,"after":["deck","cage"]},
+        {"id":"pour","oh":"21","crew":16,"after":["mat"]},
+        {"id":"wait","days":12,"crew":0,"after":["pour"]},
+        {"id":"strip","oh":"15","crew":12,"after":["wait"]}
+      ],
+      "costs":[
+        {"id":"retained","quantity":1,"rate":"80.000","unit":"lot"},
+        {"id":"hoist","quantity":24,"rate":"0.125","unit":"hour"},
+        {"id":"deck","quantity":27,"rate":"0.500","unit":"sheet"},
+        {"id":"installation-premium-handling-jig","quantity":1,"rate":"2.750","unit":"lot"}
+      ]
+    }
+  ]
+}
